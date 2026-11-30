@@ -465,6 +465,7 @@ zoneLimitrofeVideos.sort(sortVideos);
                           class="w-full h-full cursor-pointer group relative js-youtube-placeholder"
                           data-video-id={video.id}
                           data-video-params={video.params}
+                          data-video-title={video.title}
                         >
                           <img
                             src={`https://img.youtube.com/vi/${video.id}/hqdefault.jpg`}
@@ -566,6 +567,7 @@ zoneLimitrofeVideos.sort(sortVideos);
                           class="w-full h-full cursor-pointer group relative js-youtube-placeholder"
                           data-video-id={video.id}
                           data-video-params={video.params}
+                          data-video-title={video.title}
                         >
                           <img
                             src={`https://img.youtube.com/vi/${video.id}/hqdefault.jpg`}
@@ -631,6 +633,41 @@ zoneLimitrofeVideos.sort(sortVideos);
     </section>
   </main>
 
+  <!-- Finestra del video: nella griglia a due colonne su telefono il player
+       resterebbe largo pochi centimetri, e su iPhone un iframe YouTube non si
+       può mandare a schermo intero da JS. Il video si apre quindi qui, grande. -->
+  <div
+    id="video-modal"
+    class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/90 px-3 sm:px-8"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="video-modal-title"
+  >
+    <button
+      id="video-modal-close"
+      type="button"
+      aria-label="Chiudi video"
+      class="absolute top-4 right-4 sm:top-6 sm:right-6 w-12 h-12 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
+    >
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+    </button>
+    <div style="width: min(100%, calc((100vh - 9rem) * 16 / 9));">
+      <div
+        id="video-modal-frame"
+        class="relative w-full aspect-video bg-black rounded-lg overflow-hidden shadow-2xl"
+        style="background-position: center; background-size: cover;"
+      >
+      </div>
+      <p
+        id="video-modal-title"
+        class="mt-3 text-white text-base sm:text-lg font-semibold text-center"
+      >
+      </p>
+    </div>
+  </div>
+
   <script>
     // Su iPhone/iPad (e su vari browser mobili) il parametro autoplay=1
     // dell'iframe viene ignorato: dopo il tocco compariva il player di YouTube
@@ -663,21 +700,49 @@ zoneLimitrofeVideos.sort(sortVideos);
       return match ? Number(match[1]) : 0;
     }
 
+    const modal = document.getElementById("video-modal") as HTMLElement;
+    const frame = document.getElementById("video-modal-frame") as HTMLElement;
+    const modalTitle = document.getElementById("video-modal-title") as HTMLElement;
+    const closeButton = document.getElementById("video-modal-close") as HTMLElement;
+    let player: any = null;
+    let fallbackTimer = 0;
+
+    function closeVideo() {
+      window.clearTimeout(fallbackTimer);
+      if (player) {
+        try {
+          player.destroy();
+        } catch {}
+        player = null;
+      }
+      frame.innerHTML = "";
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
     async function playVideo(element: HTMLElement) {
       const videoId = element.dataset.videoId;
       if (!videoId) return;
       const params = element.dataset.videoParams || "";
 
-      element.classList.remove("cursor-pointer", "group", "js-youtube-placeholder");
+      closeVideo();
+      modalTitle.textContent = element.dataset.videoTitle || "";
+      // La copertina fa da sfondo finché l'iframe non la copre.
+      frame.style.backgroundImage = `url(https://img.youtube.com/vi/${videoId}/hqdefault.jpg)`;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.style.overflow = "hidden";
 
-      // La copertina resta visibile finché l'iframe non la copre.
       const target = document.createElement("div");
       target.style.cssText = "position:absolute;inset:0;";
-      element.appendChild(target);
+      frame.appendChild(target);
 
       const YT = await loadYouTubeApi();
+      // Chiuso prima che l'API finisse di caricare.
+      if (!target.isConnected) return;
       let started = false;
-      new YT.Player(target, {
+      player = new YT.Player(target, {
         videoId,
         width: "100%",
         height: "100%",
@@ -696,7 +761,7 @@ zoneLimitrofeVideos.sort(sortVideos);
             // Solo su touchscreen: al computer un buffering lento non deve
             // togliere l'audio.
             if (!window.matchMedia("(pointer: coarse)").matches) return;
-            setTimeout(() => {
+            fallbackTimer = window.setTimeout(() => {
               if (!started) {
                 e.target.mute();
                 e.target.playVideo();
@@ -711,7 +776,16 @@ zoneLimitrofeVideos.sort(sortVideos);
     }
 
     document.querySelectorAll<HTMLElement>(".js-youtube-placeholder").forEach((element) => {
-      element.addEventListener("click", () => playVideo(element), { once: true });
+      element.addEventListener("click", () => playVideo(element));
+    });
+
+    // Si chiude con la X, toccando fuori dal video o con Esc.
+    closeButton.addEventListener("click", closeVideo);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeVideo();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.classList.contains("hidden")) closeVideo();
     });
   </script>
 </DefaultLayout>
