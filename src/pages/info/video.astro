@@ -632,41 +632,86 @@ zoneLimitrofeVideos.sort(sortVideos);
   </main>
 
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const placeholders = document.querySelectorAll(".js-youtube-placeholder");
-      placeholders.forEach((placeholder) => {
-        placeholder.addEventListener("click", () => {
-          // Type casting for HTMLElement to access dataset
-          const element = placeholder as HTMLElement;
-          const videoId = element.dataset.videoId;
-          const videoParams = element.dataset.videoParams || "";
+    // Su iPhone/iPad (e su vari browser mobili) il parametro autoplay=1
+    // dell'iframe viene ignorato: dopo il tocco compariva il player di YouTube
+    // fermo sulla copertina. Con la IFrame API il play parte da JS appena il
+    // player è pronto; se iOS blocca comunque l'audio, il video riparte muto
+    // (l'audio si riattiva dal player) invece di restare fermo.
+    const w = window as any;
+    let apiPromise: Promise<any> | null = null;
 
-          if (!videoId) return;
-
-          const iframe = document.createElement("iframe");
-          iframe.className = "w-full h-full";
-
-          let src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
-          if (videoParams) {
-            src += `&${videoParams}`;
-          }
-
-          iframe.src = src;
-          iframe.title = "YouTube video player";
-          iframe.frameBorder = "0";
-          iframe.allow =
-            "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-          iframe.allowFullscreen = true;
-
-          element.innerHTML = "";
-          element.appendChild(iframe);
-          element.classList.remove(
-            "cursor-pointer",
-            "group",
-            "js-youtube-placeholder",
-          );
+    function loadYouTubeApi(): Promise<any> {
+      if (w.YT?.Player) return Promise.resolve(w.YT);
+      if (!apiPromise) {
+        apiPromise = new Promise((resolve) => {
+          const previous = w.onYouTubeIframeAPIReady;
+          w.onYouTubeIframeAPIReady = () => {
+            if (typeof previous === "function") previous();
+            resolve(w.YT);
+          };
+          const script = document.createElement("script");
+          script.src = "https://www.youtube.com/iframe_api";
+          document.head.appendChild(script);
         });
+      }
+      return apiPromise;
+    }
+
+    // I parametri salvati sono del tipo "t=8s" o "start=291".
+    function startSeconds(params: string): number {
+      const match = params.match(/(?:^|&)(?:t|start)=(\d+)/);
+      return match ? Number(match[1]) : 0;
+    }
+
+    async function playVideo(element: HTMLElement) {
+      const videoId = element.dataset.videoId;
+      if (!videoId) return;
+      const params = element.dataset.videoParams || "";
+
+      element.classList.remove("cursor-pointer", "group", "js-youtube-placeholder");
+
+      // La copertina resta visibile finché l'iframe non la copre.
+      const target = document.createElement("div");
+      target.style.cssText = "position:absolute;inset:0;";
+      element.appendChild(target);
+
+      const YT = await loadYouTubeApi();
+      let started = false;
+      new YT.Player(target, {
+        videoId,
+        width: "100%",
+        height: "100%",
+        playerVars: {
+          autoplay: 1,
+          playsinline: 1,
+          rel: 0,
+          start: startSeconds(params),
+        },
+        events: {
+          onReady: (e: any) => {
+            const iframe = e.target.getIframe() as HTMLIFrameElement;
+            iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;";
+            iframe.title = "YouTube video player";
+            e.target.playVideo();
+            // Solo su touchscreen: al computer un buffering lento non deve
+            // togliere l'audio.
+            if (!window.matchMedia("(pointer: coarse)").matches) return;
+            setTimeout(() => {
+              if (!started) {
+                e.target.mute();
+                e.target.playVideo();
+              }
+            }, 2500);
+          },
+          onStateChange: (e: any) => {
+            if (e.data === YT.PlayerState.PLAYING) started = true;
+          },
+        },
       });
+    }
+
+    document.querySelectorAll<HTMLElement>(".js-youtube-placeholder").forEach((element) => {
+      element.addEventListener("click", () => playVideo(element), { once: true });
     });
   </script>
 </DefaultLayout>

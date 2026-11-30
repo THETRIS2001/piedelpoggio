@@ -285,6 +285,22 @@ const errore = params.get("errore") === "1";
             </div>
           </div>
 
+          <!-- Honeypot anti-spam: invisibile alle persone, i bot lo compilano -->
+          <div
+            aria-hidden="true"
+            style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;"
+          >
+            <label for="website">Lascia vuoto questo campo</label>
+            <input
+              type="text"
+              id="website"
+              name="website"
+              tabindex="-1"
+              autocomplete="off"
+              value=""
+            />
+          </div>
+
           <!-- Submit Button -->
           <div class="animate-slide-up" style="animation-delay: 0.9s;">
             <button

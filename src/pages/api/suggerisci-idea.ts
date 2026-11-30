@@ -12,6 +12,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const email = (form.get('email') || '').toString().trim();
     const telefono = (form.get('telefono') || '').toString().trim();
     const idea = (form.get('idea') || '').toString().trim();
+    const honeypot = (form.get('website') || '').toString().trim();
+
+    // Anti-spam: campo nascosto compilato o link nel nome/cognome = bot.
+    // Risponde "inviato" senza mandare la mail, così il bot non si adatta.
+    const urlRx = /https?:|:\/\/|www\./i;
+    if (honeypot || urlRx.test(nome) || urlRx.test(cognome)) {
+      return new Response('', {
+        status: 303,
+        headers: {
+          Location: '/suggerisci-idea?inviato=1',
+        },
+      });
+    }
 
     // Validazione minima lato server. Nome e cognome sono facoltativi: si può
     // suggerire in forma anonima, quindi l'unico campo obbligatorio è l'idea.
