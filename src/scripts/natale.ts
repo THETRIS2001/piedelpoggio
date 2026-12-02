@@ -371,13 +371,12 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     if (hc.length < 12) return;
     const cap = (c: Car, o: Parameters<typeof metti>[3]) => (esclusi.add(kc(c)), metti("cap", c, c.el, o));
     if (mob) {
-      metti("albero", hc[3], hc[3].el, { scala: 1.25, at: 0.15 });
-      metti("regalo", hc[4], hc[4].el, { scala: 0.42, variante: 1, at: 0.55 });
-      metti("regalo", hc[2], hc[2].el, { scala: 0.34, variante: 0, at: 0.7 });
-      cap(hc[5], { scala: 1.15, tilt: 0.2, dir: -1, at: 0.35 });
+      // PIÈ / DEL / POGGIO: sopra GGIO non c'è nessuna riga, lì c'è posto
+      metti("albero", hc[9], hc[9].el, { scala: 1.1, at: 0.15 });
+      metti("regalo", hc[10], hc[10].el, { scala: 0.36, variante: 1, at: 0.55 });
+      cap(hc[11], { scala: 1.1, tilt: 0.2, dir: -1, at: 0.35 });
     } else {
       metti("albero", hc[3], hc[3].el, { scala: 1.12, at: 0.15 });
-      metti("regalo", hc[2], hc[2].el, { scala: 0.36, variante: 0, at: 0.55 });
       metti("regalo", hc[4], hc[4].el, { scala: 0.42, variante: 1, at: 0.65 });
       metti("regalo", hc[4], hc[4].el, { scala: 0.26, variante: 3, at: 0.8, dx: 0.42 });
       cap(hc[0], { scala: 1.12, tilt: -0.16, dir: 1, at: 0.3 });
@@ -579,7 +578,8 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("acceso")));
   }
   function costruisciFile() {
-    const y0 = mob ? 4 : 2;
+    // sotto le pillole della testata, senza toccarle
+    const y0 = mob ? 72 : 84;
     fila($("#hero"), mob ? [[-0.06, y0], [0.5, y0], [1.06, y0]] : [[-0.03, y0], [0.2, y0], [0.42, y0], [0.63, y0], [0.83, y0], [1.03, y0]], mob ? 1.06 : 1.04, 0);
     // nelle sezioni le luci stanno più alte: non coprono l'occhiello del titolo
     fila($("#feste"), mob ? [[-0.06, -6], [0.5, -6], [1.06, -6]] : [[-0.02, -8], [0.26, -8], [0.5, -8], [0.74, -8], [1.02, -8]], 1.035, 1);
@@ -769,7 +769,12 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     } catch {}
   }
   function costruisciNeve() {
-    $$("#hero-word .ch").forEach((ch) => neveSu(ch));
+    // la neve solo dove la lettera è scoperta: se sopra c'è un'altra riga, lì non cade
+    const lettere = $$("#hero-word .ch").map((el) => ({ el, r: el.getBoundingClientRect() }));
+    for (const { el, r } of lettere) {
+      const coperta = lettere.some(({ r: q }) => q.top < r.top - 4 && q.bottom > r.top - r.height * 0.2 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > r.width * 0.25);
+      if (!coperta) neveSu(el);
+    }
     $$("#ft-word .fch").forEach((ch) => neveSu(ch));
     $$(".num b").forEach((b) => b.offsetParent && neveSu(b));
     $$<HTMLElement>(".pdp .btn").forEach((b) => {

@@ -919,3 +919,21 @@ body.pdp { overscroll-behavior-x: none; }
 /* in fondo alle riprese: sfuma nel colore della sezione dopo, niente bordo netto */
 .alto-sticky::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(120px, 22vh, 240px); z-index: 1; pointer-events: none;
   background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--monte) 4%, transparent) 12%, color-mix(in srgb, var(--monte) 15%, transparent) 26%, color-mix(in srgb, var(--monte) 34%, transparent) 42%, color-mix(in srgb, var(--monte) 58%, transparent) 58%, color-mix(in srgb, var(--monte) 80%, transparent) 74%, color-mix(in srgb, var(--monte) 94%, transparent) 88%, var(--monte) 100%); }
+
+/* ---------------------------------------------------------------- apertura alleggerita */
+.hd-home { display: inline-grid; place-items: center; width: 46px; height: 46px; padding: 0; }
+.hd-home svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) and (pointer: fine) { .hd-home:hover { background: var(--calce-2); } }
+/* il meteo in alto a sinistra, dove prima c'era il testo */
+@media (min-width: 1101px) { .hero-meteo, .xmas-on .hero-meteo { left: var(--pad); top: clamp(150px, 22vh, 230px); } }
+/* telefono: PIÈ / DEL / POGGIO su tre righe; casetta e chiesa più in basso, la scritta più su */
+@media (max-width: 760px) {
+  .hero-word { bottom: 29svh; }
+  .hero-chiesa { bottom: -4svh; }
+  .hero-insegna { bottom: -2svh; }
+  .hero-meteo { bottom: calc(29svh + var(--hwh, 72vw) + 16px); }
+  .badge { bottom: calc(29svh + var(--hwh, 72vw) + 12px); }
+}
+@media (max-width: 760px) { .xmas-on .badge { opacity: 1; pointer-events: auto; } }
+/* meteo: il cielo della scena mostra già luna, sole e nuvole; l'icona accanto ai gradi era un doppione */
+.cielo-temp .cielo-ico { display: none; }

@@ -54,6 +54,8 @@ if (ftWord) {
 }
 const fitAll = () => {
   fit(heroWord, heroInner, () => innerWidth - 2 * pad(), 40);
+  // altezza della scritta: meteo e stella si mettono sopra
+  if (heroWord) heroWord.parentElement!.style.setProperty("--hwh", heroWord.offsetHeight.toFixed(0) + "px");
   fit(ftWord, ftInner, () => wrapInner(ftWord!), 40);
 };
 fitAll();
@@ -142,7 +144,6 @@ if (!reduce && heroWord) {
     const st = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
     gsap.to(heroWord, { yPercent: 38, ease: "none", scrollTrigger: st });
     gsap.to(chiese, { yPercent: -14, scale: 1.09, transformOrigin: "50% 100%", ease: "none", scrollTrigger: st });
-    gsap.to(".hero-head", { yPercent: -45, opacity: 0.2, ease: "none", scrollTrigger: st });
     gsap.to(badge, { rotate: 160, ease: "none", scrollTrigger: st });
   }
 }
