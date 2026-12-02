@@ -123,7 +123,9 @@ const posiziona = (el: HTMLElement) => {
 // ==================================================================================================
 export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
   const reduce = opt.reduce;
+  // col dito non si calcola niente: tutto il movimento lo fa il browser. Col mouse c'è anche la fisica (lucine, palline)
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const sda = document.documentElement.classList.contains("sda");
   await document.fonts?.ready;
   const larg = () => document.documentElement.clientWidth || innerWidth;
   let mob = larg() <= 760;
@@ -158,32 +160,22 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
   };
 
   // ---------------------------------------------------------------- scorrimento e puntatore: solo letture leggere
-  let lastY = scrollY, lastT = performance.now(), vel = 0;
-  const urti = new Set<(a: number) => void>();
-  const onScroll = () => {
-    const t = performance.now();
-    const dt = Math.max(8, t - lastT) / 1000;
-    const v = (scrollY - lastY) / dt;
-    const a = (v - vel) / dt;
-    vel = v;
-    lastY = scrollY;
-    lastT = t;
-    if (Math.abs(a) > 2500) for (const f of urti) f(clamp(a, -40000, 40000));
-    aggiornaFotogrammi();
-  };
+  let ultimoScroll = 0;
+  const onScroll = () => (ultimoScroll = performance.now());
   addEventListener("scroll", onScroll, { passive: true });
   pulizie.push(() => removeEventListener("scroll", onScroll));
   const P = { x: -1e4, y: -1e4, vx: 0, vy: 0, t: 0 };
   const vicini = new Set<(x: number, y: number, vx: number, vy: number) => void>();
   let pmRaf = 0;
-  const onPM = (x: number, y: number) => {
+  const pm = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
     const t = performance.now();
     const dt = Math.max(8, t - P.t) / 1000;
     const fresco = t - P.t < 120;
-    P.vx = fresco ? (x - P.x) / dt : 0;
-    P.vy = fresco ? (y - P.y) / dt : 0;
-    P.x = x;
-    P.y = y;
+    P.vx = fresco ? (e.clientX - P.x) / dt : 0;
+    P.vy = fresco ? (e.clientY - P.y) / dt : 0;
+    P.x = e.clientX;
+    P.y = e.clientY;
     P.t = t;
     if (pmRaf) return;
     pmRaf = requestAnimationFrame(() => {
@@ -191,11 +183,10 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       for (const f of vicini) f(P.x, P.y, P.vx, P.vy);
     });
   };
-  const pm = (e: PointerEvent) => onPM(e.clientX, e.clientY);
-  const tm = (e: TouchEvent) => e.touches[0] && onPM(e.touches[0].clientX, e.touches[0].clientY);
-  addEventListener("pointermove", pm, { passive: true });
-  addEventListener("touchmove", tm, { passive: true });
-  pulizie.push(() => (removeEventListener("pointermove", pm), removeEventListener("touchmove", tm)));
+  if (fine) {
+    addEventListener("pointermove", pm, { passive: true });
+    pulizie.push(() => removeEventListener("pointermove", pm));
+  }
 
   // ---------------------------------------------------------------- fotogrammi
   function sprite(sp: Sp, w: number, cls: string) {
@@ -205,27 +196,21 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     o.style.cssText = `width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;margin-left:${(-sp.ax * w).toFixed(1)}px;margin-top:${(-sp.ay * h).toFixed(1)}px;transform-origin:${(sp.ax * 100).toFixed(1)}% ${(sp.ay * 100).toFixed(1)}%`;
     const s = document.createElement("div");
     s.className = "xm-s";
-    s.style.cssText = `background-image:url(${sp.src});background-size:${(sp.n * w).toFixed(1)}px ${h.toFixed(1)}px;transform-origin:${(sp.ax * 100).toFixed(1)}% ${(sp.ay * 100).toFixed(1)}%`;
+    s.style.transformOrigin = `${(sp.ax * 100).toFixed(1)}% ${(sp.ay * 100).toFixed(1)}%`;
+    const st = document.createElement("div");
+    st.className = "xm-st";
+    st.style.cssText = `width:${(sp.n * w).toFixed(1)}px;background-image:url(${sp.src})`;
+    s.appendChild(st);
     o.appendChild(s);
-    return { o, s, w, h };
+    return { o, s, st, w, h };
   }
-  const fotogramma = (s: HTMLElement, w: number, i: number) => (s.style.backgroundPosition = `${(-i * w).toFixed(1)}px 0`);
+  const fotogramma = (st: HTMLElement, w: number, i: number) => (st.style.transform = `translate3d(${(-i * w).toFixed(1)}px,0,0)`);
 
   // ---------------------------------------------------------------- oggetti appoggiati sulle lettere
-  type Ogg = { o: HTMLElement; s: HTMLElement; w: number; h: number; tipo: string; th: number; tw: number; base: number; dir: number; f: number; m: Mobile };
+  type Ogg = { o: HTMLElement; s: HTMLElement; st: HTMLElement; w: number; h: number; tipo: string; th: number; tw: number; base: number; dir: number; f: number; m: Mobile };
   const oggetti: Ogg[] = [];
   const esclusi = new Set<string>();
   const kc = (c: Car) => c.node.data + "#" + c.i + "@" + Math.round(c.r.left) + "," + Math.round(c.r.top);
-  const ioAlberi = new IntersectionObserver((es) => {
-    for (const e of es) {
-      const g = oggetti.find((x) => x.o === e.target);
-      if (g) (g as any).vis = e.isIntersecting;
-    }
-    const any = oggetti.some((g) => g.tipo === "albero" && (g as any).vis);
-    if (any && !reduce) (sempre.add(giraAlberi), avvia());
-    else sempre.delete(giraAlberi);
-  });
-  pulizie.push(() => ioAlberi.disconnect());
   function metti(tipo: "cap" | "albero" | "regalo", c: Car, host: HTMLElement, opz: { scala?: number; tilt?: number; dir?: number; variante?: number; at?: number; dx?: number } = {}) {
     const pt = appoggio(c);
     posiziona(host);
@@ -241,13 +226,13 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       sp = SP.albero;
       w = ((opz.scala ?? 1.1) * c.fs * 0.72 * sp.w) / sp.h;
     }
-    const { o, s, h } = sprite(sp, w, "xm-" + tipo);
+    const { o, s, st, h } = sprite(sp, w, "xm-" + tipo);
     o.style.left = (pt.x - hr.left + (opz.dx ?? 0) * pt.w).toFixed(1) + "px";
     o.style.top = (pt.y - hr.top).toFixed(1) + "px";
     host.appendChild(o);
     creati.push(o);
     const tilt = opz.tilt ?? 0;
-    const g: Ogg = { o, s, w, h, tipo, th: 0, tw: 0, base: tipo === "regalo" ? Math.floor(rnd(0, 18)) : 0, dir: Math.random() < 0.5 ? -1 : 1, f: -1, m: { passo: () => false } };
+    const g: Ogg = { o, s, st, w, h, tipo, th: 0, tw: 0, base: tipo === "regalo" ? Math.floor(rnd(0, 18)) : 0, dir: Math.random() < 0.5 ? -1 : 1, f: -1, m: { passo: () => false } };
     // un pendolo morbido: si muove col cursore e con gli strattoni dello scorrimento, poi si ferma
     g.m = {
       passo(dt) {
@@ -259,8 +244,16 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       },
     };
     o.style.transform = `rotate(${tilt}rad)`;
-    if (tipo !== "cap") fotogramma(s, w, g.base);
-    if (!reduce) tween.push(gsap.from(s, { y: -innerHeight * 0.6 - rnd(0, 120), opacity: 0, duration: 1.25, delay: opz.at ?? 0.3, ease: "bounce.out" }));
+    // i regali girano scorrendo (CSS legato allo scorrimento); senza, restano su un fotogramma
+    if (tipo === "regalo") {
+      if (sda && !reduce) {
+        st.classList.add("xm-giro-scroll");
+        st.style.animationIterationCount = String(5 + (oggetti.length % 4));
+        if (g.dir < 0) st.style.animationDirection = "reverse";
+      } else fotogramma(st, w, g.base);
+    }
+    // arrivano dall'alto e rimbalzano: animazione CSS, una volta sola
+    if (!reduce) s.style.setProperty("--at", ((opz.at ?? 0.3) + rnd(0, 0.1)).toFixed(2) + "s"), s.classList.add("xm-arriva");
     io.observe(o);
     oggetti.push(g);
     if (tipo !== "cap") {
@@ -269,7 +262,6 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       o.setAttribute("aria-label", tipo === "albero" ? "Scuoti l'albero" : "Fai saltare il regalo");
     }
     if (tipo === "albero") {
-      ioAlberi.observe(o);
       // stella e lucine che brillano sopra i fotogrammi
       const st = document.createElement("i");
       st.className = "xm-stella";
@@ -286,23 +278,26 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
   }
   function tocco(g: Ogg) {
     coriandoli(g.o);
+    if (reduce) return;
     if (g.tipo === "regalo") {
-      if (gsap.isTweening(g.s)) return;
-      const spin = { v: 0 };
-      const f0 = g.f < 0 ? g.base : g.f;
-      tween.push(
-        gsap
-          .timeline()
-          .to(g.s, { y: -g.h * 1.1, scaleY: 1.08, scaleX: 0.94, duration: 0.32, ease: "power2.out" })
-          .to(g.s, { y: 0, scaleY: 1, scaleX: 1, duration: 0.42, ease: "bounce.out" })
-          .to(g.s, { scaleY: 0.82, scaleX: 1.14, duration: 0.08, ease: "power2.out" }, 0.62)
-          .to(g.s, { scaleY: 1, scaleX: 1, duration: 0.5, ease: "elastic.out(1, 0.35)" }, 0.7)
-          .to(spin, { v: 18 * g.dir, duration: 0.75, ease: "power2.out", onUpdate: () => fotogramma(g.s, g.w, (((Math.round(f0 + spin.v) % 18) + 18) % 18)) }, 0)
-      );
+      if ((g as any).salta) return;
+      (g as any).salta = true;
+      const e = "cubic-bezier(.33,1,.68,1)";
+      g.s.animate(
+        [
+          { transform: "translateY(0) scale(1,1)", easing: e },
+          { transform: `translateY(${(-g.h * 1.1).toFixed(0)}px) scale(.94,1.08)`, offset: 0.4, easing: "cubic-bezier(.32,0,.67,0)" },
+          { transform: "translateY(0) scale(1.14,.82)", offset: 0.78, easing: e },
+          { transform: "translateY(0) scale(.97,1.04)", offset: 0.9 },
+          { transform: "translateY(0) scale(1,1)" },
+        ],
+        { duration: 820 }
+      ).onfinish = () => ((g as any).salta = false);
+      // un giro intero mentre è in aria
+      g.st.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(-100%,0,0)" }], { duration: 640, easing: "steps(18)", direction: g.dir > 0 ? "normal" : "reverse" });
     } else {
-      g.tw += 7 * g.dir;
-      sveglia(g.m);
-      tween.push(gsap.fromTo(g.s, { filter: "brightness(1.5)" }, { filter: "brightness(1)", duration: 1.2, ease: "power2.out", clearProps: "filter" }));
+      g.s.animate([{ rotate: "0deg" }, { rotate: `${5 * g.dir}deg` }, { rotate: `${-4 * g.dir}deg` }, { rotate: `${2.5 * g.dir}deg` }, { rotate: "0deg" }], { duration: 900, easing: "ease-out" });
+      g.s.animate([{ filter: "brightness(1.5)" }, { filter: "brightness(1)" }], { duration: 1100, easing: "ease-out" });
     }
   }
   // coriandoli: rettangolini animati dal browser, poi tolti
@@ -328,29 +323,6 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       ).onfinish = () => c.remove();
     }
   }
-  // i regali girano scorrendo: cambia solo il fotogramma
-  let fRaf = 0;
-  function aggiornaFotogrammi() {
-    if (fRaf) return;
-    fRaf = requestAnimationFrame(() => {
-      fRaf = 0;
-      const y = scrollY;
-      for (const g of oggetti) {
-        if (g.tipo !== "regalo" || !visibili.has(g.o) || gsap.isTweening(g.s)) continue;
-        const f = (((Math.floor(g.base + y * 0.012 * g.dir)) % 18) + 18) % 18;
-        if (f !== g.f) fotogramma(g.s, g.w, (g.f = f));
-      }
-    });
-  }
-  // l'albero gira piano da solo, e più svelto quando scorri
-  function giraAlberi(t: number) {
-    for (const g of oggetti) {
-      if (g.tipo !== "albero" || !(g as any).vis) continue;
-      const f = Math.floor(t * 1.6 + scrollY * 0.02) % 24;
-      if (f !== g.f) fotogramma(g.s, g.w, (g.f = f));
-    }
-  }
-
   // ---------------------------------------------------------------- dove vanno: lettere grandi, titoli, piede
   function oggettiApertura() {
     const hw = $("#hero-word");
@@ -453,7 +425,7 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
         const t = i / n, p = i === 0 || i === n;
         X.push(ax + (bx - ax) * t);
         // parte già quasi alla forma di riposo: cade solo un poco e si assesta
-        Y.push(ay + (by - ay) * t + (p ? 0 : Math.sin(Math.PI * t) * Math.sqrt(0.375 * L * L * (slack - 1)) * (reduce ? 1 : 0.55)));
+        Y.push(ay + (by - ay) * t + (p ? 0 : Math.sin(Math.PI * t) * Math.sqrt(0.375 * L * L * (slack - 1)) * (reduce || !fine ? 1 : 0.55)));
         pin.push(p);
         rest.push((L * slack) / n);
       }
@@ -474,7 +446,7 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       box.appendChild(b);
       return b;
     });
-    const th = lamp.map(() => rnd(-0.25, 0.25)), tw = lamp.map(() => 0), pvx = lamp.map(() => 0);
+    const th = lamp.map(() => (fine ? rnd(-0.25, 0.25) : 0)), tw = lamp.map(() => 0), pvx = lamp.map(() => 0);
     sez.appendChild(box);
     creati.push(box);
     let quieto = 0;
@@ -554,14 +526,9 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       }
       if (tocc) sveglia(f);
     });
-    urti.add((a) => {
-      if (!visibili.has(box)) return;
-      for (let i = 0; i < X.length; i++) if (!pin[i]) Y[i] += clamp(a, -20000, 20000) * 0.00012;
-      sveglia(f);
-    });
     disegna();
     io.observe(box);
-    if (!reduce) sveglia(f);
+    if (!reduce && fine) sveglia(f);
     requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("acceso")));
   }
   function costruisciFile() {
@@ -605,13 +572,13 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
         sveglia(m);
       }
     });
-    urti.add((a) => {
-      if (!visibili.has(o)) return;
-      tw += clamp(a, -20000, 20000) * 0.000008 * (ci % 2 ? 1 : -1);
-      sveglia(m);
-    });
     io.observe(o);
-    if (!reduce) tween.push(gsap.from(o.firstElementChild, { y: -L - h - 40, duration: 1.6, delay: rnd(0.2, 0.7), ease: "elastic.out(1, 0.45)" }));
+    if (!reduce) {
+      const inn = o.firstElementChild as HTMLElement;
+      inn.style.setProperty("--su", (-(L + h + 40)).toFixed(0) + "px");
+      inn.style.setProperty("--at", rnd(0.2, 0.7).toFixed(2) + "s");
+      inn.classList.add("xm-pall-arriva");
+    }
   }
   function costruisciPalline() {
     const k = mob ? 0.7 : 1;
@@ -727,7 +694,8 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
             tops[i] = (y * r.height) / H;
             break;
           }
-      const ty = Number(gsap.getProperty(img, "y")) || 0;
+      const tr = getComputedStyle(img).translate.split(" ");
+      const ty = (Number(gsap.getProperty(img, "y")) || 0) + (tr.length > 1 ? parseFloat(tr[1]) || 0 : 0);
       const box = document.createElement("div");
       box.className = "xm-rit";
       box.style.cssText = `left:${(r.left - hr.left).toFixed(1)}px;top:${(r.top - hr.top - ty).toFixed(1)}px;width:${r.width.toFixed(1)}px;height:${r.height.toFixed(1)}px`;
@@ -735,12 +703,17 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       creati.push(box);
       const max = clamp(r.width * 0.025, 5, 12);
       segmenti(strato(box, max), 0, r.width / W, tops, max);
-      // stessa profondità di scorrimento del ritaglio, nello stesso istante
-      const segui = () => (box.style.transform = img.style.transform);
-      segui();
-      const mo = new MutationObserver(segui);
-      mo.observe(img, { attributes: true, attributeFilter: ["style"] });
-      pulizie.push(() => mo.disconnect());
+      // stessa profondità di scorrimento del ritaglio: col CSS la stessa animazione, altrimenti copia la trasformazione
+      if (sda) {
+        box.dataset.par = img.dataset.par || "0";
+        box.style.setProperty("--par", img.style.getPropertyValue("--par") || "0");
+      } else {
+        const segui = () => (box.style.transform = img.style.transform);
+        segui();
+        const mo = new MutationObserver(segui);
+        mo.observe(img, { attributes: true, attributeFilter: ["style"] });
+        pulizie.push(() => mo.disconnect());
+      }
     } catch {}
   }
   function costruisciNeve() {
@@ -761,8 +734,10 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
   // la neve cresce piano: pochi ritocchi al secondo, solo dove si vede
   let tNeve = 0;
   const accumula = () => {
-    tNeve += 0.14;
-    const rate = tNeve < 10 ? 0.07 : 0.022;
+    if (document.hidden || performance.now() - ultimoScroll < 450) return;
+    tNeve += 0.35;
+    if (tNeve > 90) return clearInterval(neveTimer);
+    const rate = tNeve < 12 ? 0.16 : 0.05;
     for (const s of strati) {
       if (!visibili.has(s.host) || !s.segs.length) continue;
       for (let k = 0; k < Math.max(1, s.segs.length / 3); k++) {
@@ -861,7 +836,7 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
   fiocchi.className = "xm-fiocchi";
   fiocchi.setAttribute("aria-hidden", "true");
   if (!reduce) {
-    const N = mob ? 40 : 76;
+    const N = mob ? 26 : 64;
     let h = "";
     for (let i = 0; i < N; i++) {
       const z = Math.pow(Math.random(), 0.8);
@@ -911,20 +886,15 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       }
     }
   };
-  const strattoni = (a: number) => {
-    for (const g of oggetti) if (g.tipo === "cap" && visibili.has(g.o)) (g.tw += clamp(a, -20000, 20000) * 0.00006), sveglia(g.m);
-  };
   function costruisci() {
     vicini.add(ondeggia);
     vicini.add(spazza);
-    urti.add(strattoni);
     oggettiApertura();
     oggettiPiede();
     costruisciNeve();
     costruisciFile();
     costruisciPalline();
     $$<HTMLElement>("h2.display:not(.alto-t)").forEach((h) => h.offsetParent && !h.closest(".cielo") && ioTitoli.observe(h));
-    aggiornaFotogrammi();
     if (reduce)
       for (const s of strati) {
         for (const g of s.segs) for (let i = 0; i < g.n; i++) g.h[i] = g.cap[i] * 0.6;
@@ -932,7 +902,7 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       }
   }
   costruisci();
-  const neveTimer = reduce ? 0 : window.setInterval(accumula, 140);
+  const neveTimer = reduce ? 0 : window.setInterval(accumula, 350);
 
   // ridimensionamento: si rifà tutto (pochi millisecondi)
   let rt = 0, w0 = larg();
@@ -960,21 +930,17 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     esclusi.clear();
     svegli.clear();
     vicini.clear();
-    urti.clear();
     visibili.clear();
     io.disconnect();
-    ioAlberi.disconnect();
-    sempre.delete(giraAlberi);
   }
 
   const spegni = async () => {
     clearInterval(neveTimer);
     svegli.clear();
     sempre.clear();
-    const tl = gsap.timeline();
-    tl.to(".xm-o .xm-s, .xm-pall-in", { y: -innerHeight * 0.8, opacity: 0, duration: 0.6, ease: "power3.in", stagger: 0.02 }, 0);
-    tl.to(".xm-fila, .xm-neve, .xm-fiocchi", { opacity: 0, duration: 0.5 }, 0.1);
-    await tl.then();
+    document.documentElement.classList.add("xm-spento");
+    await new Promise((r) => setTimeout(r, 650));
+    document.documentElement.classList.remove("xm-spento");
     cancelAnimationFrame(raf);
     pulizie.forEach((f) => f());
     togli();

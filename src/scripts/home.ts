@@ -13,11 +13,16 @@ const html = document.documentElement;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 if (reduce) html.classList.add("reduce");
+// Le animazioni legate allo scorrimento le fa il browser (CSS scroll-driven): su iPhone girano fuori dal
+// JavaScript, in sincrono col dito. Il JavaScript fa da ripiego solo sui browser che non le hanno, e solo col mouse.
+const sda = typeof CSS !== "undefined" && CSS.supports("animation-timeline: view()");
+if (sda) html.classList.add("sda");
+const jsScroll = !sda && finePointer && !reduce;
 
 // ------------------------------------------------------------------ scorrimento
 // Lenis solo con mouse/trackpad: su telefono resta lo scorrimento nativo (niente scatti su iPhone).
 let lenis: Lenis | null = null;
-if (!reduce) {
+if (!reduce && finePointer) {
   lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true });
   lenis.on("scroll", ScrollTrigger.update);
   gsap.ticker.add((t) => lenis!.raf(t * 1000));
@@ -108,13 +113,15 @@ const card = $("#hero-meteo");
 if (!reduce && heroWord) {
   const split = SplitText.create(heroInner!, { type: "chars", charsClass: "ch" });
   fitAll();
-  const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-  tl.from(split.chars, { yPercent: 110, duration: 1.3, stagger: { each: 0.035, from: "center" } }, 0.1)
-    .from(chiese, { yPercent: 28, duration: 1.6 }, 0.25)
-    .to("[data-in]", { opacity: 1, y: 0, duration: 1.1, stagger: 0.08 }, 0.55)
-    .from(badge, { scale: 0.6, rotate: -40, opacity: 0, duration: 1.2, ease: "back.out(1.6)" }, 0.9);
-  gsap.set(heroWord, { overflow: "hidden", paddingBottom: "0.06em" });
-  tl.add(() => gsap.set(heroWord, { overflow: "visible" }));
+  // entrata e onda delle lettere: valori per ogni lettera, l'animazione la fa il CSS
+  const mid = (split.chars.length - 1) / 2;
+  split.chars.forEach((c, i) => {
+    const el = c as HTMLElement;
+    el.style.setProperty("--c", String(Math.abs(i - mid)));
+    el.style.setProperty("--onda", (0.06 + 0.26 * Math.abs(Math.sin(i * 1.7 + 0.6))).toFixed(3) + "em");
+  });
+  $$(".hero [data-in]").forEach((el, i) => el.style.setProperty("--i", String(i)));
+  html.classList.add("avvio");
 
   // il cursore sposta i livelli: la chiesa davanti si muove più della scritta dietro
   if (finePointer) {
@@ -128,16 +135,14 @@ if (!reduce && heroWord) {
       movers.forEach((m) => (m.x(nx * m.k), m.y(ny * m.k * 0.6)));
     });
   }
-  // scorrendo: la scritta resta indietro, la chiesa sale
-  gsap.to(heroWord, { yPercent: 38, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
-  gsap.to(chiese, { yPercent: -14, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
-  gsap.to(".hero-head", { yPercent: -45, opacity: 0.2, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
-  // le lettere si separano scorrendo, ognuna alla sua velocità; la chiesa si avvicina
-  const onda = split.chars.map((_, i) => 6 + 26 * Math.abs(Math.sin(i * 1.7 + 0.6)));
-  const fsz = () => parseFloat(getComputedStyle(heroWord).fontSize) || 100;
-  gsap.to(split.chars, { y: (i) => (onda[i] * fsz()) / 100, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4, invalidateOnRefresh: true } });
-  gsap.to(chiese, { scale: 1.09, transformOrigin: "50% 100%", ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
-  gsap.to(badge, { rotate: 160, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
+  // ripiego senza CSS scroll-driven: le stesse cose col JavaScript (solo col mouse)
+  if (jsScroll) {
+    const st = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
+    gsap.to(heroWord, { yPercent: 38, ease: "none", scrollTrigger: st });
+    gsap.to(chiese, { yPercent: -14, scale: 1.09, transformOrigin: "50% 100%", ease: "none", scrollTrigger: st });
+    gsap.to(".hero-head", { yPercent: -45, opacity: 0.2, ease: "none", scrollTrigger: st });
+    gsap.to(badge, { rotate: 160, ease: "none", scrollTrigger: st });
+  }
 }
 
 // ------------------------------------------------------------------ dall'alto: il riquadro si apre a tutto schermo
@@ -184,6 +189,7 @@ if (video && frame) {
     let s = 1;
     while (s < 12 && ![[0, 0], [W, 0], [0, H], [W, H]].every(([px, py]) => dentro(px, py, s))) s += 0.02;
     sMax = s * 1.01;
+    altoSez.style.setProperty("--smax", sMax.toFixed(3));
   };
   const usaMaschera = touch && !!maschera;
   if (usaMaschera) {
@@ -206,9 +212,10 @@ if (video && frame) {
     frame.style.clipPath = c;
     (frame.style as any).webkitClipPath = c;
   };
-  setClip(0);
   if (reduce) setClip(1);
-  else {
+  else if (!sda) {
+    // ripiego: il browser non sa legare le animazioni allo scorrimento
+    setClip(0);
     const L = $("#alto-l"), R = $("#alto-r");
     ScrollTrigger.create({
       trigger: "#alto",
@@ -233,36 +240,41 @@ if (video && frame) {
   }
 }
 
-// ------------------------------------------------------------------ comparse
-if (!reduce) {
-  ScrollTrigger.batch("[data-up]", {
-    start: "top 98%",
-    once: true,
-    onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out", stagger: 0.05, overwrite: true }),
+// ------------------------------------------------------------------ comparse: il JavaScript mette solo una classe, il movimento è CSS
+const ioUp = new IntersectionObserver(
+  (es) => {
+    let k = 0;
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      const el = e.target as HTMLElement;
+      el.style.setProperty("--dl", (k++ * 0.06).toFixed(2) + "s");
+      el.classList.add("in");
+      ioUp.unobserve(el);
+    }
+  },
+  { rootMargin: "0px 0px -3% 0px" }
+);
+$$("[data-up]").forEach((el) => (reduce ? el.classList.add("in") : ioUp.observe(el)));
+$$("[data-split]").forEach((el) => {
+  SplitText.create(el, {
+    type: "lines",
+    mask: "lines",
+    linesClass: "ln",
+    autoSplit: true,
+    onSplit: (self) => self.lines.forEach((l, i) => (l as HTMLElement).style.setProperty("--i", String(i))),
   });
-  $$("[data-split]").forEach((el) => {
-    SplitText.create(el, {
-      type: "lines",
-      mask: "lines",
-      linesClass: "ln",
-      autoSplit: true,
-      onSplit: (self) =>
-        gsap.from(self.lines, {
-          yPercent: 105,
-          duration: 0.95,
-          ease: "expo.out",
-          stagger: 0.07,
-          scrollTrigger: { trigger: el, start: "top 94%", once: true },
-        }),
-    });
-  });
-}
+  reduce ? el.classList.add("in") : ioUp.observe(el);
+});
 
 // il manifesto si accende parola per parola, le frasi chiave si evidenziano
 const introText = $("#intro-text");
 if (introText) {
   const words = $$(".w", introText);
   if (reduce) {
+    words.forEach((w) => ((w.style.opacity = "1"), w.style.setProperty("--mk", "100%")));
+  } else if (sda) {
+    // fatto dal CSS
+  } else if (!jsScroll) {
     words.forEach((w) => ((w.style.opacity = "1"), w.style.setProperty("--mk", "100%")));
   } else {
     const tl = gsap.timeline({ scrollTrigger: { trigger: introText, start: "top 78%", end: "bottom 42%", scrub: 0.6 } });
@@ -278,7 +290,8 @@ if (!reduce) {
   const k = innerWidth < 900 ? 0.5 : 1;
   $$("[data-par]").forEach((el) => {
     const d = parseFloat(el.dataset.par || "0") * k;
-    gsap.fromTo(el, { y: -d / 2 }, { y: d / 2, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
+    el.style.setProperty("--par", d.toFixed(1));
+    if (jsScroll) gsap.fromTo(el, { y: -d / 2 }, { y: d / 2, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
   });
 }
 
@@ -312,34 +325,37 @@ $$("[data-count]").forEach(countUp);
 
 // nastro dei luoghi: scorre sempre, accelera con lo scorrimento della pagina
 const ribbon = $("#ribbon");
-if (ribbon && !reduce) {
-  const loop = gsap.fromTo(ribbon, { xPercent: 0 }, { xPercent: -50, duration: 38, ease: "none", repeat: -1 });
+if (ribbon && !reduce && finePointer) {
+  // scorre da solo (CSS); col mouse accelera quando scorri la pagina
+  const loop = ribbon.getAnimations?.()[0];
   let dir = 1, target = 1, cur = 1;
-  ScrollTrigger.create({
-    trigger: ribbon,
-    start: "top bottom",
-    end: "bottom top",
-    onUpdate(self) {
-      const v = self.getVelocity();
-      if (Math.abs(v) > 20) dir = v > 0 ? 1 : -1;
-      target = dir * gsap.utils.clamp(1, 7, 1 + Math.abs(v) / 260);
-    },
-  });
-  gsap.ticker.add(() => {
-    target += (dir - target) * 0.04;
-    cur += (target - cur) * 0.12;
-    loop.timeScale(cur);
-  });
+  if (loop)
+    ScrollTrigger.create({
+      trigger: ribbon,
+      start: "top bottom",
+      end: "bottom top",
+      onUpdate(self) {
+        const v = self.getVelocity();
+        if (Math.abs(v) > 20) dir = v > 0 ? 1 : -1;
+        target = dir * gsap.utils.clamp(1, 7, 1 + Math.abs(v) / 260);
+      },
+    });
+  if (loop)
+    gsap.ticker.add(() => {
+      target += (dir - target) * 0.04;
+      const n = cur + (target - cur) * 0.12;
+      if (Math.abs(n - cur) > 0.002) loop.playbackRate = cur = n;
+    });
 }
 
 // ------------------------------------------------------------------ l'estate: binario orizzontale
 // le foto delle schede scorrono dentro la cornice e le schede si piegano un poco con la velocità
 const evImgs = $$<HTMLImageElement>(".ev-ph img");
 const evCards = $$(".ev");
-if (!reduce) gsap.set(evImgs, { scale: 1.22 });
+if (!reduce && finePointer) gsap.set(evImgs, { scale: 1.22 });
 let evTilt = 0;
 function evPar(vel: number) {
-  if (reduce) return;
+  if (reduce || !finePointer) return;
   const w = innerWidth;
   evCards.forEach((c, i) => {
     const r = c.getBoundingClientRect();
@@ -449,7 +465,9 @@ if (tl) {
   if (reduce) {
     fill.style.transform = "scaleY(1)";
     items.forEach((i) => i.classList.add("on"));
-  } else {
+  } else if (!sda && !jsScroll) {
+    fill.style.transform = "scaleY(1)";
+  } else if (jsScroll) {
     gsap.fromTo(fill, { scaleY: 0 }, {
       scaleY: 1,
       ease: "none",
@@ -461,11 +479,12 @@ if (tl) {
         invalidateOnRefresh: true,
       },
     });
-    // il pallino si accende quando la linea lo raggiunge (stesso punto: 60% dello schermo)
+  }
+  // il pallino si accende quando la linea lo raggiunge (stesso punto: 60% dello schermo)
+  if (!reduce)
     dots.forEach((d, i) =>
       ScrollTrigger.create({ trigger: d, start: "center 60%", end: "max", onToggle: (s) => items[i].classList.toggle("on", s.isActive) })
     );
-  }
 }
 
 // ------------------------------------------------------------------ meteo: il cielo sopra il paese, in diretta
@@ -640,13 +659,12 @@ function ore(h: any) {
     w._ro = new ResizeObserver(() => draw());
     w._ro.observe(cols);
   }
-  if (!reduce && primaVolta) {
-    const ln = svg.querySelector<SVGPathElement>(".ln")!;
-    const L = ln.getTotalLength();
-    const st = { trigger: "#c-hours", start: "top 92%", once: true };
-    gsap.fromTo(ln, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 1.8, ease: "power2.out", scrollTrigger: st, onComplete: () => ln.style.removeProperty("stroke-dasharray") });
-    gsap.from(cols.querySelectorAll(".co-col"), { y: 24, opacity: 0, duration: 0.8, ease: "expo.out", stagger: 0.04, scrollTrigger: st });
-  }
+  // la curva si disegna e le ore salgono quando arrivi (transizioni CSS)
+  cols.querySelectorAll<HTMLElement>(".co-col").forEach((c, i) => c.style.setProperty("--i", String(i)));
+  const ln = svg.querySelector<SVGPathElement>(".ln");
+  if (ln) ln.style.setProperty("--L", String(Math.ceil(ln.getTotalLength())));
+  if (!reduce && primaVolta) ioUp.observe($("#c-hours")!);
+  else $("#c-hours")!.classList.add("in");
 }
 
 async function datiMeteo() {
@@ -757,7 +775,7 @@ async function meteo() {
     ($("#hm-ico") as HTMLImageElement).src = ico(icona(code, day));
     if (primaVolta) {
       card.hidden = false;
-      if (!reduce) gsap.from(card, { scale: 0.7, opacity: 0, rotate: -14, duration: 1, ease: "back.out(1.7)", delay: 0.4 });
+      if (!reduce) card.classList.add("entra");
       card.addEventListener("click", () => (lenis ? lenis.scrollTo("#meteo", { duration: 1.4 }) : $("#meteo")!.scrollIntoView({ behavior: "smooth" })));
     }
   }
@@ -787,11 +805,9 @@ async function meteo() {
       return `<div class="cday"><span class="d">${name}</span><img src="${ico(icona(d.weather_code[i]))}" alt="${WMO[d.weather_code[i]] ?? ""}" /><span class="mx">${Math.round(maxs[i])}°</span><span class="tmin">${Math.round(mins[i])}°</span><span class="bar"><i style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%"></i></span><span class="p">${pr != null ? `Pioggia ${pr}%` : WMO[d.weather_code[i]] ?? ""}</span></div>`;
     })
     .join("");
-  if (!reduce && primaVolta) {
-    const st = { trigger: "#c-days", start: "top 95%", once: true };
-    gsap.from(".cday", { y: 34, opacity: 0, duration: 0.9, ease: "expo.out", stagger: 0.06, scrollTrigger: st });
-    gsap.from(".cday .bar i", { scaleX: 0, transformOrigin: "left center", duration: 1.2, ease: "expo.out", stagger: 0.06, delay: 0.2, scrollTrigger: st });
-  }
+  $$(".cday").forEach((c, i) => c.style.setProperty("--i", String(i)));
+  if (!reduce && primaVolta) ioUp.observe($("#c-days")!);
+  else $("#c-days")!.classList.add("in");
   primaVolta = false;
 }
 // la luna con la fase di stanotte c'è anche prima che arrivino i dati
@@ -808,11 +824,13 @@ setInterval(() => meteo().catch(() => {}), 10 * 60e3);
 // profondità della scena: le montagne restano indietro, le nuvole e il testo vanno più veloci; il cursore sposta i piani
 if (cielo && !reduce) {
   const monti = $("#c-monti"), clouds = $("#c-clouds"), sun = $("#c-sun"), inner = $(".cielo-in", cielo), moonEl = $("#c-moon");
-  const st = { trigger: cielo, start: "top bottom", end: "bottom top", scrub: true };
-  gsap.fromTo(monti, { yPercent: 10 }, { yPercent: -4, ease: "none", scrollTrigger: st });
-  gsap.fromTo(clouds, { y: 80 }, { y: -80, ease: "none", scrollTrigger: st });
-  gsap.fromTo([sun, moonEl], { y: 120 }, { y: -40, ease: "none", scrollTrigger: st });
-  gsap.fromTo(inner, { y: 60 }, { y: -40, ease: "none", scrollTrigger: st });
+  if (jsScroll) {
+    const st = { trigger: cielo, start: "top bottom", end: "bottom top", scrub: true };
+    gsap.fromTo(monti, { yPercent: 10 }, { yPercent: -4, ease: "none", scrollTrigger: st });
+    gsap.fromTo(clouds, { y: 80 }, { y: -80, ease: "none", scrollTrigger: st });
+    gsap.fromTo([sun, moonEl], { y: 120 }, { y: -40, ease: "none", scrollTrigger: st });
+    gsap.fromTo(inner, { y: 60 }, { y: -40, ease: "none", scrollTrigger: st });
+  }
   if (finePointer) {
     const L = [[monti, 12], [clouds, -28], [sun, 8]] as const;
     const mv = L.filter(([e]) => e).map(([e, k]) => ({ k, x: gsap.quickTo(e!, "x", { duration: 1.1, ease: "power3" }) }));
@@ -945,21 +963,21 @@ if (html.classList.contains("natale") && xBtns.length) {
 }
 
 // ------------------------------------------------------------------ più profondità dappertutto
-if (!reduce) {
-  // le foto si muovono dentro le loro cornici, più lente della pagina
+// foto che si muovono dentro le cornici: CSS (classe .sda); qui solo il ripiego col mouse
+if (jsScroll) {
   $$<HTMLImageElement>(".arch > img, .pillv > img, .tl-ph > img").forEach((img) => {
     if (img.closest("#sen-ph")) return;
-    const box = img.parentElement!;
     gsap.set(img, { scale: 1.16 });
-    gsap.fromTo(img, { yPercent: -7 }, { yPercent: 7, ease: "none", scrollTrigger: { trigger: box, start: "top bottom", end: "bottom top", scrub: true } });
+    gsap.fromTo(img, { yPercent: -7 }, { yPercent: 7, ease: "none", scrollTrigger: { trigger: img.parentElement!, start: "top bottom", end: "bottom top", scrub: true } });
   });
-  // i titoli si inclinano appena quando si scorre veloce, poi tornano dritti
+}
+// col mouse: i titoli si inclinano un poco quando si scorre veloce; il muro dell'archivio accelera
+if (!reduce && finePointer) {
   const titoli = $$("h2.display:not(.alto-t)");
   const inVista = new Set<Element>();
   const ioT = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? inVista.add(e.target) : inVista.delete(e.target))));
   titoli.forEach((t) => ioT.observe(t));
-  const inclinaTutti = titoli.map((t) => ({ t, f: gsap.quickTo(t, "skewY", { duration: 0.5, ease: "power3" }) }));
-  const inclina = [{ call: (v: number) => inclinaTutti.forEach((x) => inVista.has(x.t) && x.f(v)) }].map((x) => x.call);
+  const inclina = titoli.map((t) => ({ t, f: gsap.quickTo(t, "skewY", { duration: 0.5, ease: "power3" }) }));
   let ultimo = 0;
   ScrollTrigger.create({
     start: 0,
@@ -968,15 +986,14 @@ if (!reduce) {
       const v = gsap.utils.clamp(-5, 5, self.getVelocity() / -380);
       if (Math.abs(v - ultimo) < 0.08) return;
       ultimo = v;
-      inclina.forEach((f) => f(v));
+      inclina.forEach((x) => inVista.has(x.t) && x.f(v));
     },
   });
   gsap.ticker.add(() => {
     if (Math.abs(ultimo) < 0.01) return;
     ultimo *= 0.9;
-    inclina.forEach((f) => f(ultimo));
+    inclina.forEach((x) => inVista.has(x.t) && x.f(ultimo));
   });
-  // il muro dell'archivio accelera quando scorri
   const colonne = $$(".arc-col").flatMap((c) => c.getAnimations?.() || []);
   if (colonne.length)
     ScrollTrigger.create({
@@ -987,17 +1004,12 @@ if (!reduce) {
         const v = Math.abs(self.getVelocity());
         colonne.forEach((a) => (a.playbackRate = 1 + Math.min(6, v / 300)));
       },
-      onLeave: () => colonne.forEach((a) => (a.playbackRate = 1)),
-      onLeaveBack: () => colonne.forEach((a) => (a.playbackRate = 1)),
     });
   gsap.ticker.add(() => colonne.forEach((a) => a.playbackRate > 1.01 && (a.playbackRate += (1 - a.playbackRate) * 0.05)));
-  // la scritta del piede sale lettera per lettera
-  if (ftInner) {
-    const fs = SplitText.create(ftInner, { type: "chars", charsClass: "fch" });
-    gsap.from(fs.chars, { yPercent: 55, opacity: 0, ease: "power2.out", stagger: 0.05, scrollTrigger: { trigger: ftWord, start: "top bottom", end: "bottom bottom-=30", scrub: 0.6 } });
-  }
-  // le foto della storia e del borgo si avvicinano un poco
-  $$(".intro-photos .arch, .intro-photos .pillv, .sen-ph .arch").forEach((el) => {
-    gsap.fromTo(el, { rotate: -2.5 }, { rotate: 2.5, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
-  });
+}
+// la scritta del piede sale lettera per lettera quando arrivi (transizioni CSS)
+if (ftInner && !reduce) {
+  const fs = SplitText.create(ftInner, { type: "chars", charsClass: "fch" });
+  fs.chars.forEach((c, i) => (c as HTMLElement).style.setProperty("--i", String(i)));
+  ioUp.observe(ftWord!);
 }
