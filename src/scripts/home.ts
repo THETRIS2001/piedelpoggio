@@ -288,11 +288,12 @@ if (introText) {
   } else if (sda) {
     // parola per parola mentre scorri, come prima: ogni parola ha il suo tratto di scorrimento, l'animazione la fa il browser
     const tratti = () => {
-      const vh = innerHeight, S = introText.offsetHeight + vh * 0.36, T = (words.length - 1) * 0.32 + 1;
+      const vh = innerHeight, h = introText.offsetHeight, S = h + vh * 0.36, T = (words.length - 1) * 0.32 + 1;
+      // in percentuale del tratto "cover" (altezza + schermo): la forma che ogni Safari capisce
+      const pc = (px: number) => ((px / (h + vh)) * 100).toFixed(2) + "%";
       words.forEach((w, i) => {
         const a = vh * 0.22 + (S * i * 0.32) / T;
-        w.style.setProperty("--a", a.toFixed(0) + "px");
-        w.style.setProperty("--b", (a + S / T).toFixed(0) + "px");
+        w.style.animationRange = `cover ${pc(a)} cover ${pc(a + S / T)}`;
       });
     };
     tratti();
@@ -1037,5 +1038,5 @@ if (ftInner && !reduce) {
   const fs = SplitText.create(ftInner, { type: "chars", charsClass: "fch" });
   fs.chars.forEach((c, i) => (c as HTMLElement).style.setProperty("--i", String(i)));
   // col browser che sa legarle allo scorrimento le lettere salgono man mano che scorri, come prima
-  if (!sda) ioUp.observe(ftWord!);
+  ioUp.observe(ftWord!);
 }

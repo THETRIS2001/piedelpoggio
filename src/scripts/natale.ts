@@ -778,10 +778,6 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     }
     $$("#ft-word .fch").forEach((ch) => neveSu(ch));
     $$(".num b").forEach((b) => b.offsetParent && neveSu(b));
-    $$<HTMLElement>(".pdp .btn").forEach((b) => {
-      if (!b.offsetParent || b.closest(".cielo, .mn, .hd, .alto")) return;
-      neveScatola(b, b);
-    });
     const badge = $("#badge");
     if (badge && !mob) neveScatola(badge, badge);
     $$<HTMLElement>(".fcard .arch, .fcard .pillv, .ev-ph, .tl-ph, #sen-ph").forEach((el) => {
