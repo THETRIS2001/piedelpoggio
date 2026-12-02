@@ -937,3 +937,19 @@ body.pdp { overscroll-behavior-x: none; }
 @media (max-width: 760px) { .xmas-on .badge { opacity: 1; pointer-events: auto; } }
 /* meteo: il cielo della scena mostra già luna, sole e nuvole; l'icona accanto ai gradi era un doppione */
 .cielo-temp .cielo-ico { display: none; }
+
+/* ---------------------------------------------------------------- confini tra le sezioni: netti, niente sfumature,
+   e lo stesso spazio prima e dopo ogni confine (fine di una sezione = inizio della successiva) */
+:root { --sp: clamp(90px, 13vh, 160px); }
+.sfuma::before, .alto-sticky::after { content: none; }
+.feste, .intro, .est, .arc, .sen, .sto, .par { padding: var(--sp) 0; }
+.nums { padding: var(--sp) 0 0; }
+.nums-grid { padding-bottom: var(--sp); }
+.ft { padding-top: var(--sp); }
+.hang .cut-gerani, .est .hang .cut-gerani { margin-top: calc(-1 * var(--sp) + 14px); }
+/* il meteo finisce netto: il cielo resta cielo fino in fondo, le montagne arrivano al bordo */
+.cielo-sky { background: linear-gradient(180deg, var(--cielo-top) 0%, var(--t1) 12%, var(--t2) 52%, var(--t3) 100%); }
+.cielo-monti { -webkit-mask-image: none; mask-image: none; }
+.cielo-monti { bottom: -4px; }
+/* la profondità delle montagne non le stacca mai dal bordo in fondo */
+@supports (animation-timeline: view()) { @keyframes monti-par { from { translate: 0 12%; } to { translate: 0 0; } } }
