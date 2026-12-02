@@ -637,13 +637,19 @@ html.xmas-on { --calce: #f8eee0; --calce-2: #ecdbc1; --monte: #2a1d19; --monte-2
 /* ---------- Natale: oggetti, luci e neve vivono dentro la pagina (scorrono con lei) ---------- */
 .xm-o { position: absolute; z-index: 3; pointer-events: none; }
 .xm-regalo, .xm-albero { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.xm-s { width: 100%; height: 100%; overflow: hidden; }
+.xm-s { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .xm-st { height: 100%; background-size: 100% 100%; background-repeat: no-repeat; will-change: transform; }
 /* l'albero gira da solo, i regali girano scorrendo: cambia solo la posizione della striscia di fotogrammi */
-.xm-albero .xm-st { animation: xm-giro 9s steps(24) infinite; }
-@keyframes xm-giro { to { transform: translate3d(-100%, 0, 0); } }
+/* la seconda striscia è un fotogramma avanti e compare piano sopra la prima: il giro diventa continuo, senza scatti */
+.xm-st.xm-b { position: absolute; left: 0; top: 0; opacity: 0; }
+.xm-albero .xm-st { animation: xm-giro 15s steps(48) infinite; }
+.xm-albero .xm-st.xm-b { animation: xm-giro-b 15s steps(48) infinite, xm-mix calc(15s / 48) linear infinite; }
+@keyframes xm-giro { to { transform: translate3d(calc(var(--n) * var(--fw) * -1), 0, 0); } }
+@keyframes xm-giro-b { from { transform: translate3d(calc(var(--fw) * -1), 0, 0); } to { transform: translate3d(calc((var(--n) + 1) * var(--fw) * -1), 0, 0); } }
+@keyframes xm-mix { from { opacity: 0; } to { opacity: 1; } }
 @supports (animation-timeline: scroll()) {
-  .sda .xm-giro-scroll { animation: xm-giro steps(18) both; animation-timeline: scroll(root); }
+  .sda .xm-giro-scroll { animation: xm-giro steps(48) both; animation-timeline: scroll(root); }
+  .sda .xm-giro-scroll.xm-b { animation: xm-giro-b steps(48) both, xm-mix linear both; animation-timeline: scroll(root), scroll(root); }
 }
 .reduce .xm-st { animation: none !important; }
 /* arrivo dall'alto con rimbalzo */
@@ -678,9 +684,7 @@ html.xmas-on { --calce: #f8eee0; --calce-2: #ecdbc1; --monte: #2a1d19; --monte-2
 .xm-filo { position: absolute; left: 0; top: 0; width: 100%; height: 240px; overflow: visible; }
 .xm-filo path { fill: none; stroke: #173222; stroke-width: 2; stroke-linecap: round; }
 .xm-lamp { position: absolute; left: 0; top: 0; transform-origin: 50% 0; }
-.xm-lamp b { position: absolute; inset: 0; background-repeat: no-repeat; filter: brightness(.32) saturate(.5); transition: filter .45s ease; transform-origin: 50% 0; animation: xm-lamp-dondola var(--d) ease-in-out var(--dl) infinite alternate; }
-@keyframes xm-lamp-dondola { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
-.reduce .xm-lamp b { animation: none; }
+.xm-lamp b { position: absolute; inset: 0; background-repeat: no-repeat; filter: brightness(.32) saturate(.5); transition: filter .45s ease; transform-origin: 50% 0; }
 .xm-fila.acceso .xm-lamp b { filter: none; }
 .xm-lamp::before { content: ""; position: absolute; left: 50%; top: 62%; width: 380%; aspect-ratio: 1; margin-left: -190%; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(circle, var(--alone) 0, rgba(0,0,0,0) 68%); opacity: 0; }
 .xm-fila.acceso .xm-lamp::before { animation: xm-alone var(--d) ease-in-out var(--dl) infinite alternate; }
@@ -824,7 +828,11 @@ body.pdp { overscroll-behavior-x: none; }
   @keyframes foto-par { from { translate: 0 -7%; } to { translate: 0 7%; } }
 
   /* il manifesto si accende riga per riga */
-  .sda .intro-text .w { animation: parola linear both; animation-timeline: view(); animation-range: cover 12% cover 38%; }
+  .sda .intro-text { view-timeline-name: --manifesto; }
+  .sda .intro-text .w { animation: parola linear both; animation-timeline: --manifesto; animation-range: cover var(--a, 20%) cover var(--b, 40%); }
+  .sda .ft-word { view-timeline-name: --piede; }
+  .sda .ft-word .fch { opacity: 1; translate: 0 0; transition: none; animation: ft-sale both; animation-timing-function: cubic-bezier(.33,1,.68,1); animation-timeline: --piede; animation-range: entry calc(var(--i) * 3%) entry calc(var(--i) * 3% + 60%); }
+  @keyframes ft-sale { from { opacity: 0; translate: 0 55%; } to { opacity: 1; translate: 0 0; } }
   @keyframes parola { from { opacity: .14; } to { opacity: 1; } }
 
   /* la storia: la linea si riempie mentre scendi */
@@ -891,3 +899,23 @@ body.pdp { overscroll-behavior-x: none; }
   @keyframes insegna-sale { from { translate: var(--tx) 0; scale: 1; } to { translate: var(--tx) -22%; scale: 1.05; } }
 }
 .reduce .hero-insegna { animation: none !important; }
+
+/* tra una sezione e l'altra niente filo chiaro: si sovrappongono di un pixel */
+.sfuma { margin-top: -1px; }
+
+/* piede: poche cose, il resto sta nel menu */
+.ft { overflow: visible; overflow-x: clip; padding-top: clamp(110px, 16vh, 170px); }
+.ft-top { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 26px 48px; }
+.ft-lead { margin: 0; max-width: 17ch; font: 800 clamp(28px, 3vw, 48px)/1.04 var(--f-display); font-stretch: 84%; letter-spacing: -.012em; }
+.ft-top .ft-mail { margin: 0; font: 600 clamp(17px, 1.45vw, 22px)/1.2 var(--f-text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; padding: 10px 0; }
+.ft-top .ft-mail span { font-size: .85em; margin-left: .15em; }
+.ft-word { margin-top: clamp(48px, 8vh, 96px); }
+.ft-bot { margin-top: 22px; }
+@media (max-width: 760px) {
+  .ft-top { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .ft-lead { font-size: 30px; }
+  .ft-bot { flex-direction: column; gap: 6px; }
+}
+/* in fondo alle riprese: sfuma nel colore della sezione dopo, niente bordo netto */
+.alto-sticky::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(120px, 22vh, 240px); z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--monte) 4%, transparent) 12%, color-mix(in srgb, var(--monte) 15%, transparent) 26%, color-mix(in srgb, var(--monte) 34%, transparent) 42%, color-mix(in srgb, var(--monte) 58%, transparent) 58%, color-mix(in srgb, var(--monte) 80%, transparent) 74%, color-mix(in srgb, var(--monte) 94%, transparent) 88%, var(--monte) 100%); }

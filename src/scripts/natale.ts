@@ -12,13 +12,14 @@ const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
 // fotogrammi (renderizzati dai modelli 3D): dimensioni del fotogramma e punto d'appoggio
-type Sp = { src: string; n: number; w: number; h: number; ax: number; ay: number };
+type Sp = { src: string; n: number; w: number; h: number; ax: number; ay: number; m?: number };
 const D = "/home/natale/";
 const SP = {
   capDx: { src: D + "cappello-dx.webp", n: 1, w: 325, h: 259, ax: 0.4508, ay: 0.9884 },
   capSx: { src: D + "cappello-sx.webp", n: 1, w: 325, h: 259, ax: 0.5523, ay: 0.9884 },
-  regalo: (i: number): Sp => ({ src: `${D}regalo${i % 4}.webp`, n: 18, w: 178, h: 169, ax: 0.4522, ay: 0.9645 }),
-  albero: { src: D + "albero.webp", n: 24, w: 258, h: 400, ax: 0.5019, ay: 0.9975 },
+  // 48 fotogrammi per giro (+1 uguale al primo, per chiudere il giro): tra uno e l'altro una dissolvenza, così la rotazione è continua
+  regalo: (i: number): Sp => ({ src: `${D}regalo${i % 4}.webp?v=48`, n: 48, m: 49, w: 178, h: 169, ax: 0.4522, ay: 0.9645 }),
+  albero: { src: D + "albero.webp?v=48", n: 48, m: 49, w: 206, h: 319, ax: 0.5019, ay: 0.9975 } as Sp,
   pallina: (i: number): Sp => ({ src: `${D}pallina${i % 5}.webp`, n: 1, w: 150, h: 167, ax: 0.4967, ay: 0.012 }),
   lamp: { src: D + "lampadine.webp", n: 5, w: 46, h: 96, ax: 0.4891, ay: 0 },
 };
@@ -159,23 +160,40 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     avvia();
   };
 
-  // ---------------------------------------------------------------- scorrimento e puntatore: solo letture leggere
-  let ultimoScroll = 0;
-  const onScroll = () => (ultimoScroll = performance.now());
+  // ---------------------------------------------------------------- scorrimento e puntatore: solo letture leggere, il lavoro una volta per fotogramma
+  let ultimoScroll = 0, lastY = scrollY, lastT = performance.now(), vel = 0, urto = 0, urtoRaf = 0;
+  const urti = new Set<(a: number) => void>();
+  const onScroll = () => {
+    const t = performance.now();
+    ultimoScroll = t;
+    const dt = Math.max(8, t - lastT) / 1000;
+    const v = (scrollY - lastY) / dt;
+    const a = (v - vel) / dt;
+    vel = v;
+    lastY = scrollY;
+    lastT = t;
+    if (Math.abs(a) > 2500 && Math.abs(a) > Math.abs(urto)) urto = clamp(a, -40000, 40000);
+    if (urto && !urtoRaf)
+      urtoRaf = requestAnimationFrame(() => {
+        urtoRaf = 0;
+        const u = urto;
+        urto = 0;
+        if (u) for (const f of urti) f(u);
+      });
+  };
   addEventListener("scroll", onScroll, { passive: true });
   pulizie.push(() => removeEventListener("scroll", onScroll));
   const P = { x: -1e4, y: -1e4, vx: 0, vy: 0, t: 0 };
   const vicini = new Set<(x: number, y: number, vx: number, vy: number) => void>();
   let pmRaf = 0;
-  const pm = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
+  const onPM = (x: number, y: number, kick = 0) => {
     const t = performance.now();
     const dt = Math.max(8, t - P.t) / 1000;
     const fresco = t - P.t < 120;
-    P.vx = fresco ? (e.clientX - P.x) / dt : 0;
-    P.vy = fresco ? (e.clientY - P.y) / dt : 0;
-    P.x = e.clientX;
-    P.y = e.clientY;
+    P.vx = kick || (fresco ? (x - P.x) / dt : 0);
+    P.vy = fresco && !kick ? (y - P.y) / dt : 0;
+    P.x = x;
+    P.y = y;
     P.t = t;
     if (pmRaf) return;
     pmRaf = requestAnimationFrame(() => {
@@ -183,10 +201,14 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       for (const f of vicini) f(P.x, P.y, P.vx, P.vy);
     });
   };
-  if (fine) {
-    addEventListener("pointermove", pm, { passive: true });
-    pulizie.push(() => removeEventListener("pointermove", pm));
-  }
+  const pm = (e: PointerEvent) => e.pointerType === "mouse" && onPM(e.clientX, e.clientY);
+  const tm = (e: TouchEvent) => e.touches[0] && onPM(e.touches[0].clientX, e.touches[0].clientY);
+  // un tocco sulle luci le fa dondolare anche senza strisciare
+  const ts = (e: TouchEvent) => e.touches[0] && onPM(e.touches[0].clientX, e.touches[0].clientY, Math.random() < 0.5 ? -900 : 900);
+  addEventListener("pointermove", pm, { passive: true });
+  addEventListener("touchmove", tm, { passive: true });
+  addEventListener("touchstart", ts, { passive: true });
+  pulizie.push(() => (removeEventListener("pointermove", pm), removeEventListener("touchmove", tm), removeEventListener("touchstart", ts)));
 
   // ---------------------------------------------------------------- fotogrammi
   function sprite(sp: Sp, w: number, cls: string) {
@@ -199,15 +221,22 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     s.style.transformOrigin = `${(sp.ax * 100).toFixed(1)}% ${(sp.ay * 100).toFixed(1)}%`;
     const st = document.createElement("div");
     st.className = "xm-st";
-    st.style.cssText = `width:${(sp.n * w).toFixed(1)}px;background-image:url(${sp.src})`;
+    const m = sp.m ?? sp.n;
+    st.style.cssText = `width:${(m * w).toFixed(1)}px;background-image:url(${sp.src});--fw:${w.toFixed(2)}px;--n:${sp.n}`;
     s.appendChild(st);
+    let sb: HTMLElement | null = null;
+    if (sp.m) {
+      sb = st.cloneNode() as HTMLElement;
+      sb.classList.add("xm-b");
+      s.appendChild(sb);
+    }
     o.appendChild(s);
-    return { o, s, st, w, h };
+    return { o, s, st, sb, w, h };
   }
   const fotogramma = (st: HTMLElement, w: number, i: number) => (st.style.transform = `translate3d(${(-i * w).toFixed(1)}px,0,0)`);
 
   // ---------------------------------------------------------------- oggetti appoggiati sulle lettere
-  type Ogg = { o: HTMLElement; s: HTMLElement; st: HTMLElement; w: number; h: number; tipo: string; th: number; tw: number; base: number; dir: number; f: number; m: Mobile };
+  type Ogg = { o: HTMLElement; s: HTMLElement; st: HTMLElement; sb: HTMLElement | null; w: number; h: number; tipo: string; th: number; tw: number; base: number; dir: number; f: number; m: Mobile };
   const oggetti: Ogg[] = [];
   const esclusi = new Set<string>();
   const kc = (c: Car) => c.node.data + "#" + c.i + "@" + Math.round(c.r.left) + "," + Math.round(c.r.top);
@@ -226,13 +255,13 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       sp = SP.albero;
       w = ((opz.scala ?? 1.1) * c.fs * 0.72 * sp.w) / sp.h;
     }
-    const { o, s, st, h } = sprite(sp, w, "xm-" + tipo);
+    const { o, s, st, sb, h } = sprite(sp, w, "xm-" + tipo);
     o.style.left = (pt.x - hr.left + (opz.dx ?? 0) * pt.w).toFixed(1) + "px";
     o.style.top = (pt.y - hr.top).toFixed(1) + "px";
     host.appendChild(o);
     creati.push(o);
     const tilt = opz.tilt ?? 0;
-    const g: Ogg = { o, s, st, w, h, tipo, th: 0, tw: 0, base: tipo === "regalo" ? Math.floor(rnd(0, 18)) : 0, dir: Math.random() < 0.5 ? -1 : 1, f: -1, m: { passo: () => false } };
+    const g: Ogg = { o, s, st, sb, w, h, tipo, th: 0, tw: 0, base: tipo === "regalo" ? Math.floor(rnd(0, sp.n)) : 0, dir: Math.random() < 0.5 ? -1 : 1, f: -1, m: { passo: () => false } };
     // un pendolo morbido: si muove col cursore e con gli strattoni dello scorrimento, poi si ferma
     g.m = {
       passo(dt) {
@@ -247,11 +276,20 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     // i regali girano scorrendo (CSS legato allo scorrimento); senza, restano su un fotogramma
     if (tipo === "regalo") {
       if (sda && !reduce) {
+        const giri = 5 + (oggetti.length % 4);
         st.classList.add("xm-giro-scroll");
-        st.style.animationIterationCount = String(5 + (oggetti.length % 4));
-        if (g.dir < 0) st.style.animationDirection = "reverse";
-      } else fotogramma(st, w, g.base);
+        st.style.animationIterationCount = String(giri);
+        if (sb) {
+          sb.classList.add("xm-giro-scroll");
+          sb.style.animationIterationCount = `${giri}, ${giri * sp.n}`;
+        }
+        if (g.dir < 0) for (const e of [st, sb]) e && (e.style.animationDirection = "reverse");
+      } else {
+        fotogramma(st, w, g.base);
+        sb?.remove();
+      }
     }
+    if (tipo === "albero" && reduce) sb?.remove();
     // arrivano dall'alto e rimbalzano: animazione CSS, una volta sola
     if (!reduce) s.style.setProperty("--at", ((opz.at ?? 0.3) + rnd(0, 0.1)).toFixed(2) + "s"), s.classList.add("xm-arriva");
     io.observe(o);
@@ -294,7 +332,9 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
         { duration: 820 }
       ).onfinish = () => ((g as any).salta = false);
       // un giro intero mentre è in aria
-      g.st.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(-100%,0,0)" }], { duration: 640, easing: "steps(18)", direction: g.dir > 0 ? "normal" : "reverse" });
+      const n = 48, fw = g.w;
+      g.st.animate([{ transform: "translate3d(0,0,0)" }, { transform: `translate3d(${(-n * fw).toFixed(1)}px,0,0)` }], { duration: 640, easing: `steps(${n})`, direction: g.dir > 0 ? "normal" : "reverse" });
+      g.sb?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 640 });
     } else {
       g.s.animate([{ rotate: "0deg" }, { rotate: `${5 * g.dir}deg` }, { rotate: `${-4 * g.dir}deg` }, { rotate: `${2.5 * g.dir}deg` }, { rotate: "0deg" }], { duration: 900, easing: "ease-out" });
       g.s.animate([{ filter: "brightness(1.5)" }, { filter: "brightness(1)" }], { duration: 1100, easing: "ease-out" });
@@ -425,7 +465,7 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
         const t = i / n, p = i === 0 || i === n;
         X.push(ax + (bx - ax) * t);
         // parte già quasi alla forma di riposo: cade solo un poco e si assesta
-        Y.push(ay + (by - ay) * t + (p ? 0 : Math.sin(Math.PI * t) * Math.sqrt(0.375 * L * L * (slack - 1)) * (reduce || !fine ? 1 : 0.55)));
+        Y.push(ay + (by - ay) * t + (p ? 0 : Math.sin(Math.PI * t) * Math.sqrt(0.375 * L * L * (slack - 1)) * (reduce ? 1 : 0.55)));
         pin.push(p);
         rest.push((L * slack) / n);
       }
@@ -446,7 +486,7 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       box.appendChild(b);
       return b;
     });
-    const th = lamp.map(() => (fine ? rnd(-0.25, 0.25) : 0)), tw = lamp.map(() => 0), pvx = lamp.map(() => 0);
+    const th = lamp.map(() => rnd(-0.25, 0.25)), tw = lamp.map(() => 0), pvx = lamp.map(() => 0);
     sez.appendChild(box);
     creati.push(box);
     let quieto = 0;
@@ -526,9 +566,16 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       }
       if (tocc) sveglia(f);
     });
+    // lo scorrimento dà uno strattone: il filo sobbalza e le luci dondolano
+    urti.add((a) => {
+      if (!visibili.has(box)) return;
+      for (let i = 0; i < X.length; i++) if (!pin[i]) Y[i] += a * 0.00012;
+      for (let j = 0; j < lamp.length; j++) tw[j] += a * 0.00009 * (j % 2 ? 1 : -1);
+      sveglia(f);
+    });
     disegna();
     io.observe(box);
-    if (!reduce && fine) sveglia(f);
+    if (!reduce) sveglia(f);
     requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("acceso")));
   }
   function costruisciFile() {
@@ -571,6 +618,11 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
         tw += (clamp(vx, -3000, 3000) / (L + R)) * 0.9 * (1 - d / (R * 2.6));
         sveglia(m);
       }
+    });
+    urti.add((a) => {
+      if (!visibili.has(o)) return;
+      tw += clamp(a, -20000, 20000) * 0.000008 * (ci % 2 ? 1 : -1);
+      sveglia(m);
     });
     io.observe(o);
     if (!reduce) {
@@ -886,9 +938,13 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       }
     }
   };
+  const strattoni = (a: number) => {
+    for (const g of oggetti) if (g.tipo === "cap" && visibili.has(g.o)) (g.tw += clamp(a, -20000, 20000) * 0.00006), sveglia(g.m);
+  };
   function costruisci() {
     vicini.add(ondeggia);
     vicini.add(spazza);
+    urti.add(strattoni);
     oggettiApertura();
     oggettiPiede();
     costruisciNeve();
@@ -930,6 +986,7 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
     esclusi.clear();
     svegli.clear();
     vicini.clear();
+    urti.clear();
     visibili.clear();
     io.disconnect();
   }

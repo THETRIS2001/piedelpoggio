@@ -159,7 +159,15 @@ if (video && frame) {
     video.src = innerWidth <= 900 || matchMedia("(pointer: coarse)").matches ? "/video/hero_720.mp4" : "/video/hero_1080.mp4";
     video.preload = "auto";
   };
-  const play = () => video.play().catch(() => {});
+  // le riprese del drone vanno al doppio: più vive e più fluide
+  const veloce = () => {
+    video.defaultPlaybackRate = 2;
+    if (video.playbackRate !== 2) video.playbackRate = 2;
+  };
+  veloce();
+  video.addEventListener("loadedmetadata", veloce);
+  video.addEventListener("play", veloce);
+  const play = () => (veloce(), video.play().catch(() => {}));
   // il video si scarica appena la pagina è pronta, così quando arrivi c'è già
   addEventListener("load", () => setTimeout(load, 600), { once: true });
   new IntersectionObserver(([e]) => (e.isIntersecting ? (load(), play()) : video.pause()), { rootMargin: "300px 0px" }).observe(frame);
@@ -277,7 +285,17 @@ if (introText) {
   if (reduce) {
     words.forEach((w) => ((w.style.opacity = "1"), w.style.setProperty("--mk", "100%")));
   } else if (sda) {
-    // fatto dal CSS
+    // parola per parola mentre scorri, come prima: ogni parola ha il suo tratto di scorrimento, l'animazione la fa il browser
+    const tratti = () => {
+      const vh = innerHeight, S = introText.offsetHeight + vh * 0.36, T = (words.length - 1) * 0.32 + 1;
+      words.forEach((w, i) => {
+        const a = vh * 0.22 + (S * i * 0.32) / T;
+        w.style.setProperty("--a", a.toFixed(0) + "px");
+        w.style.setProperty("--b", (a + S / T).toFixed(0) + "px");
+      });
+    };
+    tratti();
+    addEventListener("resize", tratti);
   } else if (!jsScroll) {
     words.forEach((w) => ((w.style.opacity = "1"), w.style.setProperty("--mk", "100%")));
   } else {
@@ -1017,5 +1035,6 @@ if (!reduce && finePointer) {
 if (ftInner && !reduce) {
   const fs = SplitText.create(ftInner, { type: "chars", charsClass: "fch" });
   fs.chars.forEach((c, i) => (c as HTMLElement).style.setProperty("--i", String(i)));
-  ioUp.observe(ftWord!);
+  // col browser che sa legarle allo scorrimento le lettere salgono man mano che scorri, come prima
+  if (!sda) ioUp.observe(ftWord!);
 }
