@@ -144,6 +144,7 @@ const storia = [
       <a href="/prenotazione">Prenota il campo</a>
     </nav>
     <div class="hd-right">
+      <button class="pill hd-xmas solo-natale" type="button" data-xmas aria-pressed="false" aria-label="Accendi o spegni il Natale sul sito" title="Accendi il Natale"><svg class="xb" viewBox="0 0 24 32" aria-hidden="true"><path class="xb-filo" d="M12 0v6" /><rect class="xb-cap" x="8.6" y="5.4" width="6.8" height="5.8" rx="1.4" /><path class="xb-vetro" d="M12 10.8c-4 0-6.6 3.6-6.6 7.5 0 4.2 3.1 8.8 6.6 12.3 3.5-3.5 6.6-8.1 6.6-12.3 0-3.9-2.6-7.5-6.6-7.5z" /></svg></button>
       <a class="btn hd-cta" href="/suggerisci-idea">Suggerisci un'idea</a>
       <button class="pill hd-menu" id="menu-open" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button>
     </div>
@@ -174,6 +175,7 @@ const storia = [
   <main>
     <!-- ================================================================ apertura: cielo, scritta enorme, la chiesa davanti -->
     <section class="hero" id="hero">
+      <div class="hero-sera" aria-hidden="true"><i class="hs-stelle"></i><i class="hs-stelle b"></i></div>
       <div class="cielo-stars" aria-hidden="true"></div>
       <canvas class="cielo-fx" id="h-fx" aria-hidden="true"></canvas>
       <div class="wrap hero-head">
@@ -184,14 +186,16 @@ const storia = [
         </p>
         <div class="hero-actions" data-in>
           <a class="btn solo-estate" href="/programma">Il programma estivo</a>
-          <a class="btn solo-natale" href="#feste">Le feste in paese</a>
-          <a class="btn white" href="/media">Sfoglia le foto</a>
+          <button class="btn solo-natale xmas-cta" type="button" data-xmas aria-pressed="false"><svg class="xb" viewBox="0 0 24 32" aria-hidden="true"><path class="xb-filo" d="M12 0v6" /><rect class="xb-cap" x="8.6" y="5.4" width="6.8" height="5.8" rx="1.4" /><path class="xb-vetro" d="M12 10.8c-4 0-6.6 3.6-6.6 7.5 0 4.2 3.1 8.8 6.6 12.3 3.5-3.5 6.6-8.1 6.6-12.3 0-3.9-2.6-7.5-6.6-7.5z" /></svg><span class="xb-off">Accendi il Natale</span><span class="xb-on">Spegni il Natale</span></button>
+          <a class="btn white solo-natale" href="#feste">Le feste in paese</a>
+          <a class="btn white solo-estate" href="/media">Sfoglia le foto</a>
         </div>
       </div>
 
       <h1 class="hero-word" id="hero-word" aria-label="Piedelpoggio"><span class="hw-in">Piedel<br class="m-br" />poggio</span></h1>
 
       <img class="hero-chiesa" id="hero-chiesa" src="/home/cut-chiesa.webp" srcset="/home/cut-chiesa-s.webp 560w, /home/cut-chiesa.webp 740w" sizes="(max-width:700px) 62vw, 34vw" alt="La chiesa della Madonna del Cerreto, vista dal drone" fetchpriority="high" />
+      <img class="hero-chiesa hero-chiesa-neve solo-natale" id="hero-chiesa-neve" data-src="/home/cut-chiesa-neve-al.webp" data-srcset="/home/cut-chiesa-neve-al-s.webp 560w, /home/cut-chiesa-neve-al.webp 740w" sizes="(max-width:700px) 62vw, 34vw" alt="" aria-hidden="true" />
 
       <a class="badge" id="badge" href="/programma" aria-label="Il programma estivo">
         <svg viewBox="0 0 200 200" aria-hidden="true">

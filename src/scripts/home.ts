@@ -101,6 +101,8 @@ document.addEventListener("click", (e) => {
 
 // ------------------------------------------------------------------ apertura
 const chiesa = $("#hero-chiesa");
+const chiesaNeve = $("#hero-chiesa-neve");
+const chiese = [chiesa, chiesaNeve].filter(Boolean) as HTMLElement[];
 const badge = $("#badge");
 const card = $("#hero-meteo");
 if (!reduce && heroWord) {
@@ -108,7 +110,7 @@ if (!reduce && heroWord) {
   fitAll();
   const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
   tl.from(split.chars, { yPercent: 110, duration: 1.3, stagger: { each: 0.035, from: "center" } }, 0.1)
-    .from(chiesa, { yPercent: 28, duration: 1.6 }, 0.25)
+    .from(chiese, { yPercent: 28, duration: 1.6 }, 0.25)
     .to("[data-in]", { opacity: 1, y: 0, duration: 1.1, stagger: 0.08 }, 0.55)
     .from(badge, { scale: 0.6, rotate: -40, opacity: 0, duration: 1.2, ease: "back.out(1.6)" }, 0.9);
   gsap.set(heroWord, { overflow: "hidden", paddingBottom: "0.06em" });
@@ -116,7 +118,7 @@ if (!reduce && heroWord) {
 
   // il cursore sposta i livelli: la chiesa davanti si muove più della scritta dietro
   if (finePointer) {
-    const layers: [HTMLElement | null, number][] = [[heroInner, 10], [chiesa, -26], [badge, 34], [card, 40]];
+    const layers: [HTMLElement | null, number][] = [[heroInner, 16], [chiesa, -40], [chiesaNeve, -40], [badge, 52], [card, 64]];
     const movers = layers
       .filter(([el]) => el)
       .map(([el, k]) => ({ k, x: gsap.quickTo(el!, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(el!, "y", { duration: 0.9, ease: "power3" }) }));
@@ -128,8 +130,14 @@ if (!reduce && heroWord) {
   }
   // scorrendo: la scritta resta indietro, la chiesa sale
   gsap.to(heroWord, { yPercent: 38, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
-  gsap.to(chiesa, { yPercent: -14, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
-  gsap.to(".hero-head", { yPercent: -30, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
+  gsap.to(chiese, { yPercent: -14, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
+  gsap.to(".hero-head", { yPercent: -45, opacity: 0.2, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
+  // le lettere si separano scorrendo, ognuna alla sua velocità; la chiesa si avvicina
+  const onda = split.chars.map((_, i) => 6 + 26 * Math.abs(Math.sin(i * 1.7 + 0.6)));
+  const fsz = () => parseFloat(getComputedStyle(heroWord).fontSize) || 100;
+  gsap.to(split.chars, { y: (i) => (onda[i] * fsz()) / 100, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4, invalidateOnRefresh: true } });
+  gsap.to(chiese, { scale: 1.09, transformOrigin: "50% 100%", ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
+  gsap.to(badge, { rotate: 160, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.6 } });
 }
 
 // ------------------------------------------------------------------ dall'alto: il riquadro si apre a tutto schermo
@@ -288,6 +296,28 @@ if (ribbon && !reduce) {
 }
 
 // ------------------------------------------------------------------ l'estate: binario orizzontale
+// le foto delle schede scorrono dentro la cornice e le schede si piegano un poco con la velocità
+const evImgs = $$<HTMLImageElement>(".ev-ph img");
+const evCards = $$(".ev");
+if (!reduce) gsap.set(evImgs, { scale: 1.22 });
+let evTilt = 0;
+function evPar(vel: number) {
+  if (reduce) return;
+  const w = innerWidth;
+  evCards.forEach((c, i) => {
+    const r = c.getBoundingClientRect();
+    if (r.right < -100 || r.left > w + 100) return;
+    const p = (r.left + r.width / 2 - w / 2) / w;
+    const img = evImgs[i];
+    if (img) gsap.set(img, { xPercent: -p * 14 });
+  });
+  const t = gsap.utils.clamp(-7, 7, vel / -260);
+  if (Math.abs(t - evTilt) > 0.05) {
+    evTilt = t;
+    gsap.to(evCards, { rotate: t * 0.6, skewX: t * 0.5, duration: 0.6, ease: "power3", overwrite: "auto", stagger: 0.01 });
+    gsap.to(evCards, { rotate: 0, skewX: 0, duration: 1.1, ease: "elastic.out(1,0.5)", delay: 0.35, overwrite: false });
+  }
+}
 const track = $("#est-track");
 const bar = $("#est-bar");
 const scroller = $("#est-scroller");
@@ -307,7 +337,7 @@ if (track && bar && scroller) {
         scrub: 0.8,
         invalidateOnRefresh: true,
         anticipatePin: 1,
-        onUpdate: (self) => gsap.set(bar, { scaleX: self.progress }),
+        onUpdate: (self) => (gsap.set(bar, { scaleX: self.progress }), evPar(self.getVelocity())),
       },
     });
   });
@@ -315,6 +345,7 @@ if (track && bar && scroller) {
     const upd = () => {
       const m = scroller.scrollWidth - scroller.clientWidth;
       bar.style.transform = `scaleX(${m > 0 ? scroller.scrollLeft / m : 0})`;
+      evPar(0);
     };
     scroller.addEventListener("scroll", upd, { passive: true });
     upd();
@@ -798,3 +829,124 @@ addEventListener(
   },
   { once: true }
 );
+
+// ------------------------------------------------------------------ Natale: si accende col pulsante
+const xBtns = $$<HTMLButtonElement>("[data-xmas]");
+let festa: { spegni: () => Promise<void> } | null = null;
+let festaBusy = false;
+const premuto = (on: boolean) =>
+  xBtns.forEach((b) => {
+    b.setAttribute("aria-pressed", String(on));
+    if (b.title) b.title = on ? "Spegni il Natale" : "Accendi il Natale";
+  });
+const ricorda = (v: string) => {
+  try {
+    localStorage.setItem("pdp-natale", v);
+  } catch {}
+};
+async function accendiNatale() {
+  if (festa || festaBusy) return;
+  festaBusy = true;
+  premuto(true);
+  html.classList.add("xmas-anim", "xmas-on");
+  // la chiesa si imbianca piano piano
+  const nv = chiesaNeve as HTMLImageElement | null;
+  if (nv && !nv.getAttribute("src")) {
+    nv.srcset = nv.dataset.srcset || "";
+    nv.src = nv.dataset.src || "";
+  }
+  try {
+    const m = await import("./natale");
+    festa = await m.accendi({ reduce });
+    ricorda("1");
+  } catch (e) {
+    console.error(e);
+    premuto(false);
+    html.classList.remove("xmas-on");
+  }
+  festaBusy = false;
+}
+async function spegniNatale() {
+  if (!festa || festaBusy) return;
+  festaBusy = true;
+  premuto(false);
+  html.classList.remove("xmas-on");
+  ricorda("0");
+  await festa.spegni();
+  festa = null;
+  festaBusy = false;
+}
+xBtns.forEach((b) => b.addEventListener("click", () => (festa ? spegniNatale() : accendiNatale())));
+if (html.classList.contains("natale") && xBtns.length) {
+  let salvato: string | null = null;
+  try {
+    salvato = localStorage.getItem("pdp-natale");
+  } catch {}
+  if (new URLSearchParams(location.search).get("natale") === "acceso") salvato = "1";
+  addEventListener(
+    "load",
+    () => {
+      if (salvato === "1") setTimeout(accendiNatale, 250);
+      else setTimeout(() => import("./natale").then((m) => m.precarica()).catch(() => {}), 2500);
+    },
+    { once: true }
+  );
+}
+
+// ------------------------------------------------------------------ più profondità dappertutto
+if (!reduce) {
+  // le foto si muovono dentro le loro cornici, più lente della pagina
+  $$<HTMLImageElement>(".arch > img, .pillv > img, .tl-ph > img").forEach((img) => {
+    if (img.closest("#sen-ph")) return;
+    const box = img.parentElement!;
+    gsap.set(img, { scale: 1.16 });
+    gsap.fromTo(img, { yPercent: -7 }, { yPercent: 7, ease: "none", scrollTrigger: { trigger: box, start: "top bottom", end: "bottom top", scrub: true } });
+  });
+  // i titoli si inclinano appena quando si scorre veloce, poi tornano dritti
+  const titoli = $$("h2.display:not(.alto-t)");
+  const inclina = titoli.map((t) => gsap.quickTo(t, "skewY", { duration: 0.5, ease: "power3" }));
+  let ultimo = 0;
+  ScrollTrigger.create({
+    start: 0,
+    end: "max",
+    onUpdate(self) {
+      const v = gsap.utils.clamp(-5, 5, self.getVelocity() / -380);
+      if (Math.abs(v - ultimo) < 0.08) return;
+      ultimo = v;
+      inclina.forEach((f) => f(v));
+    },
+  });
+  gsap.ticker.add(() => {
+    if (Math.abs(ultimo) < 0.01) return;
+    ultimo *= 0.9;
+    inclina.forEach((f) => f(ultimo));
+  });
+  // i numeri salgono a velocità diverse
+  if (innerWidth > 900) $$(".num b").forEach((n, i) => {
+    gsap.fromTo(n, { y: 40 + (i % 2) * 50 }, { y: -20 - (i % 2) * 30, ease: "none", scrollTrigger: { trigger: n, start: "top bottom", end: "bottom top", scrub: true } });
+  });
+  // il muro dell'archivio accelera quando scorri
+  const colonne = $$(".arc-col").flatMap((c) => c.getAnimations?.() || []);
+  if (colonne.length)
+    ScrollTrigger.create({
+      trigger: "#archivio",
+      start: "top bottom",
+      end: "bottom top",
+      onUpdate(self) {
+        const v = Math.abs(self.getVelocity());
+        colonne.forEach((a) => (a.playbackRate = 1 + Math.min(6, v / 300)));
+      },
+      onLeave: () => colonne.forEach((a) => (a.playbackRate = 1)),
+      onLeaveBack: () => colonne.forEach((a) => (a.playbackRate = 1)),
+    });
+  gsap.ticker.add(() => colonne.forEach((a) => a.playbackRate > 1.01 && (a.playbackRate += (1 - a.playbackRate) * 0.05)));
+  // la scritta del piede sale lettera per lettera
+  if (ftInner) {
+    const fs = SplitText.create(ftInner, { type: "chars", charsClass: "fch" });
+    gsap.from(fs.chars, { yPercent: 55, opacity: 0, ease: "power2.out", stagger: 0.05, scrollTrigger: { trigger: ftWord, start: "top bottom", end: "bottom bottom-=30", scrub: 0.6 } });
+  }
+  // le foto della storia e del borgo si avvicinano un poco
+  $$(".intro-photos .arch, .intro-photos .pillv, .sen-ph .arch").forEach((el) => {
+    gsap.fromTo(el, { rotate: -2.5 }, { rotate: 2.5, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
+  });
+}
