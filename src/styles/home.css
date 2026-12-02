@@ -607,7 +607,7 @@ html.xmas-on { --calce: #f8eee0; --calce-2: #ecdbc1; --monte: #2a1d19; --monte-2
 .hero-word, .hero-head, .hero-chiesa { transition: color 1.4s var(--ease), filter 1.6s var(--ease); }
 .xmas-on .hero { color: #fbf1e2; }
 .xmas-on .hero-word { color: #fff2de; text-shadow: 0 0 .5em rgba(255,166,84,.28); }
-.xmas-on .hero-chiesa { filter: brightness(.92) saturate(1.06) sepia(.1) drop-shadow(0 0 2.4vw rgba(255,170,90,.32)); }
+.xmas-on .hero-chiesa { filter: brightness(.92) saturate(1.06) sepia(.1); }
 .hero-chiesa-neve { opacity: 0; transition: opacity 6s ease 1.2s, filter 1.6s var(--ease); }
 .xmas-on .hero-chiesa-neve { opacity: 1; }
 @media (max-width: 760px) { .badge { transition: opacity .5s var(--ease), background-color .25s var(--ease); } .xmas-on .badge { opacity: 0; pointer-events: none; } }
