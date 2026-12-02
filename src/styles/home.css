@@ -618,3 +618,5 @@ html.xmas-on { --calce: #f8eee0; --calce-2: #ecdbc1; --monte: #2a1d19; --monte-2
 .hero-chiesa { aspect-ratio: 740 / 1100; }
 .xmas-on .badge-star { fill: var(--oro); }
 .badge-star { transition: fill 1.2s var(--ease); }
+/* col Natale acceso il cartellino del meteo sale un poco: sotto ci sono l'albero e i regali */
+@media (min-width: 1101px) { .hero-meteo { transition: top .9s var(--ease); } .xmas-on .hero-meteo { top: clamp(200px, 34vh, 380px); } }
