@@ -380,7 +380,7 @@ html.natale .solo-estate { display: none !important; }
 /* il testo sta direttamente sul cielo, senza riquadri */
 .cielo { --fg: #fff; --fg2: rgba(255,255,255,.8); --ombra: 0 1px 18px rgba(8,22,44,.3); }
 .cielo[data-state="neve"], .cielo[data-state="nebbia"] { --fg: var(--ink); --fg2: rgba(20,36,58,.72); --ombra: none; }
-.cielo-in, .cielo-ore, .cielo-giorni { position: relative; z-index: 2; color: var(--fg); text-shadow: var(--ombra); }
+.cielo-in, .cielo-ore, .cielo-giorni, .cielo-altri, .cielo-upd-w { position: relative; z-index: 2; color: var(--fg); text-shadow: var(--ombra); }
 .cielo-in { padding-top: clamp(110px, 17vh, 190px); }
 .cielo-k { opacity: .85; }
 .cielo-now { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: clamp(16px, 3vw, 60px); margin-top: 8px; }
@@ -834,10 +834,12 @@ body.pdp { overscroll-behavior-x: none; }
   /* dall'alto: l'arco si apre, il video si avvicina, i titoli si allontanano */
   .sda .alto { view-timeline-name: --alto; }
   .sda .alto:not(.mask-on) .alto-frame { animation: alto-clip linear both; animation-timeline: --alto; animation-range: contain 0% contain 80%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
-  .sda .alto.mask-on .alto-mask { animation: alto-maschera linear both; animation-timeline: --alto; animation-range: contain 0% contain 80%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
-  .sda .alto-frame video { animation: alto-video linear both; animation-timeline: --alto; animation-range: contain 0% contain 80%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
-  .sda .alto-l { animation: alto-l linear both; animation-timeline: --alto; animation-range: contain 0% contain 44%; }
-  .sda .alto-r { animation: alto-r linear both; animation-timeline: --alto; animation-range: contain 0% contain 44%; }
+  .sda .alto.mask-on .alto-scudo { animation: alto-maschera linear both; animation-timeline: --alto; animation-range: contain 18% contain 88%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+  .sda .alto-stemma { animation: stemma-via linear both; animation-timeline: --alto; animation-range: contain 0% contain 22%; animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  .sda .alto-frame video { animation: alto-video linear both; animation-timeline: --alto; animation-range: contain 18% contain 88%; animation-timing-function: cubic-bezier(.45,0,.55,1); }
+  .sda .alto-l { animation: alto-l linear both; animation-timeline: --alto; animation-range: contain 14% contain 56%; }
+  .sda .alto-r { animation: alto-r linear both; animation-timeline: --alto; animation-range: contain 14% contain 56%; }
+  @keyframes stemma-via { to { opacity: 0; scale: .985; } }
   @keyframes alto-clip { from { clip-path: inset(21% 34% 21% 34% round 999px 999px 28px 28px); } to { clip-path: inset(0% 0% 0% 0% round 0px 0px 0px 0px); } }
   @keyframes alto-maschera { 0% { transform: scale(1); opacity: 1; } 99% { opacity: 1; } 100% { transform: scale(var(--smax, 3)); opacity: 0; } }
   @keyframes alto-video { from { scale: 1.25; } to { scale: 1; } }
@@ -852,11 +854,40 @@ body.pdp { overscroll-behavior-x: none; }
 @media (prefers-reduced-motion: reduce) { .sda * { animation-timeline: auto !important; } }
 /* le altre previsioni: solo testo sul cielo */
 .cielo-altri { margin-top: clamp(34px, 6vh, 64px); }
-.cielo-altri .kicker { opacity: .85; margin-bottom: 14px; }
-.ca-link { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+.cielo-altri .kicker { opacity: .85; margin-bottom: 2px; }
+/* una riga sola: se non entra in larghezza scorre di lato, come le prossime ore */
+.ca-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 var(--pad), #000 calc(100% - var(--pad)), rgba(0,0,0,0)); mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 var(--pad), #000 calc(100% - var(--pad)), rgba(0,0,0,0)); }
+.ca-scroll::-webkit-scrollbar { display: none; }
+.ca-link { display: flex; flex-wrap: nowrap; gap: 28px; width: max-content; min-width: min(100%, var(--max)); margin: 0 auto; padding: 0 var(--pad) 4px; box-sizing: border-box; }
+.ca-link a { flex: none; white-space: nowrap; min-height: 0; display: inline-block; padding: 13px 0 !important; border-bottom: 0 !important; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 .ca-link a { font: 900 clamp(18px, 1.7vw, 28px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; letter-spacing: .02em; padding-bottom: 5px; border-bottom: 2px solid currentColor; transition: color .25s var(--ease); }
 .ca-link a span { font-size: .8em; }
 @media (hover: hover) and (pointer: fine) { .ca-link a:hover { color: var(--oro); } }
-@media (max-width: 900px) { .ca-link { gap: 12px 20px; } }
+@media (max-width: 900px) { .ca-link { gap: 22px; } }
 /* col dito la maschera dell'arco copre tutta la sezione: la sfumatura d'ingresso va sopra la maschera (sotto i titoli) */
 .alto.mask-on.sfuma::before { z-index: 1; }
+
+/* dall'alto: lo stemma del paese dentro uno scudo; scorrendo sfuma, sotto c'è il video, poi lo scudo si apre */
+.alto-scudo { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.alto-scudo .alto-mask { will-change: auto; transform: none; }
+.alto-stemma { position: absolute; max-width: none; will-change: opacity; filter: drop-shadow(0 22px 40px rgba(0,0,0,.28)); }
+.reduce .alto-scudo { visibility: hidden; }
+
+/* apertura: l'insegna di legno all'ingresso del paese, a sinistra della chiesa */
+.hero-insegna {
+  position: absolute; z-index: 2; bottom: .6vh; left: 49.5%; height: 41vh; width: auto; max-width: none; aspect-ratio: 692 / 1000;
+  --tx: -50%; translate: var(--tx) 0; will-change: transform; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 88%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(180deg, #000 88%, rgba(0,0,0,0) 100%);
+}
+.hero-insegna-neve { opacity: 0; transition: opacity 6s ease 1.6s, filter 1.6s var(--ease); }
+.xmas-on .hero-insegna-neve { opacity: 1; }
+.xmas-on .hero-insegna { filter: brightness(.9) saturate(1.04) sepia(.08); }
+@media (min-width: 761px) and (max-width: 1100px) { .hero-insegna { height: 34vh; left: 44%; } }
+@media (max-width: 760px) { .hero-insegna { --tx: 0%; left: 1vw; height: 27svh; bottom: .5svh; } }
+.avvio .hero-insegna { animation: chiesa-in 1.6s cubic-bezier(.16,1,.3,1) .4s backwards; }
+@supports (animation-timeline: view()) {
+  .sda .hero-insegna { transform-origin: 50% 100%; animation: insegna-sale linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
+  .sda.avvio .hero-insegna { animation: chiesa-in 1.6s cubic-bezier(.16,1,.3,1) .4s backwards, insegna-sale linear both; animation-timeline: auto, --hero; animation-range: normal, exit 0% exit 100%; }
+  @keyframes insegna-sale { from { translate: var(--tx) 0; scale: 1; } to { translate: var(--tx) -22%; scale: 1.05; } }
+}
+.reduce .hero-insegna { animation: none !important; }

@@ -196,6 +196,8 @@ const storia = [
 
       <img class="hero-chiesa" id="hero-chiesa" src="/home/cut-chiesa.webp" srcset="/home/cut-chiesa-s.webp 560w, /home/cut-chiesa.webp 740w" sizes="(max-width:700px) 62vw, 34vw" alt="La chiesa della Madonna del Cerreto, vista dal drone" fetchpriority="high" />
       <img class="hero-chiesa hero-chiesa-neve solo-natale" id="hero-chiesa-neve" data-src="/home/cut-chiesa-neve-al.webp" data-srcset="/home/cut-chiesa-neve-al-s.webp 560w, /home/cut-chiesa-neve-al.webp 740w" sizes="(max-width:700px) 62vw, 34vw" alt="" aria-hidden="true" />
+      <img class="hero-insegna" id="hero-insegna" src="/home/cut-insegna-s.webp" srcset="/home/cut-insegna-s.webp 415w, /home/cut-insegna.webp 692w" sizes="(max-width:760px) 30vw, 22vw" alt="L'insegna in legno all'ingresso del paese: Benvenuti a Piedelpoggio" />
+      <img class="hero-insegna hero-insegna-neve solo-natale" id="hero-insegna-neve" data-src="/home/cut-insegna-neve-s.webp" data-srcset="/home/cut-insegna-neve-s.webp 415w, /home/cut-insegna-neve.webp 692w" sizes="(max-width:760px) 30vw, 22vw" alt="" aria-hidden="true" />
 
       <a class="badge" id="badge" href="/programma" aria-label="Il programma estivo">
         <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -246,20 +248,19 @@ const storia = [
       <div class="wrap cielo-giorni">
         <p class="kicker">Prossimi giorni</p>
         <div class="cielo-days" id="c-days"></div>
-        <div class="cielo-altri">
-          <p class="kicker">Le altre previsioni</p>
-          <div class="ca-link">
-            <a href="https://www.3bmeteo.com/meteo/leonessa" target="_blank" rel="noopener">3B Meteo <span aria-hidden="true">↗</span></a>
-            <a href="https://www.ilmeteo.it/meteo/leonessa" target="_blank" rel="noopener">Il Meteo <span aria-hidden="true">↗</span></a>
-            <a href="https://www.meteoam.it/it/meteo-citta/leonessa" target="_blank" rel="noopener">Aeronautica Militare <span aria-hidden="true">↗</span></a>
-            <a href="https://www.accuweather.com/it/it/piedelpoggio/1547795/daily-weather-forecast/1547795" target="_blank" rel="noopener">AccuWeather <span aria-hidden="true">↗</span></a>
-            <a href="https://www.meteoblue.com/it/tempo/previsioni/multimodel/piedelpoggio_italia_3170854" target="_blank" rel="noopener">Multimodello meteoblue <span aria-hidden="true">↗</span></a>
-            <a href="https://www.google.com/search?q=meteo+piedelpoggio" target="_blank" rel="noopener">Google <span aria-hidden="true">↗</span></a>
-            <a href="/info/webcam">Webcam <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
-        <p class="cielo-upd" id="c-upd"></p>
       </div>
+      <div class="cielo-altri">
+        <div class="wrap"><p class="kicker">Le altre previsioni</p></div>
+        <div class="ca-scroll"><div class="ca-link">
+          <a href="https://www.3bmeteo.com/meteo/leonessa" target="_blank" rel="noopener">3B Meteo <span aria-hidden="true">↗</span></a>
+          <a href="https://www.ilmeteo.it/meteo/leonessa" target="_blank" rel="noopener">Il Meteo <span aria-hidden="true">↗</span></a>
+          <a href="https://www.meteoam.it/it/meteo-citta/leonessa" target="_blank" rel="noopener">Aeronautica Militare <span aria-hidden="true">↗</span></a>
+          <a href="https://www.accuweather.com/it/it/piedelpoggio/1547795/daily-weather-forecast/1547795" target="_blank" rel="noopener">AccuWeather <span aria-hidden="true">↗</span></a>
+          <a href="https://www.meteoblue.com/it/tempo/previsioni/multimodel/piedelpoggio_italia_3170854" target="_blank" rel="noopener">Multimodello meteoblue <span aria-hidden="true">↗</span></a>
+          <a href="https://www.google.com/search?q=meteo+piedelpoggio" target="_blank" rel="noopener">Google <span aria-hidden="true">↗</span></a>
+        </div></div>
+      </div>
+      <div class="wrap cielo-upd-w"><p class="cielo-upd" id="c-upd"></p></div>
       <div class="cielo-piede" aria-hidden="true"></div>
     </section>
 
@@ -288,14 +289,17 @@ const storia = [
       </div>
     </section>
 
-    <!-- ================================================================ dall'alto: il video si apre a tutto schermo -->
+    <!-- ================================================================ dall'alto: lo stemma del paese, scorrendo diventa una finestra sul video che si apre a tutto schermo -->
     <section class="sfuma alto" id="alto">
       <div class="alto-sticky">
         <div class="alto-frame" id="alto-frame">
           <img src="/video/hero_poster.jpg" alt="" />
           <video id="hero-video" muted loop playsinline preload="metadata" poster="/video/hero_poster.jpg" aria-hidden="true" disablepictureinpicture></video>
         </div>
-        <svg class="alto-mask" id="alto-mask" aria-hidden="true" preserveAspectRatio="none"><path fill-rule="evenodd" /></svg>
+        <div class="alto-scudo" id="alto-scudo" aria-hidden="true">
+          <svg class="alto-mask" id="alto-mask" preserveAspectRatio="none"><path fill-rule="evenodd" /></svg>
+          <img class="alto-stemma" id="alto-stemma" src="/home/stemma-s.webp" srcset="/home/stemma-s.webp 560w, /home/stemma.webp 900w" sizes="(max-width:760px) 74vw, 30vw" alt="" loading="lazy" decoding="async" />
+        </div>
         <h2 class="alto-t alto-l" id="alto-l">Il paese</h2>
         <h2 class="alto-t alto-r" id="alto-r">dall'alto</h2>
         <p class="alto-credit">Riprese aeree di Davide Rappazzo</p>

@@ -108,6 +108,8 @@ document.addEventListener("click", (e) => {
 const chiesa = $("#hero-chiesa");
 const chiesaNeve = $("#hero-chiesa-neve");
 const chiese = [chiesa, chiesaNeve].filter(Boolean) as HTMLElement[];
+const insegna = $("#hero-insegna");
+const insegnaNeve = $("#hero-insegna-neve");
 const badge = $("#badge");
 const card = $("#hero-meteo");
 if (!reduce && heroWord) {
@@ -125,7 +127,7 @@ if (!reduce && heroWord) {
 
   // il cursore sposta i livelli: la chiesa davanti si muove più della scritta dietro
   if (finePointer) {
-    const layers: [HTMLElement | null, number][] = [[heroInner, 16], [chiesa, -40], [chiesaNeve, -40], [badge, 52], [card, 64]];
+    const layers: [HTMLElement | null, number][] = [[heroInner, 16], [chiesa, -40], [chiesaNeve, -40], [insegna, -26], [insegnaNeve, -26], [badge, 52], [card, 64]];
     const movers = layers
       .filter(([el]) => el)
       .map(([el, k]) => ({ k, x: gsap.quickTo(el!, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(el!, "y", { duration: 0.9, ease: "power3" }) }));
@@ -163,54 +165,57 @@ if (video && frame) {
   new IntersectionObserver(([e]) => (e.isIntersecting ? (load(), play()) : video.pause()), { rootMargin: "300px 0px" }).observe(frame);
   addEventListener("touchstart", play, { passive: true, once: true });
 
-  // il riquadro ad arco si apre fino a tutto schermo.
-  // Col mouse: ritaglio (clip-path). Col dito: una maschera ad arco che si ingrandisce, solo trasformazioni,
-  // così su iPhone non si ridisegna niente mentre scorri.
+  // Lo stemma del paese: scorrendo sfuma e sotto compare il video, poi lo scudo si apre fino a tutto schermo.
+  // È una maschera con un buco a forma di scudo che si ingrandisce: solo trasformazioni e trasparenza, niente da ridisegnare.
   const altoSez = $("#alto")!;
   const maschera = $("#alto-mask") as unknown as SVGSVGElement | null;
-  const touch = matchMedia("(pointer: coarse)").matches;
+  const scudo = $("#alto-scudo");
+  const stemma = $("#alto-stemma");
   const mob = () => innerWidth <= 900;
+  // contorno dello stemma (0–1), ricavato dall'immagine
+  const SCUDO_A = 0.8047;
+  const SCUDO: [number, number][] = [[0.0031,0.001],[0.0038,0.1204],[0.0036,0.2399],[0.0038,0.3593],[0.0038,0.4787],[0.0038,0.5992],[0.0038,0.6053],[0.0038,0.6113],[0.0036,0.6174],[0.0031,0.6245],[0.0032,0.6306],[0.0035,0.6366],[0.0038,0.6427],[0.0038,0.6498],[0.0043,0.6559],[0.0046,0.6619],[0.005,0.668],[0.0058,0.6751],[0.0066,0.6812],[0.0072,0.6872],[0.0084,0.6933],[0.0097,0.7004],[0.0109,0.7065],[0.0124,0.7126],[0.0142,0.7186],[0.0162,0.7257],[0.0182,0.7318],[0.0203,0.7379],[0.0231,0.7439],[0.0262,0.751],[0.0292,0.7571],[0.0326,0.7632],[0.0358,0.7692],[0.0403,0.7763],[0.0441,0.7824],[0.0487,0.7885],[0.0535,0.7945],[0.0592,0.8016],[0.0647,0.8077],[0.0708,0.8138],[0.0768,0.8198],[0.0849,0.8269],[0.0924,0.833],[0.1001,0.8391],[0.1084,0.8451],[0.1188,0.8522],[0.1293,0.8583],[0.1399,0.8644],[0.1519,0.8704],[0.1681,0.8775],[0.1828,0.8836],[0.2012,0.8897],[0.2218,0.8957],[0.251,0.9028],[0.2829,0.9089],[0.3169,0.915],[0.3493,0.9211],[0.3801,0.9281],[0.4015,0.9342],[0.4195,0.9403],[0.434,0.9464],[0.4482,0.9534],[0.4589,0.9595],[0.4675,0.9656],[0.4757,0.9717],[0.4831,0.9787],[0.4892,0.9848],[0.4947,0.9909],[0.4994,0.998],[0.5013,0.999],[0.5031,0.998],[0.5078,0.9909],[0.5133,0.9848],[0.5194,0.9787],[0.5269,0.9717],[0.535,0.9656],[0.5436,0.9595],[0.5543,0.9534],[0.5686,0.9464],[0.583,0.9403],[0.601,0.9342],[0.6224,0.9281],[0.6532,0.9211],[0.6856,0.915],[0.7196,0.9089],[0.7515,0.9028],[0.7807,0.8957],[0.8013,0.8897],[0.8197,0.8836],[0.8344,0.8775],[0.8506,0.8704],[0.8626,0.8644],[0.8732,0.8583],[0.8837,0.8522],[0.8942,0.8451],[0.9024,0.8391],[0.9102,0.833],[0.9176,0.8269],[0.9257,0.8198],[0.9317,0.8138],[0.9378,0.8077],[0.9433,0.8016],[0.949,0.7945],[0.9538,0.7885],[0.9584,0.7824],[0.9623,0.7763],[0.9667,0.7692],[0.9699,0.7632],[0.9733,0.7571],[0.9763,0.751],[0.9794,0.7439],[0.9822,0.7379],[0.9843,0.7318],[0.9863,0.7257],[0.9883,0.7186],[0.9901,0.7126],[0.9916,0.7065],[0.9928,0.7004],[0.9942,0.6933],[0.9953,0.6872],[0.9959,0.6812],[0.9968,0.6751],[0.9975,0.668],[0.9979,0.6619],[0.9982,0.6559],[0.9987,0.6498],[0.9987,0.6427],[0.999,0.6366],[0.9993,0.6306],[0.9994,0.6245],[0.9989,0.6174],[0.9987,0.6113],[0.9987,0.6053],[0.9987,0.5992],[0.9987,0.4787],[0.9987,0.3593],[0.9989,0.2399],[0.9987,0.1204],[0.9994,0.001]];
   let sMax = 3;
   const costruisciMaschera = () => {
     if (!maschera) return;
-    const W = altoSez.querySelector<HTMLElement>(".alto-sticky")!.clientWidth, H = altoSez.querySelector<HTMLElement>(".alto-sticky")!.clientHeight;
-    const hw = W * (mob() ? 0.76 : 0.32), hh = H * (mob() ? 0.46 : 0.58);
-    const cx = W / 2, cy = H / 2, x0 = cx - hw / 2, x1 = cx + hw / 2, y0 = cy - hh / 2, y1 = cy + hh / 2;
-    const r = Math.min(hw / 2, hh * 0.8), rb = mob() ? 22 : 28;
+    const st = altoSez.querySelector<HTMLElement>(".alto-sticky")!;
+    const W = st.clientWidth, H = st.clientHeight;
+    let hh = H * (mob() ? 0.44 : 0.6), hw = hh * SCUDO_A;
+    const maxW = W * (mob() ? 0.74 : 0.34);
+    if (hw > maxW) (hw = maxW), (hh = hw / SCUDO_A);
+    const cx = W / 2, cy = H / 2;
+    // il buco è appena più stretto dello stemma: il bordo argentato copre l'orlo della maschera
+    const k = 0.99;
+    const P = SCUDO.map(([u, v]) => [cx + (u - 0.5) * hw * k, cy + (v - 0.5) * hh * k] as [number, number]);
     maschera.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    maschera.querySelector("path")!.setAttribute("d", `M0 0H${W}V${H}H0Z M${x0} ${y0 + r}A${r} ${r} 0 0 1 ${x1} ${y0 + r}V${y1 - rb}Q${x1} ${y1} ${x1 - rb} ${y1}H${x0 + rb}Q${x0} ${y1} ${x0} ${y1 - rb}Z`);
-    // quanto ingrandire perché l'arco contenga tutto lo schermo
-    const dentro = (px: number, py: number, s: number) => {
-      const x = cx + (px - cx) / s, y = cy + (py - cy) / s;
-      if (x < x0 || x > x1 || y > y1 || y < y0) return false;
-      if (y < y0 + r) return Math.hypot(x - cx, y - (y0 + r)) <= r;
-      return true;
+    maschera.querySelector("path")!.setAttribute("d", `M0 0H${W}V${H}H0Z M${P.map(([x, y]) => x.toFixed(1) + " " + y.toFixed(1)).join("L")}Z`);
+    if (stemma) stemma.style.cssText = `left:${(cx - hw / 2).toFixed(1)}px;top:${(cy - hh / 2).toFixed(1)}px;width:${hw.toFixed(1)}px;height:${hh.toFixed(1)}px`;
+    // quanto ingrandire perché lo scudo contenga tutto lo schermo
+    const dentro = (px: number, py: number) => {
+      let c = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+        const [xi, yi] = P[i], [xj, yj] = P[j];
+        if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) c = !c;
+      }
+      return c;
     };
     let s = 1;
-    while (s < 12 && ![[0, 0], [W, 0], [0, H], [W, H]].every(([px, py]) => dentro(px, py, s))) s += 0.02;
-    sMax = s * 1.01;
+    while (s < 16 && ![[0, 0], [W, 0], [0, H], [W, H], [W / 2, H]].every(([px, py]) => dentro(cx + (px - cx) / s, cy + (py - cy) / s))) s += 0.02;
+    sMax = s * 1.02;
     altoSez.style.setProperty("--smax", sMax.toFixed(3));
   };
-  const usaMaschera = touch && !!maschera;
-  if (usaMaschera) {
+  if (maschera) {
     altoSez.classList.add("mask-on");
     costruisciMaschera();
     addEventListener("resize", costruisciMaschera);
   }
+  const fase = (p: number, a: number, b: number) => Math.min(1, Math.max(0, (p - a) / (b - a)));
   const setClip = (p: number) => {
-    if (usaMaschera) {
-      maschera!.style.transform = `scale(${(1 + (sMax - 1) * p).toFixed(4)})`;
-      maschera!.style.visibility = p >= 0.999 ? "hidden" : "visible";
-      return;
-    }
-    const e = 1 - p;
-    const v = mob() ? 27 * e : 21 * e;
-    const h = mob() ? 12 * e : 34 * e;
-    const rt = Math.round(999 * e);
-    const rb = Math.round((mob() ? 22 : 28) * e);
-    const c = `inset(${v.toFixed(2)}% ${h.toFixed(2)}% ${v.toFixed(2)}% ${h.toFixed(2)}% round ${rt}px ${rt}px ${rb}px ${rb}px)`;
-    frame.style.clipPath = c;
-    (frame.style as any).webkitClipPath = c;
+    if (!scudo) return;
+    const q = gsap.parseEase("power2.inOut")(fase(p, 0.18, 0.88));
+    scudo.style.transform = `scale(${(1 + (sMax - 1) * q).toFixed(4)})`;
+    scudo.style.visibility = q >= 0.999 ? "hidden" : "visible";
+    if (stemma) stemma.style.opacity = String(1 - fase(p, 0, 0.22));
   };
   if (reduce) setClip(1);
   else if (!sda) {
@@ -223,11 +228,10 @@ if (video && frame) {
       end: "bottom bottom",
       scrub: true,
       onUpdate(self) {
-        const p = gsap.utils.clamp(0, 1, self.progress / 0.8);
-        const q = gsap.parseEase("power2.inOut")(p);
-        setClip(q);
+        setClip(self.progress);
+        const q = gsap.parseEase("power2.inOut")(fase(self.progress, 0.18, 0.88));
         video.style.transform = `scale(${(1.25 - 0.25 * q).toFixed(4)})`;
-        const t = gsap.utils.clamp(0, 1, self.progress / 0.55);
+        const t = fase(self.progress, 0.14, 0.56);
         if (L && R) {
           const dx = mob() ? 0 : t * 60;
           const dy = mob() ? t * 60 : 0;
@@ -733,6 +737,8 @@ async function meteo() {
   // neve vera: sul paese cambia la chiesa, in cima al Monte di Cambio cambiano le montagne. D'inverno senza neve, boschi spogli.
   const chiesaImg = $("#hero-chiesa") as HTMLImageElement | null;
   if (chiesaImg && (c.snow_depth ?? 0) > 0.01) { chiesaImg.srcset = ""; chiesaImg.src = "/home/cut-chiesa-neve.webp"; }
+  const insegnaImg = $("#hero-insegna") as HTMLImageElement | null;
+  if (insegnaImg && (c.snow_depth ?? 0) > 0.01) insegnaImg.srcset = "/home/cut-insegna-neve-s.webp 415w, /home/cut-insegna-neve.webp 692w";
   const montiImg = $("#c-monti") as HTMLImageElement | null;
   const m = new Date().getMonth();
   let woods = m >= 10 || m <= 3 ? "spoglio" : "";
@@ -919,11 +925,11 @@ async function accendiNatale() {
   premuto(true);
   html.classList.add("xmas-anim", "xmas-on");
   // la chiesa si imbianca piano piano
-  const nv = chiesaNeve as HTMLImageElement | null;
-  if (nv && !nv.getAttribute("src")) {
-    nv.srcset = nv.dataset.srcset || "";
-    nv.src = nv.dataset.src || "";
-  }
+  for (const nv of [chiesaNeve, insegnaNeve] as (HTMLImageElement | null)[])
+    if (nv && !nv.getAttribute("src")) {
+      nv.srcset = nv.dataset.srcset || "";
+      nv.src = nv.dataset.src || "";
+    }
   try {
     const m = await import("./natale");
     festa = await m.accendi({ reduce });
