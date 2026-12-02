@@ -19,7 +19,7 @@ const SP = {
   capSx: { src: D + "cappello-sx.webp", n: 1, w: 325, h: 259, ax: 0.5523, ay: 0.9884 },
   // 48 fotogrammi per giro (+1 uguale al primo, per chiudere il giro): tra uno e l'altro una dissolvenza, così la rotazione è continua
   regalo: (i: number): Sp => ({ src: `${D}regalo${i % 4}.webp?v=48`, n: 48, m: 49, w: 178, h: 169, ax: 0.4522, ay: 0.9645 }),
-  albero: { src: D + "albero.webp?v=48", n: 48, m: 49, w: 206, h: 319, ax: 0.5019, ay: 0.9975 } as Sp,
+  albero: { src: D + "albero.webp?v=48b", n: 48, m: 49, w: 206, h: 319, ax: 0.5019, ay: 0.9975 } as Sp,
   pallina: (i: number): Sp => ({ src: `${D}pallina${i % 5}.webp`, n: 1, w: 150, h: 167, ax: 0.4967, ay: 0.012 }),
   lamp: { src: D + "lampadine.webp", n: 5, w: 46, h: 96, ax: 0.4891, ay: 0 },
 };
