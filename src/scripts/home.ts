@@ -144,7 +144,7 @@ if (!reduce && heroWord) {
     const st = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
     gsap.to(heroWord, { yPercent: 38, ease: "none", scrollTrigger: st });
     gsap.to(chiese, { yPercent: -14, scale: 1.09, transformOrigin: "50% 100%", ease: "none", scrollTrigger: st });
-    gsap.to(badge, { rotate: 160, ease: "none", scrollTrigger: st });
+    if (badge) gsap.to(badge, { rotate: 160, ease: "none", scrollTrigger: st });
   }
 }
 
@@ -764,7 +764,8 @@ async function meteo() {
   let woods = m >= 10 || m <= 3 ? "spoglio" : "";
   if ((cima?.current?.snow_depth ?? 0) > 0.01) {
     woods = "neve";
-    if (montiImg) { montiImg.srcset = "/home/monti-neve-s.webp 900w, /home/monti-neve.webp 1536w"; montiImg.src = "/home/monti-neve-s.webp"; }
+    // la montagna resta la foto vera: niente versione innevata disegnata
+    void montiImg;
   }
 
   // il cielo dell'apertura finisce esattamente nel colore in cima al meteo
