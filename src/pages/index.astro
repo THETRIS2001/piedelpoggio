@@ -207,6 +207,7 @@ const storia = [
         <svg class="badge-star solo-natale" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 7.2 7.4.3-5.8 4.7 2 7.3L12 16.8 5.8 21l2-7.3L2 9l7.4-.3z" /></svg>
       </a>
 
+      <div class="hero-bordo" aria-hidden="true"></div>
       <div class="hero-meteo" id="hero-meteo" hidden>
         <span class="kicker">Adesso in paese</span>
         <div class="hm-row"><b id="hm-t">–°</b><img id="hm-ico" src="/home/meteo/partly-cloudy-day.svg" alt="" /></div>
@@ -228,32 +229,26 @@ const storia = [
       <div class="cielo-flash" id="c-flash" aria-hidden="true"></div>
       <img class="cielo-monti" id="c-monti" src="/home/monti-s.webp" srcset="/home/monti-s.webp 900w, /home/monti.webp 1536w" sizes="100vw" alt="Il Monte di Cambio sopra Piedelpoggio" />
       <div class="wrap cielo-in">
+        <p class="kicker cielo-k">Adesso a Piedelpoggio · 927 m</p>
         <div class="cielo-now">
-          <p class="kicker">Adesso a Piedelpoggio · 927 m</p>
           <div class="cielo-temp" id="c-temp" hidden><b id="c-t"></b><img class="cielo-ico" id="c-ico" src="/home/meteo/clear-day.svg" alt="" /></div>
-          <p class="cielo-cond" id="c-cond">Il cielo sopra il paese</p>
-          <ul class="cielo-facts" id="c-facts" hidden>
-            <li><span>Percepita</span><b id="c-feel"></b></li>
-            <li><span>Vento</span><b id="c-wind"></b></li>
-            <li><span>Umidità</span><b id="c-hum"></b></li>
-            <li><img src="/home/meteo/sunrise.svg" alt="Alba" /><b id="c-sr"></b></li>
-            <li><img src="/home/meteo/sunset.svg" alt="Tramonto" /><b id="c-ss"></b></li>
-          </ul>
-          <p class="cielo-upd" id="c-upd"></p>
-        </div>
-        <div class="cielo-side">
-            <div class="cielo-hours" id="c-hours" hidden>
-              <p class="kicker">Prossime ore</p>
-              <div class="ch-scroll"><div class="ch-cols" id="c-hcols"><svg class="ch-line" id="c-hline" aria-hidden="true"></svg></div></div>
-            </div>
-          <a class="btn white cielo-cam" href="/info/webcam">Guarda le webcam</a>
+          <div class="cielo-txt">
+            <p class="cielo-cond" id="c-cond">Il cielo sopra il paese</p>
+            <p class="cielo-facts" id="c-facts" hidden><span>Percepita <b id="c-feel"></b></span><span>Vento <b id="c-wind"></b></span><span>Umidità <b id="c-hum"></b></span><span>Alba <b id="c-sr"></b></span><span>Tramonto <b id="c-ss"></b></span></p>
+            <a class="cielo-cam" href="/info/webcam">Guarda le webcam <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
       </div>
-      <div class="cielo-days-wrap">
-        <div class="wrap">
-          <div class="cielo-days" id="c-days"></div>
-        </div>
+      <div class="cielo-ore" id="c-hours" hidden>
+        <div class="wrap"><p class="kicker">Prossime ore</p></div>
+        <div class="co-scroll"><div class="co-track" id="c-hcols"><svg class="co-line" id="c-hline" aria-hidden="true"></svg></div></div>
       </div>
+      <div class="wrap cielo-giorni">
+        <p class="kicker">Prossimi giorni</p>
+        <div class="cielo-days" id="c-days"></div>
+        <p class="cielo-upd" id="c-upd"></p>
+      </div>
+      <div class="cielo-piede" aria-hidden="true"></div>
     </section>
 
     <!-- ================================================================ le feste: compare da sola dal 1 dicembre al 6 gennaio -->
@@ -282,12 +277,13 @@ const storia = [
     </section>
 
     <!-- ================================================================ dall'alto: il video si apre a tutto schermo -->
-    <section class="alto" id="alto">
+    <section class="sfuma alto" id="alto">
       <div class="alto-sticky">
         <div class="alto-frame" id="alto-frame">
           <img src="/video/hero_poster.jpg" alt="" />
           <video id="hero-video" muted loop playsinline preload="metadata" poster="/video/hero_poster.jpg" aria-hidden="true" disablepictureinpicture></video>
         </div>
+        <svg class="alto-mask" id="alto-mask" aria-hidden="true" preserveAspectRatio="none"><path fill-rule="evenodd" /></svg>
         <h2 class="alto-t alto-l" id="alto-l">Il paese</h2>
         <h2 class="alto-t alto-r" id="alto-r">dall'alto</h2>
         <p class="alto-credit">Riprese aeree di Davide Rappazzo</p>
@@ -295,7 +291,7 @@ const storia = [
     </section>
 
     <!-- ================================================================ il borgo -->
-    <section class="intro s-calce" id="intro">
+    <section class="sfuma intro s-calce" id="intro">
       <div class="wrap intro-grid">
         <div class="intro-main">
           <p class="kicker" data-up>Il borgo</p>
@@ -324,7 +320,7 @@ const storia = [
     </section>
 
     <!-- ================================================================ numeri -->
-    <section class="nums s-monte" id="numeri">
+    <section class="sfuma nums s-monte" id="numeri">
       <div class="wrap">
         <h2 class="display h-l" data-split>Piccolo, con mille anni di storia</h2>
         <div class="nums-grid">
@@ -346,7 +342,7 @@ const storia = [
     </section>
 
     <!-- ================================================================ l'estate -->
-    <section class="est s-calce" id="estate">
+    <section class="sfuma est s-calce" id="estate">
       <div class="wrap hang">
         <img class="cut-gerani" src="/home/cut-gerani-s.webp" srcset="/home/cut-gerani-s.webp 560w, /home/cut-gerani.webp 1200w" sizes="(max-width:900px) 50vw, 22vw" alt="Una fioriera di gerani di Piedelpoggio" data-par="-40" />
       </div>
@@ -387,7 +383,7 @@ const storia = [
     </section>
 
     <!-- ================================================================ archivio -->
-    <section class="arc s-monte" id="archivio">
+    <section class="sfuma arc s-monte" id="archivio">
       <div class="wrap arc-grid">
         <div>
           <p class="kicker k-g" data-up>L'archivio di tutti</p>
@@ -415,7 +411,7 @@ const storia = [
     </section>
 
     <!-- ================================================================ sentieri -->
-    <section class="sen s-calce" id="sentieri">
+    <section class="sfuma sen s-calce" id="sentieri">
       <div class="wrap sen-grid">
         <div class="sen-side">
           <p class="kicker" data-up>Sentieri</p>
@@ -443,7 +439,7 @@ const storia = [
     </section>
 
     <!-- ================================================================ storia -->
-    <section class="sto s-monte" id="storia">
+    <section class="sfuma sto s-monte" id="storia">
       <div class="wrap">
         <div class="sto-head">
           <div>
@@ -475,7 +471,7 @@ const storia = [
     </section>
 
     <!-- ================================================================ partecipa -->
-    <section class="par s-azzurro" id="partecipa">
+    <section class="sfuma par s-azzurro" id="partecipa">
       <div class="wrap">
         <div class="par-head">
           <div>
@@ -506,7 +502,7 @@ const storia = [
   </main>
 
   <!-- ================================================================ piede -->
-  <footer class="ft s-monte">
+  <footer class="sfuma ft s-monte">
     <div class="wrap">
       <div class="ft-grid">
         <div>

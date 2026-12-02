@@ -151,7 +151,7 @@ html.natale .solo-estate { display: none !important; }
 .hero {
   --h1: var(--cielo-1); --h2: var(--cielo-2); --h3: var(--cielo-3);
   position: relative; height: 100svh; min-height: 620px; overflow: hidden; color: var(--ink);
-  background: linear-gradient(180deg, var(--h1) 0%, var(--h2) 52%, var(--h3) 100%);
+  background: linear-gradient(180deg, var(--h1) 0%, var(--h2) 46%, var(--h3) 80%, var(--cielo-top) 100%);
 }
 .hero .cielo-stars, .hero .cielo-fx { display: none; }
 .hero-head { position: relative; z-index: 4; padding-top: clamp(100px, 15vh, 150px); display: grid; grid-template-columns: minmax(0, 560px); gap: 18px; }
@@ -323,7 +323,7 @@ html.natale .solo-estate { display: none !important; }
 /* ==========================================================================
    Adesso a Piedelpoggio: il cielo vero, in diretta
    ========================================================================== */
-.cielo { --t1: #2b8fdc; --t2: #63b5ee; --t3: #c8e5fa; --fg: #fff; position: relative; min-height: 100svh; overflow: hidden; color: var(--fg); isolation: isolate; display: flex; flex-direction: column; }
+.cielo { --t1: #2b8fdc; --t2: #4ea6e9; --t3: #a9d6f6; --fg: #fff; position: relative; min-height: 100svh; overflow: hidden; color: var(--fg); isolation: isolate; display: flex; flex-direction: column; }
 .ora-notte .cielo:not([data-state]), .cielo[data-state="notte"] { --t1: #08142a; --t2: #16294a; --t3: #2e4a70; }
 .cielo[data-state="alba"], .cielo[data-state="tramonto"] { --t1: #3c78c9; --t2: #8fb7e8; --t3: #f1d6b6; }
 .cielo[data-state="coperto"] { --t1: #4d6079; --t2: #788ba3; --t3: #b9c4d1; }
@@ -333,8 +333,8 @@ html.natale .solo-estate { display: none !important; }
 .cielo[data-state="nebbia"] { --t1: #8e9cae; --t2: #b4bfcc; --t3: #d8dee6; }
 .cielo-veil { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.0)); transition: background 1s; }
 .cielo[data-state="neve"] .cielo-veil, .cielo[data-state="nebbia"] .cielo-veil { background: linear-gradient(180deg, rgba(235,240,246,0) 30%, rgba(235,240,246,.35) 100%); }
-.cielo-sky { position: absolute; inset: 0; z-index: -5; background: linear-gradient(180deg, var(--cielo-3) 0%, var(--t1) 26%, var(--t2) 60%, var(--t3) 100%); }
-.cielo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(90px, 14vh, 160px); z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0), var(--next, var(--monte))); }
+.cielo-sky { position: absolute; inset: 0; z-index: -5; background: linear-gradient(180deg, var(--cielo-top) 0%, var(--t1) 12%, var(--t2) 52%, var(--t3) 74%, var(--next, var(--monte)) 96%); }
+.cielo::after { content: none; }
 .natale .cielo { --next: var(--calce); }
 .cielo-stars { position: absolute; inset: 0 0 40% 0; z-index: -4; opacity: 0; transition: opacity 1.2s;
   background-image: radial-gradient(1.4px 1.4px at 12% 18%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 28% 36%, #fff 50%, transparent 52%), radial-gradient(1.6px 1.6px at 46% 12%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 63% 28%, #fff 50%, transparent 52%), radial-gradient(1.4px 1.4px at 78% 16%, #fff 50%, transparent 52%), radial-gradient(1.1px 1.1px at 88% 40%, #fff 50%, transparent 52%), radial-gradient(1.3px 1.3px at 36% 52%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 70% 50%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 8% 46%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 55% 40%, #fff 50%, transparent 52%);
@@ -342,11 +342,11 @@ html.natale .solo-estate { display: none !important; }
 .ora-notte .cielo:not([data-state]) .cielo-stars, .cielo[data-state="notte"] .cielo-stars { opacity: .9; }
 .cielo[data-sky="nuvolo"] .cielo-stars { opacity: .25 !important; }
 @keyframes twinkle { from { filter: brightness(.7); } to { filter: brightness(1.2); } }
-.cielo-sun { position: absolute; z-index: -3; width: clamp(90px, 9vw, 150px); aspect-ratio: 1; border-radius: 50%; left: var(--sx, 70%); top: var(--sy, 24%); translate: -50% -50%;
+.cielo-sun { position: absolute; z-index: -3; width: clamp(90px, 9vw, 150px); aspect-ratio: 1; border-radius: 50%; left: var(--sx, 70%); top: var(--sy, 26vh); translate: -50% -50%;
   background: radial-gradient(circle, #fffdf3 0 36%, rgba(255,246,214,.6) 37%, rgba(255,246,214,0) 70%); }
 .cielo-sun .rays { position: absolute; inset: -120%; border-radius: 50%; background: repeating-conic-gradient(rgba(255,250,230,.16) 0 4deg, rgba(255,250,230,0) 4deg 16deg); -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 62%); mask-image: radial-gradient(circle, #000 18%, transparent 62%); animation: spin 90s linear infinite; }
 .cielo[data-state="alba"] .cielo-sun, .cielo[data-state="tramonto"] .cielo-sun { background: radial-gradient(circle, #fff4dc 0 36%, rgba(255,214,160,.6) 37%, rgba(255,214,160,0) 72%); }
-.cielo-moon { position: absolute; z-index: -3; width: clamp(64px, 6vw, 104px); left: var(--mx, 72%); top: var(--my, 20%); translate: -50% -50%; display: none; filter: drop-shadow(0 0 24px rgba(240,236,220,.35)); }
+.cielo-moon { position: absolute; z-index: -3; width: clamp(64px, 6vw, 104px); left: var(--mx, 76%); top: var(--my, 22vh); translate: -50% -50%; display: none; filter: drop-shadow(0 0 24px rgba(240,236,220,.35)); }
 .cielo-moon .m-dark { fill: rgba(220,228,240,.1); }
 .ora-notte .cielo:not([data-state]) .cielo-moon { display: block; }
 .ora-notte .cielo:not([data-state]) .cielo-sun { display: none; }
@@ -368,7 +368,8 @@ html.natale .solo-estate { display: none !important; }
 .cielo[data-state="alba"] .cl, .cielo[data-state="tramonto"] .cl { filter: sepia(.25) brightness(1.02); }
 @keyframes drift { from { transform: translateX(-40vw); } to { transform: translateX(120vw); } }
 .cielo-fx { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-.cielo-monti { position: absolute; z-index: 0; left: -3%; width: 106%; max-width: none; bottom: 0; height: 54%; object-fit: cover; object-position: 50% 0; will-change: transform; pointer-events: none; }
+.cielo-monti { position: absolute; z-index: 0; left: -3%; width: 106%; max-width: none; bottom: 0; height: calc(clamp(200px, 26vw, 420px) + 20vh); object-fit: cover; object-position: 50% 0; will-change: transform; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 46%, rgba(0,0,0,0) 90%); mask-image: linear-gradient(180deg, #000 46%, rgba(0,0,0,0) 90%); }
+@media (max-width: 900px) { .cielo-monti { width: 170%; left: -35%; height: calc(64vw + 16vh); } }
 .ora-notte .cielo:not([data-state]) .cielo-monti, .cielo[data-state="notte"] .cielo-monti { filter: brightness(.36) saturate(.55); }
 .cielo[data-woods="spoglio"] .cielo-monti { filter: saturate(.32) sepia(.38) brightness(.9) hue-rotate(-8deg); }
 .cielo[data-woods="spoglio"][data-state="notte"] .cielo-monti { filter: saturate(.25) sepia(.3) brightness(.34); }
@@ -376,55 +377,71 @@ html.natale .solo-estate { display: none !important; }
 .cielo[data-state="nebbia"] .cielo-monti { filter: brightness(1.05) saturate(.35) contrast(.7) opacity(.75); }
 .cielo[data-state="coperto"] .cielo-monti { filter: brightness(.82) saturate(.7); }
 .cielo[data-state="alba"] .cielo-monti, .cielo[data-state="tramonto"] .cielo-monti { filter: brightness(.9) sepia(.15); }
-.cielo-in { text-shadow: 0 1px 14px rgba(10,30,60,.28); position: relative; z-index: 2; padding-top: clamp(100px, 15vh, 160px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 730px); align-items: start; gap: 30px; }
-.cielo-side { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 12px; min-width: 0; }
-.cielo-side .cielo-cam { justify-self: end; }
-.cielo-side .cielo-hours { width: 100%; box-sizing: border-box; }
-.cielo-temp { display: flex; align-items: center; gap: 0; }
-.cielo-temp b { font: 900 clamp(130px, min(17vw, 30vh), 320px)/.8 var(--f-display); font-stretch: 62%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.cielo-ico { width: clamp(120px, 13vw, 240px); height: auto; margin-left: -1vw; }
-.cielo-cond { font: 900 clamp(30px, 3.2vw, 58px)/.95 var(--f-display); font-stretch: 70%; text-transform: uppercase; margin-top: 12px; }
-.cielo-facts { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 10px 26px; font-size: 15px; }
-.cielo-facts li { display: flex; align-items: center; gap: 8px; }
-.cielo-facts span { opacity: .8; }
-.cielo-facts img { width: 38px; height: 38px; margin: -8px -4px; }
-.cielo-cam { margin-top: 6px; }
-.cielo-upd { margin-top: 14px; font-size: 12.5px; opacity: .7; }
-.cielo-hours { background: var(--white); color: var(--ink); border-radius: var(--r); padding: 16px 18px 12px; text-shadow: none; }
-.cielo-hours .kicker { font-size: 11px; opacity: .6; }
-.ch-scroll { overflow-x: auto; scrollbar-width: none; margin: 0 -6px; }
-.ch-scroll::-webkit-scrollbar { display: none; }
-.ch-cols { position: relative; display: grid; grid-template-columns: repeat(var(--n, 13), minmax(54px, 1fr)); padding-top: 6px; }
-.ch-col { display: grid; justify-items: center; gap: 0; }
-.ch-col .tt { font: 900 19px/1 var(--f-display); font-stretch: 70%; height: 22px; }
-.ch-col .sp { height: 62px; }
-.ch-col img { width: 42px; height: 42px; margin: -4px 0; }
-.ch-col .hh { font-size: 12px; font-weight: 600; opacity: .6; }
-.ch-col .pp { font-size: 11px; color: var(--azzurro); font-weight: 600; height: 14px; }
-.ch-line { position: absolute; left: 0; top: 28px; height: 62px; width: 100%; overflow: visible; pointer-events: none; }
-.ch-line path { fill: none; stroke: var(--azzurro); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.ch-line .area { fill: url(#chGrad); stroke: none; }
-.ch-line circle { fill: var(--white); stroke: var(--azzurro); stroke-width: 2.5; }
-.cielo-days-wrap { position: relative; z-index: 2; margin-top: auto; padding: 40px 0 clamp(70px, 12vh, 130px); }
-.cielo-days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-.cday { background: var(--white); color: var(--ink); border-radius: var(--r); padding: 14px 16px 16px; display: grid; justify-items: start; gap: 2px; text-shadow: none; }
-.cday .d { font: 700 12px/1.2 var(--f-text); letter-spacing: .12em; text-transform: uppercase; opacity: .65; }
-.cday img { width: 64px; height: 64px; margin: 2px -8px; }
-.cday .t { font: 900 30px/1 var(--f-display); font-stretch: 66%; }
-.cday .t small { font-size: .62em; opacity: .5; margin-left: 4px; }
-.cday .p { font-size: 13px; opacity: .65; }
-@media (max-width: 1100px) { .cielo-in { grid-template-columns: minmax(0, 1fr); } .cielo-side .cielo-cam { justify-self: start; } }
+/* il testo sta direttamente sul cielo, senza riquadri */
+.cielo { --fg: #fff; --fg2: rgba(255,255,255,.8); --ombra: 0 1px 18px rgba(8,22,44,.3); }
+.cielo[data-state="neve"], .cielo[data-state="nebbia"] { --fg: var(--ink); --fg2: rgba(20,36,58,.72); --ombra: none; }
+.cielo-in, .cielo-ore, .cielo-giorni { position: relative; z-index: 2; color: var(--fg); text-shadow: var(--ombra); }
+.cielo-in { padding-top: clamp(110px, 17vh, 190px); }
+.cielo-k { opacity: .85; }
+.cielo-now { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: clamp(16px, 3vw, 60px); margin-top: 8px; }
+.cielo-temp { display: flex; align-items: flex-start; }
+.cielo-temp b { font: 900 clamp(150px, min(24vw, 40vh), 440px)/.78 var(--f-display); font-stretch: 62%; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.cielo-ico { width: clamp(110px, 12vw, 220px); height: auto; margin: -1vw 0 0 -1.4vw; }
+.cielo-txt { padding-bottom: .6vw; }
+.cielo-cond { font: 900 clamp(38px, 4.8vw, 88px)/.88 var(--f-display); font-stretch: 66%; text-transform: uppercase; letter-spacing: -.01em; }
+.cielo-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 18px; font-size: 15px; color: var(--fg2); }
+.cielo-facts b { color: var(--fg); font-weight: 600; }
+.cielo-cam { display: inline-flex; align-items: center; gap: 10px; margin-top: 24px; font: 900 clamp(17px, 1.45vw, 23px)/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; letter-spacing: .03em; padding-bottom: 6px; border-bottom: 2px solid currentColor; transition: color .25s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .cielo-cam:hover { color: var(--oro); } }
+/* prossime ore: una curva sul cielo */
+.cielo-ore { margin-top: clamp(54px, 9vh, 100px); }
+.cielo-ore .kicker, .cielo-giorni .kicker { opacity: .85; margin-bottom: 12px; }
+.co-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 var(--pad), #000 calc(100% - var(--pad)), rgba(0,0,0,0)); mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 var(--pad), #000 calc(100% - var(--pad)), rgba(0,0,0,0)); }
+.co-scroll::-webkit-scrollbar { display: none; }
+.co-track { position: relative; display: grid; grid-template-columns: repeat(var(--n, 13), minmax(72px, 1fr)); width: max(100%, calc(var(--n, 13) * 72px + 2 * var(--pad))); max-width: calc(var(--max) + 0px); margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; height: 196px; }
+.co-col { position: relative; display: flex; flex-direction: column; align-items: center; }
+.co-col .hh { font: 600 13px/1 var(--f-text); opacity: .9; }
+.co-col img { width: 40px; height: 40px; margin-top: 6px; filter: drop-shadow(0 2px 6px rgba(8,22,44,.12)); }
+.co-col .tt { position: absolute; left: 50%; top: var(--y, 120px); transform: translate(-50%, calc(-100% - 9px)); font: 900 23px/1 var(--f-display); font-stretch: 70%; white-space: nowrap; }
+.co-col .pp { position: absolute; bottom: 0; font-size: 12px; font-weight: 600; color: var(--fg2); }
+.co-line { position: absolute; left: 0; top: 0; height: 100%; overflow: visible; pointer-events: none; }
+.co-line .ln { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.co-line circle { fill: var(--fg); }
+/* prossimi giorni: solo tipografia e una barretta delle temperature */
+.cielo-giorni { margin-top: clamp(40px, 7vh, 80px); }
+.cielo-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(12px, 2.4vw, 40px); }
+.cday { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "d d d" "i mx tmin" "b b b" "p p p"; align-items: center; column-gap: 6px; }
+.cday .d { grid-area: d; font: 700 12px/1.2 var(--f-text); letter-spacing: .14em; text-transform: uppercase; opacity: .9; margin-bottom: 4px; }
+.cday img { grid-area: i; width: 56px; height: 56px; margin: -6px -2px -6px -8px; }
+.cday .mx { grid-area: mx; font: 900 38px/1 var(--f-display); font-stretch: 66%; }
+.cday .tmin { grid-area: tmin; font: 900 22px/1 var(--f-display); font-stretch: 66%; opacity: .7; align-self: end; padding-bottom: 3px; }
+.cday .bar { grid-area: b; position: relative; height: 4px; border-radius: 4px; background: rgba(255,255,255,.24); margin-top: 10px; overflow: hidden; }
+.cielo[data-state="neve"] .cday .bar, .cielo[data-state="nebbia"] .cday .bar { background: rgba(20,36,58,.15); }
+.cday .bar i { position: absolute; top: 0; bottom: 0; left: var(--a); right: var(--b); border-radius: 4px; background: linear-gradient(90deg, #9fd8ff, #ffd36e, #ff9d5c); }
+.cday .p { grid-area: p; font-size: 12.5px; color: var(--fg2); margin-top: 8px; }
+.cielo-upd { margin-top: 28px; font-size: 12.5px; color: var(--fg2); }
+/* sotto: le montagne, che sfumano nella sezione dopo */
+.cielo-piede { height: clamp(200px, 26vw, 420px); }
 @media (max-width: 900px) {
-  .cielo-in { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 96px; }
-  .cielo-temp b { font-size: 34vw; }
-  .cielo-ico { width: 30vw; }
-  .cielo-days { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
-  .cielo-days::-webkit-scrollbar { display: none; }
-  .cday { flex: 0 0 34%; scroll-snap-align: start; }
+  .cielo-in { padding-top: 96px; }
+  .cielo-now { grid-template-columns: 1fr; gap: 4px; }
+  .cielo-temp b { font-size: 46vw; }
+  .cielo-ico { width: 30vw; margin-top: 0; }
+  .cielo-cond { font-size: 12vw; }
+  .cielo-facts { gap: 4px 16px; font-size: 14px; }
+  .co-track { grid-template-columns: repeat(var(--n, 13), 64px); width: max-content; }
+  .cielo-days { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .cday { grid-template-columns: 74px 40px 34px minmax(0, 1fr) 34px; grid-template-areas: "d i tmin b mx"; column-gap: 10px; }
+  .cday .d { margin: 0; }
+  .cday img { width: 44px; height: 44px; margin: -6px; }
+  .cday .mx, .cday .tmin { font-size: 24px; padding: 0; align-self: center; }
+  .cday .mx { text-align: right; }
+  .cday .tmin { text-align: right; }
+  .cday .bar { margin: 0; }
+  .cday .p { display: none; }
   .cielo { min-height: 0; }
-  .cielo-monti { width: 160%; left: -30%; height: auto; bottom: 60px; }
-  .cielo-days-wrap { margin-top: 46vw; padding-bottom: 90px; }
-  .cielo-clouds { inset: 38% 0 30% 0; }
+  .cielo-piede { height: 64vw; }
+  .cielo-clouds { inset: 30% 0 40% 0; }
 }
 @media (prefers-reduced-motion: reduce) { .cl, .cielo-stars { animation: none; } }
 
@@ -544,7 +561,7 @@ html.natale .solo-estate { display: none !important; }
 .js .fade-img.ok { opacity: 1; }
 
 /* di notte con pioggia, neve o nebbia: tutto più scuro */
-.cielo[data-night="1"]:not([data-state="notte"]) .cielo-sky { filter: brightness(.42) saturate(.8); }
+.cielo[data-night="1"]:not([data-state="notte"]) { --t1: #0d1a30; --t2: #1c2c48; --t3: #34445e; --fg: #fff; --fg2: rgba(255,255,255,.8); --ombra: 0 1px 18px rgba(8,22,44,.3); }
 .cielo[data-night="1"]:not([data-state="notte"]) .cielo-monti { filter: brightness(.34) saturate(.5); }
 
 /* ---------- comparse ---------- */
@@ -564,21 +581,23 @@ html.natale .solo-estate { display: none !important; }
 @property --azzurro { syntax: "<color>"; inherits: true; initial-value: #1e88dc; }
 @property --chiaro { syntax: "<color>"; inherits: true; initial-value: #7cc6f4; }
 :root { --oro: #f1b54a; --chiaro: var(--cielo-2); }
-html.xmas-anim { transition: --calce 1.6s var(--ease), --calce-2 1.6s var(--ease), --monte 1.6s var(--ease), --monte-2 1.6s var(--ease), --azzurro 1.6s var(--ease), --chiaro 1.6s var(--ease); }
+@property --cielo-top { syntax: "<color>"; inherits: true; initial-value: #2b8fdc; }
+html { --cielo-top: #2b8fdc; transition: --calce 1.6s var(--ease), --calce-2 1.6s var(--ease), --monte 1.6s var(--ease), --monte-2 1.6s var(--ease), --azzurro 1.6s var(--ease), --chiaro 1.6s var(--ease), --cielo-top 1.6s var(--ease); }
+html.ora-notte { --cielo-top: #08142a; }
 html.xmas-on { --calce: #f8eee0; --calce-2: #ecdbc1; --monte: #2a1d19; --monte-2: #3b2a23; --azzurro: #a65e1a; --chiaro: #f1b54a; }
 .s-monte .k-g, .ft-mail, .ft-grid h4, .ft-word { color: var(--chiaro); }
 @media (hover: hover) and (pointer: fine) { .ft-grid a:not(.ft-mail):hover { color: var(--chiaro); } }
 .xmas-on .pill { background: #fffaf2; }
 
 /* luce di lampada sulle sezioni chiare */
-.xmas-on .s-calce { background-image: radial-gradient(55% 45% at 88% 0%, rgba(255,186,104,.26), rgba(255,186,104,0) 72%), radial-gradient(45% 40% at 6% 100%, rgba(255,160,80,.16), rgba(255,160,80,0) 70%); }
-.xmas-on .s-monte { background-image: radial-gradient(60% 50% at 50% 0%, rgba(255,170,90,.12), rgba(255,170,90,0) 70%); }
+.xmas-on .s-calce { background-image: radial-gradient(50% 36% at 86% 38%, rgba(255,186,104,.24), rgba(255,186,104,0) 72%), radial-gradient(40% 30% at 8% 68%, rgba(255,160,80,.14), rgba(255,160,80,0) 70%); }
+.xmas-on .s-monte { background-image: radial-gradient(60% 40% at 50% 30%, rgba(255,170,90,.1), rgba(255,170,90,0) 70%); }
 
 /* apertura: dall'azzurro del giorno alla sera d'inverno, con la luce calda del paese in basso */
 .hero { isolation: isolate; }
 .hero-sera { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.8s var(--ease);
-  background: linear-gradient(180deg, #0b1428 0%, #1a2546 38%, #3b3557 66%, #8a4b3c 90%, #b5643c 100%); }
-.hero-sera::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, #0b1428 0%, #1a2546 34%, #3b3557 58%, #8a4b3c 80%, #a9603e 88%, var(--cielo-top) 100%); }
+.hero-sera::after { content: ""; position: absolute; inset: 0; -webkit-mask-image: linear-gradient(180deg, #000 82%, rgba(0,0,0,0) 99%); mask-image: linear-gradient(180deg, #000 82%, rgba(0,0,0,0) 99%);
   background: radial-gradient(38% 34% at 60% 92%, rgba(255,170,84,.62), rgba(255,170,84,0) 72%), radial-gradient(70% 26% at 50% 104%, rgba(255,140,60,.5), rgba(255,140,60,0) 72%); }
 .hs-stelle { position: absolute; inset: 0 0 45% 0; opacity: .95;
   background-image: radial-gradient(1.4px 1.4px at 12% 18%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 28% 36%, #fff 50%, transparent 52%), radial-gradient(1.6px 1.6px at 46% 12%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 63% 28%, #fff 50%, transparent 52%), radial-gradient(1.4px 1.4px at 78% 16%, #fff 50%, transparent 52%), radial-gradient(1.1px 1.1px at 88% 40%, #fff 50%, transparent 52%), radial-gradient(1.3px 1.3px at 36% 52%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 70% 50%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 8% 46%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 55% 40%, #fff 50%, transparent 52%);
@@ -609,14 +628,77 @@ html.xmas-on { --calce: #f8eee0; --calce-2: #ecdbc1; --monte: #2a1d19; --monte-2
 @keyframes xb-dondola { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
 @media (prefers-reduced-motion: reduce) { [data-xmas] .xb { animation: none !important; } }
 
-/* le tele sopra la pagina: la testata e il menu restano davanti */
-.xm-3d, .xm-neve { position: fixed; left: 0; top: 0; pointer-events: none; }
-.xm-3d { z-index: 54; transition: opacity .5s; }
-.xm-neve { z-index: 55; }
-.xm-mano, .xm-mano * { cursor: pointer !important; }
-.xm-neve-hero { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; transition: opacity .5s; }
 .hero-chiesa { aspect-ratio: 740 / 1100; }
 .xmas-on .badge-star { fill: var(--oro); }
 .badge-star { transition: fill 1.2s var(--ease); }
 /* col Natale acceso il cartellino del meteo sale un poco: sotto ci sono l'albero e i regali */
 @media (min-width: 1101px) { .hero-meteo { transition: top .9s var(--ease); } .xmas-on .hero-meteo { top: clamp(200px, 34vh, 380px); } }
+
+/* ---------- Natale: oggetti, luci e neve vivono dentro la pagina (scorrono con lei) ---------- */
+.xm-o { position: absolute; z-index: 3; pointer-events: none; }
+.xm-regalo, .xm-albero { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.xm-s { width: 100%; height: 100%; background-repeat: no-repeat; }
+.xm-stella { position: absolute; left: 50%; top: 4%; width: 46%; aspect-ratio: 1; margin: -23% 0 0 -23%; border-radius: 50%; background: radial-gradient(circle, rgba(255,214,120,.7), rgba(255,190,80,0) 65%); animation: xm-pulsa 2.4s ease-in-out infinite alternate; pointer-events: none; }
+.xm-scint { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: radial-gradient(circle, #fff7d6 0 30%, rgba(255,210,120,0) 70%); animation: xm-brilla 2s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes xm-pulsa { from { opacity: .5; transform: scale(.85); } to { opacity: 1; transform: scale(1.1); } }
+@keyframes xm-brilla { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1.2); } }
+.xm-cor { position: absolute; width: 6px; height: 10px; margin: -5px -3px; z-index: 4; pointer-events: none; border-radius: 1px; }
+/* luci appese */
+.xm-fila { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 5; pointer-events: none; }
+.xm-filo { position: absolute; left: 0; top: 0; width: 100%; height: 240px; overflow: visible; }
+.xm-filo path { fill: none; stroke: #173222; stroke-width: 2; stroke-linecap: round; }
+.xm-lamp { position: absolute; left: 0; top: 0; transform-origin: 50% 0; }
+.xm-lamp b { position: absolute; inset: 0; background-repeat: no-repeat; filter: brightness(.32) saturate(.5); transition: filter .45s ease; }
+.xm-fila.acceso .xm-lamp b { filter: none; }
+.xm-lamp::before { content: ""; position: absolute; left: 50%; top: 62%; width: 380%; aspect-ratio: 1; margin-left: -190%; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(circle, var(--alone) 0, rgba(0,0,0,0) 68%); opacity: 0; }
+.xm-fila.acceso .xm-lamp::before { animation: xm-alone var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes xm-alone { from { opacity: .35; } to { opacity: 1; } }
+/* palline */
+.xm-pall { position: absolute; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; transform-origin: 0 0; }
+.xm-pall-in, .xm-pall-sw { transform-origin: 0 0; }
+.xm-pall-sw { animation: xm-dondola var(--d) ease-in-out var(--dl) infinite alternate; }
+@keyframes xm-dondola { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+.xm-spago { position: absolute; left: -.6px; top: 0; width: 1.2px; background: #e8d3a0; }
+.xm-pall b { position: absolute; left: 0; background-size: 100% 100%; }
+/* neve posata */
+.xm-neve { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 2; }
+.xm-neve path { fill: #fbfdff; }
+.xm-neve path.o { fill: rgba(118,140,176,.5); transform: translateY(1.5px); }
+.xm-rit { position: absolute; pointer-events: none; z-index: 3; }
+/* neve che cade: la muove il browser, il JavaScript non c'entra */
+.xm-fiocchi { position: fixed; inset: 0; z-index: 55; pointer-events: none; overflow: hidden; contain: strict; transition: opacity .7s ease; }
+.xm-fiocchi.via { opacity: 0; }
+.xm-fiocchi i { position: absolute; left: var(--x); top: 0; animation: xm-cade var(--d) linear var(--dl) infinite; will-change: transform; }
+.xm-fiocchi b { display: block; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, #fff 35%, rgba(255,255,255,0) 72%); opacity: var(--o); animation: xm-ondeggia var(--d2) ease-in-out infinite alternate; }
+@keyframes xm-cade { from { transform: translate3d(0, -6vh, 0); } to { transform: translate3d(0, 106vh, 0); } }
+@keyframes xm-ondeggia { from { transform: translateX(calc(var(--dx) * -1)); } to { transform: translateX(var(--dx)); } }
+.xm-sbuffi { position: fixed; inset: 0; z-index: 56; pointer-events: none; overflow: hidden; }
+.xm-sbuffi i { position: absolute; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; }
+.xm-sbuffi b { position: absolute; width: 12px; height: 12px; margin: -6px; background: radial-gradient(circle, #fff3c4 0 18%, rgba(255,196,90,.55) 30%, rgba(255,170,60,0) 70%); animation: xm-sc .8s ease-out forwards; }
+@keyframes xm-sc { from { transform: scale(1) rotate(0); opacity: 1; } to { transform: translateY(26px) scale(.2) rotate(90deg); opacity: 0; } }
+
+/* ---------- niente tagli netti: ogni sezione nasce dal colore di quella sopra ---------- */
+.sfuma { position: relative; isolation: isolate; --sopra: var(--calce); }
+.sfuma::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: clamp(80px, 14vh, 170px); background: linear-gradient(180deg, var(--sopra), rgba(0,0,0,0)); z-index: -1; pointer-events: none; }
+.alto.sfuma, .intro.sfuma, .sen.sfuma, .par.sfuma { --sopra: var(--monte); }
+.natale .alto.sfuma { --sopra: var(--calce); }
+.est.sfuma, .ft.sfuma { --sopra: var(--azzurro); }
+
+/* il bigliettino del meteo nell'apertura: niente riquadro, solo testo sul cielo */
+.hero-meteo { background: none; padding: 0; rotate: 0deg; min-width: 0; color: inherit; text-shadow: 0 1px 14px rgba(10,30,60,.16); gap: 0; }
+.hero-meteo .kicker { color: inherit; opacity: .8; }
+.hero-meteo b { font-size: clamp(60px, 6.4vw, 104px); line-height: .8; }
+.hm-row img { width: clamp(56px, 5.4vw, 86px); height: auto; }
+@media (max-width: 760px) { .hero-meteo { padding: 0; } .hero-meteo b { font-size: 15vw; } }
+
+/* dall'alto sul telefono: una maschera ad arco che si ingrandisce (solo trasformazioni, fluida) */
+.alto-mask { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; will-change: transform; transform-origin: 50% 50%; }
+.alto-mask path { fill: var(--monte); }
+.alto.mask-on .alto-mask { display: block; }
+.alto.mask-on .alto-frame { -webkit-clip-path: none; clip-path: none; }
+
+/* l'apertura sfuma nel cielo del meteo: niente bordo, la chiesa si dissolve in basso */
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0), var(--cielo-top) 92%); }
+/* sopra scritta e chiesa: quando scendono scorrendo si dissolvono nel cielo, senza taglio */
+.hero-bordo { position: absolute; left: 0; right: 0; bottom: 0; height: 11vh; z-index: 3; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, color-mix(in srgb, var(--cielo-top) 18%, transparent) 45%, color-mix(in srgb, var(--cielo-top) 65%, transparent) 78%, var(--cielo-top) 100%); }
+.hero-chiesa { -webkit-mask-image: linear-gradient(180deg, #000 80%, rgba(0,0,0,0) 99%); mask-image: linear-gradient(180deg, #000 80%, rgba(0,0,0,0) 99%); }

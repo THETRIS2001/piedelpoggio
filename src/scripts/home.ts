@@ -148,7 +148,8 @@ if (video && frame) {
   const load = () => {
     if (loaded) return;
     loaded = true;
-    video.src = "/video/hero_1080.mp4";
+    // sul telefono la versione leggera: stessa ripresa, un terzo del peso
+    video.src = innerWidth <= 900 || matchMedia("(pointer: coarse)").matches ? "/video/hero_720.mp4" : "/video/hero_1080.mp4";
     video.preload = "auto";
   };
   const play = () => video.play().catch(() => {});
@@ -157,9 +158,45 @@ if (video && frame) {
   new IntersectionObserver(([e]) => (e.isIntersecting ? (load(), play()) : video.pause()), { rootMargin: "300px 0px" }).observe(frame);
   addEventListener("touchstart", play, { passive: true, once: true });
 
-  // il riquadro ad arco si apre fino a tutto schermo: i valori sono calcolati qui, così funziona anche su iPhone
+  // il riquadro ad arco si apre fino a tutto schermo.
+  // Col mouse: ritaglio (clip-path). Col dito: una maschera ad arco che si ingrandisce, solo trasformazioni,
+  // così su iPhone non si ridisegna niente mentre scorri.
+  const altoSez = $("#alto")!;
+  const maschera = $("#alto-mask") as unknown as SVGSVGElement | null;
+  const touch = matchMedia("(pointer: coarse)").matches;
   const mob = () => innerWidth <= 900;
+  let sMax = 3;
+  const costruisciMaschera = () => {
+    if (!maschera) return;
+    const W = altoSez.querySelector<HTMLElement>(".alto-sticky")!.clientWidth, H = altoSez.querySelector<HTMLElement>(".alto-sticky")!.clientHeight;
+    const hw = W * (mob() ? 0.76 : 0.32), hh = H * (mob() ? 0.46 : 0.58);
+    const cx = W / 2, cy = H / 2, x0 = cx - hw / 2, x1 = cx + hw / 2, y0 = cy - hh / 2, y1 = cy + hh / 2;
+    const r = Math.min(hw / 2, hh * 0.8), rb = mob() ? 22 : 28;
+    maschera.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    maschera.querySelector("path")!.setAttribute("d", `M0 0H${W}V${H}H0Z M${x0} ${y0 + r}A${r} ${r} 0 0 1 ${x1} ${y0 + r}V${y1 - rb}Q${x1} ${y1} ${x1 - rb} ${y1}H${x0 + rb}Q${x0} ${y1} ${x0} ${y1 - rb}Z`);
+    // quanto ingrandire perché l'arco contenga tutto lo schermo
+    const dentro = (px: number, py: number, s: number) => {
+      const x = cx + (px - cx) / s, y = cy + (py - cy) / s;
+      if (x < x0 || x > x1 || y > y1 || y < y0) return false;
+      if (y < y0 + r) return Math.hypot(x - cx, y - (y0 + r)) <= r;
+      return true;
+    };
+    let s = 1;
+    while (s < 12 && ![[0, 0], [W, 0], [0, H], [W, H]].every(([px, py]) => dentro(px, py, s))) s += 0.02;
+    sMax = s * 1.01;
+  };
+  const usaMaschera = touch && !!maschera;
+  if (usaMaschera) {
+    altoSez.classList.add("mask-on");
+    costruisciMaschera();
+    addEventListener("resize", costruisciMaschera);
+  }
   const setClip = (p: number) => {
+    if (usaMaschera) {
+      maschera!.style.transform = `scale(${(1 + (sMax - 1) * p).toFixed(4)})`;
+      maschera!.style.visibility = p >= 0.999 ? "hidden" : "visible";
+      return;
+    }
     const e = 1 - p;
     const v = mob() ? 27 * e : 21 * e;
     const h = mob() ? 12 * e : 34 * e;
@@ -187,8 +224,8 @@ if (video && frame) {
         if (L && R) {
           const dx = mob() ? 0 : t * 60;
           const dy = mob() ? t * 60 : 0;
-          L.style.transform = `translate(${-dx}%, ${-dy}%)`;
-          R.style.transform = `translate(${dx}%, ${dy}%)`;
+          L.style.transform = `translate3d(${-dx}%, ${-dy}%, 0)`;
+          R.style.transform = `translate3d(${dx}%, ${dy}%, 0)`;
           L.style.opacity = R.style.opacity = String(1 - t);
         }
       },
@@ -565,46 +602,50 @@ function luna(date: Date) {
   return `M 50 ${50 - r} A ${r} ${r} 0 0 ${outer} 50 ${50 + r} A ${rx.toFixed(2)} ${r} 0 0 ${inner} 50 ${50 - r} Z`;
 }
 
-// prossime ore: la linea delle temperature passa esattamente per i pallini
+// prossime ore: una curva bianca sul cielo; le temperature stanno sopra ai punti
 function ore(h: any) {
   const cols = $("#c-hcols"), svg = $("#c-hline") as unknown as SVGSVGElement | null;
   if (!cols || !svg) return;
-  cols.querySelectorAll(".ch-col").forEach((e) => e.remove());
+  cols.querySelectorAll(".co-col").forEach((e) => e.remove());
   const n = h.time.length;
   cols.style.setProperty("--n", String(n));
+  const T = h.temperature_2m as number[];
+  const lo = Math.min(...T), hi = Math.max(...T), span = Math.max(1, hi - lo);
+  const yOf = (t: number) => 112 + (1 - (t - lo) / span) * 52;
   h.time.forEach((t: string, i: number) => {
     const d = document.createElement("div");
-    d.className = "ch-col";
+    d.className = "co-col";
     const pp = h.precipitation_probability?.[i] ?? 0;
-    d.innerHTML = `<span class="tt">${Math.round(h.temperature_2m[i])}°</span><span class="sp"></span><img src="${ico(icona(h.weather_code[i], h.is_day[i] === 1))}" alt="${WMO[h.weather_code[i]] ?? ""}" /><span class="hh">${i === 0 && !datiVecchi ? "Ora" : t.slice(11, 13)}</span><span class="pp">${pp >= 20 ? pp + "%" : ""}</span>`;
+    d.style.setProperty("--y", yOf(T[i]).toFixed(1) + "px");
+    d.innerHTML = `<span class="hh">${i === 0 && !datiVecchi ? "Ora" : t.slice(11, 13)}</span><img src="${ico(icona(h.weather_code[i], h.is_day[i] === 1))}" alt="${WMO[h.weather_code[i]] ?? ""}" /><span class="tt">${Math.round(T[i])}°</span><span class="pp">${pp >= 20 ? pp + "%" : ""}</span>`;
     cols.appendChild(d);
   });
   const draw = () => {
-    const cs = [...cols.querySelectorAll<HTMLElement>(".ch-col")];
+    const cs = [...cols.querySelectorAll<HTMLElement>(".co-col")];
     const W = cols.scrollWidth;
-    const T = h.temperature_2m as number[];
-    const lo = Math.min(...T), hi = Math.max(...T), span = Math.max(1, hi - lo);
-    const pts = cs.map((c, i) => [c.offsetLeft + c.offsetWidth / 2, 52 - ((T[i] - lo) / span) * 40] as [number, number]);
-    // curva che passa per ogni punto (spline cardinale)
+    const pts = cs.map((c, i) => [c.offsetLeft + c.offsetWidth / 2, yOf(T[i])] as [number, number]);
     let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
     for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, t = 0.18;
-      d += ` C ${(p1[0] + (p2[0] - p0[0]) * t).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) * t).toFixed(1)}, ${(p2[0] - (p3[0] - p1[0]) * t).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) * t).toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, k = 0.18;
+      d += ` C ${(p1[0] + (p2[0] - p0[0]) * k).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) * k).toFixed(1)}, ${(p2[0] - (p3[0] - p1[0]) * k).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) * k).toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
     }
-    svg.setAttribute("viewBox", `0 0 ${W} 62`);
+    svg.setAttribute("viewBox", `0 0 ${W} 196`);
     svg.style.width = W + "px";
-    svg.innerHTML = `<defs><linearGradient id="chGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f7be0" stop-opacity=".18"/><stop offset="1" stop-color="#2f7be0" stop-opacity="0"/></linearGradient></defs><path class="area" d="${d} L ${pts[pts.length - 1][0].toFixed(1)} 62 L ${pts[0][0].toFixed(1)} 62 Z"/><path class="ln" d="${d}"/>${pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`).join("")}`;
+    svg.innerHTML = `<defs><linearGradient id="coGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="area" fill="url(#coGrad)" d="${d} L ${pts[pts.length - 1][0].toFixed(1)} 180 L ${pts[0][0].toFixed(1)} 180 Z"/><path class="ln" d="${d}"/>${pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/>`).join("")}`;
   };
-  // la scheda deve essere visibile prima di misurare le colonne
   $("#c-hours")!.hidden = false;
   draw();
   const w = cols as any;
-  if (!w._ro) { w._ro = new ResizeObserver(() => draw()); w._ro.observe(cols); }
-  if (!reduce) {
+  if (!w._ro) {
+    w._ro = new ResizeObserver(() => draw());
+    w._ro.observe(cols);
+  }
+  if (!reduce && primaVolta) {
     const ln = svg.querySelector<SVGPathElement>(".ln")!;
     const L = ln.getTotalLength();
-    gsap.fromTo(ln, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 1.6, ease: "power2.out", scrollTrigger: { trigger: "#c-hours", start: "top 96%", once: true }, onComplete: () => ln.style.removeProperty("stroke-dasharray") });
-    gsap.from(svg.querySelectorAll("circle"), { scale: 0, transformOrigin: "center", duration: 0.5, ease: "back.out(2)", stagger: 0.06, delay: 0.2, scrollTrigger: { trigger: "#c-hours", start: "top 96%", once: true } });
+    const st = { trigger: "#c-hours", start: "top 92%", once: true };
+    gsap.fromTo(ln, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 1.8, ease: "power2.out", scrollTrigger: st, onComplete: () => ln.style.removeProperty("stroke-dasharray") });
+    gsap.from(cols.querySelectorAll(".co-col"), { y: 24, opacity: 0, duration: 0.8, ease: "expo.out", stagger: 0.04, scrollTrigger: st });
   }
 }
 
@@ -682,6 +723,9 @@ async function meteo() {
     if (montiImg) { montiImg.srcset = "/home/monti-neve-s.webp 900w, /home/monti-neve.webp 1536w"; montiImg.src = "/home/monti-neve-s.webp"; }
   }
 
+  // il cielo dell'apertura finisce esattamente nel colore in cima al meteo
+  const cime: Record<string, string> = { giorno: "#2b8fdc", notte: "#08142a", alba: "#3c78c9", tramonto: "#3c78c9", coperto: "#4d6079", pioggia: "#34465c", temporale: "#1e2a3a", neve: "#7c8ea6", nebbia: "#8e9cae" };
+  html.style.setProperty("--cielo-top", !day && state !== "notte" ? "#0d1a30" : cime[state] || "#2b8fdc");
   if (cielo) {
     cielo.dataset.state = state;
     cielo.dataset.night = day ? "0" : "1";
@@ -691,7 +735,7 @@ async function meteo() {
     // il sole dove è davvero lungo l'arco tra alba e tramonto
     const p = gsap.utils.clamp(0, 1, (now - sr) / (ss - sr));
     cielo.style.setProperty("--sx", `${(12 + p * 76).toFixed(1)}%`);
-    cielo.style.setProperty("--sy", `${(56 - Math.sin(p * Math.PI) * 38).toFixed(1)}%`);
+    cielo.style.setProperty("--sy", `${(50 - Math.sin(p * Math.PI) * 32).toFixed(1)}vh`);
     const sun = $("#c-sun");
     if (sun) { sun.style.display = day && code <= 2 ? "" : "none"; ($(".rays", sun) as HTMLElement).style.display = code <= 1 ? "" : "none"; }
     const moon = $("#c-moon");
@@ -733,14 +777,21 @@ async function meteo() {
 
   ore(paese.hourly);
   const fmt = new Intl.DateTimeFormat("it-IT", { weekday: "short" });
+  const mins = d.temperature_2m_min as number[], maxs = d.temperature_2m_max as number[];
+  const wlo = Math.min(...mins), whi = Math.max(...maxs), wsp = Math.max(1, whi - wlo);
   $("#c-days")!.innerHTML = d.time
     .map((dd: string, i: number) => {
       const name = i === 0 ? "Oggi" : i === 1 ? "Domani" : fmt.format(new Date(dd + "T12:00:00")).replace(".", "");
       const pr = d.precipitation_probability_max?.[i];
-      return `<div class="cday"><span class="d">${name}</span><img src="${ico(icona(d.weather_code[i]))}" alt="${WMO[d.weather_code[i]] ?? ""}" /><span class="t">${Math.round(d.temperature_2m_max[i])}°<small>${Math.round(d.temperature_2m_min[i])}°</small></span><span class="p">${pr != null ? `Pioggia ${pr}%` : (WMO[d.weather_code[i]] ?? "")}</span></div>`;
+      const a = ((mins[i] - wlo) / wsp) * 100, b = ((whi - maxs[i]) / wsp) * 100;
+      return `<div class="cday"><span class="d">${name}</span><img src="${ico(icona(d.weather_code[i]))}" alt="${WMO[d.weather_code[i]] ?? ""}" /><span class="mx">${Math.round(maxs[i])}°</span><span class="tmin">${Math.round(mins[i])}°</span><span class="bar"><i style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%"></i></span><span class="p">${pr != null ? `Pioggia ${pr}%` : WMO[d.weather_code[i]] ?? ""}</span></div>`;
     })
     .join("");
-  if (!reduce && primaVolta) gsap.from(".cday", { y: 40, opacity: 0, duration: 0.9, ease: "expo.out", stagger: 0.06, scrollTrigger: { trigger: "#c-days", start: "top 98%", once: true } });
+  if (!reduce && primaVolta) {
+    const st = { trigger: "#c-days", start: "top 95%", once: true };
+    gsap.from(".cday", { y: 34, opacity: 0, duration: 0.9, ease: "expo.out", stagger: 0.06, scrollTrigger: st });
+    gsap.from(".cday .bar i", { scaleX: 0, transformOrigin: "left center", duration: 1.2, ease: "expo.out", stagger: 0.06, delay: 0.2, scrollTrigger: st });
+  }
   primaVolta = false;
 }
 // la luna con la fase di stanotte c'è anche prima che arrivino i dati
@@ -904,7 +955,11 @@ if (!reduce) {
   });
   // i titoli si inclinano appena quando si scorre veloce, poi tornano dritti
   const titoli = $$("h2.display:not(.alto-t)");
-  const inclina = titoli.map((t) => gsap.quickTo(t, "skewY", { duration: 0.5, ease: "power3" }));
+  const inVista = new Set<Element>();
+  const ioT = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? inVista.add(e.target) : inVista.delete(e.target))));
+  titoli.forEach((t) => ioT.observe(t));
+  const inclinaTutti = titoli.map((t) => ({ t, f: gsap.quickTo(t, "skewY", { duration: 0.5, ease: "power3" }) }));
+  const inclina = [{ call: (v: number) => inclinaTutti.forEach((x) => inVista.has(x.t) && x.f(v)) }].map((x) => x.call);
   let ultimo = 0;
   ScrollTrigger.create({
     start: 0,
@@ -920,10 +975,6 @@ if (!reduce) {
     if (Math.abs(ultimo) < 0.01) return;
     ultimo *= 0.9;
     inclina.forEach((f) => f(ultimo));
-  });
-  // i numeri salgono a velocità diverse
-  if (innerWidth > 900) $$(".num b").forEach((n, i) => {
-    gsap.fromTo(n, { y: 40 + (i % 2) * 50 }, { y: -20 - (i % 2) * 30, ease: "none", scrollTrigger: { trigger: n, start: "top bottom", end: "bottom top", scrub: true } });
   });
   // il muro dell'archivio accelera quando scorri
   const colonne = $$(".arc-col").flatMap((c) => c.getAnimations?.() || []);
