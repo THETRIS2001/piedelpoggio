@@ -1,185 +1,534 @@
 ---
 export const prerender = true;
 
-import DefaultLayout from "../layouts/DefaultLayout.astro";
-import CountUp from "../components/CountUp.tsx";
-import Masonry from "../components/Masonry.tsx";
-import WeatherWidget from "../components/WeatherWidget.tsx";
-import TextType from "../components/TextType.tsx";
-import { SITE_CONFIG } from "../utils/config";
+// istantanea del meteo presa al momento della pubblicazione: la pagina la usa solo se il servizio non risponde
+const METEO_URL =
+  "https://api.open-meteo.com/v1/forecast?latitude=42.556,42.512&longitude=12.9941,13.024&elevation=927,2036" +
+  "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,snow_depth,visibility,is_day" +
+  "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=13" +
+  "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=Europe%2FRome&forecast_days=6";
+let meteoSnap: string | null = null;
+try {
+  const r = await fetch(METEO_URL, { signal: AbortSignal.timeout(8000) });
+  if (r.ok) meteoSnap = JSON.stringify({ t: Date.now(), d: await r.json() });
+} catch {}
 
-const availablePhotos = [
-  { name: "1.jpg", extension: "jpg" },
-  { name: "2.jpg", extension: "jpg" },
-  { name: "3.jpg", extension: "jpg" },
-  { name: "4.jpg", extension: "jpg" },
-  { name: "5.jpg", extension: "jpg" },
-  { name: "6.jpg", extension: "jpg" },
-  { name: "7.jpg", extension: "jpg" },
-  { name: "8.jpg", extension: "jpg" },
-  { name: "9.jpg", extension: "jpg" },
-  { name: "10.jpg", extension: "jpg" },
-  { name: "11.jpeg", extension: "jpeg" },
-  { name: "12.jpg", extension: "jpg" },
+import DefaultLayout from "../layouts/DefaultLayout.astro";
+import "../styles/home.css";
+
+// ---------------------------------------------------------------- contenuti (tutti presi dal sito e dall'archivio)
+const menu = [
+  {
+    t: "Vivere",
+    l: [
+      ["Programma estivo", "/programma"],
+      ["Foto", "/media"],
+      ["Video", "/info/video"],
+      ["Webcam", "/info/webcam"],
+    ],
+  },
+  {
+    t: "Conoscere",
+    l: [
+      ["La storia", "/info/storia"],
+      ["Il terremoto del 1703", "/info/terremoto-1703"],
+      ["Sentieri e territorio", "/info/montagna-sentieri"],
+      ["Università Agraria", "/info/universita-agraria"],
+      ["Poesie e canzoni", "/info/poesie-canzoni"],
+    ],
+  },
+  {
+    t: "Partecipare",
+    l: [
+      ["Prenota il campo", "/prenotazione"],
+      ["Suggerisci un'idea", "/suggerisci-idea"],
+      ["Documenti Pro Loco", "/info/documenti-pro-loco"],
+      ["Bilancio", "/info/bilancio"],
+      ["Contatti", "/info/contatti"],
+    ],
+  },
 ];
 
-// Funzione per rimescolare un array (Fisher-Yates shuffle)
-function shuffleArray<T>(array: T[]): T[] {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
+const social = [
+  ["Gruppo Facebook", "https://www.facebook.com/groups/1568242980065686/?locale=it_IT"],
+  ["Instagram", "https://www.instagram.com/pro.piedelpoggio/"],
+  ["Comunità WhatsApp", "https://chat.whatsapp.com/JW3cSr6XIMC8wHV4ENjqpe"],
+];
 
-// Funzione per generare altezze casuali per il layout masonry
-function getRandomHeight(): number {
-  const heights = [
-    260, 280, 290, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 520, 550,
-  ];
-  return heights[Math.floor(Math.random() * heights.length)];
-}
+// il paragrafo d'apertura: ogni parola diventa uno <span> che si accende scorrendo
+const intro = [
+  ["Un borgo "],
+  ["ai piedi del poggio", "mark"],
+  [", alle pendici del Monte di Cambio, a poco più di cinque chilometri da Leonessa. Le sue radici risalgono all'anno Mille; ricostruito dopo il terremoto del 1703, ogni estate "],
+  ["torna a riempirsi di voci.", "mark"],
+];
+// le parole normali si accendono una a una, le frasi evidenziate tutte insieme
+const introWords = intro.flatMap(([txt, cls]) =>
+  cls
+    ? [{ w: txt, cls, sp: false }]
+    : txt.split(/(\s+)/).filter(Boolean).map((w) => ({ w, cls: "", sp: /^\s+$/.test(w) }))
+);
 
-// Seleziona casualmente 12 foto dalla cartella e le rimescola
-const shuffledPhotos = shuffleArray(availablePhotos);
-const selectedPhotos = shuffledPhotos.slice(0, 12);
+const eventi = [
+  { d: "27", m: "giu", t: "Palio del Velluto", s: "Vince il Sesto di Poggio", img: "ev-palio", f: "palio-del-velluto-20260627" },
+  { d: "8", m: "ago", t: "Fettuccine in piazza", s: "49 foto nell'archivio", img: "ev-fettuccine", f: "fettuccine-in-piazza-20260808" },
+  { d: "10", m: "ago", t: "Torneo di briscola", s: "22 foto nell'archivio", img: "ev-briscola", f: "torneo-briscola-2026-20260810" },
+  { d: "11", m: "ago", t: "Torneo di pallavolo", s: "11 foto nell'archivio", img: "ev-pallavolo", f: "torneo-pallavolo-2026-20260811" },
+  { d: "12", m: "ago", t: "Torneo di tressette", s: "5 foto nell'archivio", img: "ev-tressette", f: "torneo-tressette-20260812" },
+  { d: "13", m: "ago", t: "Sarabanda", s: "Indovina la canzone", img: "ev-sarabanda", f: "sarabanda-2026-20260813" },
+  { d: "14", m: "ago", t: "Spritziamo", s: "58 foto nell'archivio", img: "ev-spritziamo", f: "spritziamo-2026-20260814" },
+  { d: "16", m: "ago", t: "Cena sociale", s: "42 foto nell'archivio", img: "ev-cena", f: "cena-sociale-2026-20260816" },
+  { d: "17", m: "ago", t: "Torneo di ping pong", s: "16 foto nell'archivio", img: "ev-pingpong", f: "torneo-ping-pong-2026-20260817" },
+  { d: "19", m: "ago", t: "Giochi della gioventù", s: "23 foto nell'archivio", img: "ev-giochi", f: "giochi-della-gioventu-2026-20260819" },
+];
 
-// Dati per il componente Masonry - Foto locali di Piedelpoggio con effetto mosaico (selezione casuale)
-const masonryItems = selectedPhotos.map((photo, index) => ({
-  id: `${index + 1}`,
-  img: `/images/${photo.name}`,
-  url: "#",
-  height: getRandomHeight(),
-}));
+// muro dell'archivio: tre colonne, ognuna ripetuta due volte per scorrere all'infinito
+const muro = [
+  ["arc-01", "arc-18", "arc-05", "arc-15", "arc-09", "arc-21", "arc-12", "arc-25"],
+  ["arc-19", "arc-02", "arc-16", "arc-07", "arc-23", "arc-10", "arc-26", "arc-13"],
+  ["arc-03", "arc-20", "arc-11", "arc-22", "arc-06", "arc-24", "arc-14", "arc-27"],
+];
+
+const sentieri = [
+  { n: "La Torre del Lupo", lv: "Facile", c: "", tm: "30–40 min", a: "Dalla fonte vecchia ai ruderi della torre, ultimo resto del castello di Poggio-Lupo", img: "sen-torre" },
+  { n: "Piedelpoggio – Leonessa", lv: "Facile", c: "", tm: "40–50 min", a: "Per la strada dei passanti, sotto il Monte la Croce, fino a Porta Aquilana", img: "sen-panorama" },
+  { n: "Fonte degli Amedesi", lv: "Medio", c: "m", tm: "1 h 30", a: "Oltre il campo sportivo, fino alla fonte nel fosso", img: "sen-fonte" },
+  { n: "Fonte di Macchia Porana", lv: "Medio", c: "m", tm: "1 h 30–40", a: "Dall'immaginetta su per il canalone, verso la fonte", img: "sen-rio" },
+  { n: "Monte la Croce", lv: "Medio", c: "m", tm: "2 h 30–3 h", a: "Sotto lo scoglio dell'aquila, fino alla chiesetta-rifugio", img: "sen-crocetta" },
+  { n: "Strada dei passanti – Posta", lv: "Medio", c: "m", tm: "2 h 30–3 h", a: "L'antica strada che univa l'altipiano leonessano alla Salaria", img: "sen-cresta" },
+  { n: "Monte di Cambio", lv: "Medio", c: "m", tm: "3–3 h 30", a: "Nella faggeta, poi i pascoli fino alla cima, 2080 m", img: "sen-cambio" },
+  { n: "Fonte del peccato", lv: "Impegnativo", c: "d", tm: "2 h 10", a: "Dalla fonte del pero, per la Monna e le Cimate", img: "sen-terminillo" },
+];
+
+const storia = [
+  { y: "1000", pre: "intorno all'anno", t: "Le radici del borgo", p: "Le prime case sorgono ai piedi del poggio. Sopra il paese c'era il castello di Poggio-Lupo: oggi ne resta la torre." },
+  { y: "1278", pre: "", t: "Carlo I d'Angiò riunisce le 36 Ville", p: "Dai villaggi della vallata nasce Leonessa. Piedelpoggio fa parte del Sesto di Poggio, con Albaneto e Villa Immagine." },
+  { y: "1659", pre: "", t: "La Madonna del Cerreto", p: "Secondo la tradizione, una statua lignea della Vergine viene ritrovata in un bosco di cerri: la ricorda un'epigrafe nella cripta della chiesa.", img: "st-chiesa" },
+  { y: "1703", pre: "2 febbraio", t: "Il terremoto", p: "Il sisma sconvolge l'intera vallata. L'aspetto attuale del paese, con le case alte e le scale esterne, è frutto della ricostruzione.", img: "st-cartolina" },
+  { y: "1929", pre: "", t: "Nasce l'Università Agraria", p: "Insieme a quelle di Santo Vito e Albaneto. Amministra i beni di uso civico, boschi e pascoli, per conto di tutti i cittadini." },
+  { y: "1947", pre: "", t: "L'acquedotto, pagato da tutti", p: "Ogni famiglia contribuisce. L'anno dopo i cittadini sistemano le strade con ore di lavoro gratuito.", img: "st-trebbia" },
+  { y: "Oggi", pre: "", t: "D'estate il paese torna a vivere", p: "Le botteghe non ci sono più, ma lo spirito di comunità resiste: tornei, cene in piazza, il Palio, la Sarabanda." },
+];
 ---
 
 <DefaultLayout
-  title="Benvenuti a Piedelpoggio"
-  description="Scopri l'antico borgo di Piedelpoggio, frazione di Leonessa nel cuore del Lazio. Storia, tradizioni e natura incontaminata."
+  title="Piedelpoggio"
+  description="Piedelpoggio, borgo ai piedi del Monte di Cambio, frazione di Leonessa (RI). Programma estivo, foto, storia, sentieri e meteo."
+  bare={true}
 >
-  <main class="bg-white">
-    <!-- Hero Section -->
-    <section class="relative flex items-center justify-center overflow-hidden">
-      <!-- Background removed -->
+  <script is:inline>
+    // prima che si veda qualcosa: JavaScript attivo, periodo natalizio (1 dicembre - 6 gennaio), notte o giorno
+    (function () {
+      var h = document.documentElement, d = new Date(), m = d.getMonth(), g = d.getDate();
+      h.classList.add("js");
+      var q = new URLSearchParams(location.search).get("stagione");
+      var natale = m === 11 || (m === 0 && g <= 6);
+      if (q === "natale") natale = true;
+      if (q === "estate") natale = false;
+      if (natale) h.classList.add("natale");
+      // alba e tramonto medi del mese a Piedelpoggio (ore locali), corretti poi dai dati veri
+      var t = [[7.6, 16.9], [7.2, 17.6], [6.5, 18.2], [6.7, 19.8], [6.0, 20.3], [5.6, 20.8], [5.8, 20.7], [6.3, 20.2], [6.9, 19.3], [7.3, 18.4], [6.9, 16.8], [7.4, 16.6]][m];
+      var hr = d.getHours() + d.getMinutes() / 60;
+      if (hr < t[0] || hr > t[1]) h.classList.add("ora-notte");
+    })();
+  </script>
 
-      <!-- Decorative elements -->
+  <!-- ================================================================ testata: tre pillole sempre leggibili -->
+  <header class="hd" id="hd">
+    <a href="/" class="pill hd-logo" aria-label="Piedelpoggio, home"><b>Piedelpoggio</b><span>Pro Loco</span></a>
+    <nav class="pill hd-nav" aria-label="Principale">
+      <a href="/programma">Programma</a>
+      <a href="/media">Foto</a>
+      <a href="/info/montagna-sentieri">Sentieri</a>
+      <a href="/info/storia">Storia</a>
+      <a href="/prenotazione">Prenota il campo</a>
+    </nav>
+    <div class="hd-right">
+      <a class="btn hd-cta" href="/suggerisci-idea">Suggerisci un'idea</a>
+      <button class="pill hd-menu" id="menu-open" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button>
+    </div>
+  </header>
 
-      <!-- Content -->
-      <div class="relative z-10 container mx-auto px-4 text-center">
-        <div class="animate-fade-in-title">
-          <h1
-            class="text-5xl md:text-7xl lg:text-8xl font-bold leading-tight min-h-[200px] md:min-h-[280px] lg:min-h-[320px] flex items-center justify-center"
-          >
-            <TextType
-              text={["Benvenuti a", "Piedelpoggio"]}
-              typingSpeed={150}
-              pauseDuration={2000}
-              loop={false}
-              showCursor={true}
-              cursorCharacter="|"
-              className=""
-              client:load
-            />
-          </h1>
+  <div class="mn" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="mn-top">
+      <a href="/" class="pill hd-logo"><b>Piedelpoggio</b><span>Pro Loco</span></a>
+      <button class="pill mn-close" id="menu-close">Chiudi</button>
+    </div>
+    <div class="wrap mn-grid">
+      {menu.map((g, gi) => (
+        <div class="mn-col">
+          <h3 class="kicker">{g.t}</h3>
+          {gi === 0 && <a href="/" style="transition-delay:60ms">Home</a>}
+          {g.l.map(([t, h], i) => (
+            <a href={h} style={`transition-delay:${100 + (gi * 5 + i) * 30}ms`}>{t}</a>
+          ))}
+        </div>
+      ))}
+    </div>
+    <div class="wrap mn-foot">
+      {social.map(([t, h]) => <a href={h} target="_blank" rel="noopener">{t} ↗</a>)}
+      <a href="mailto:pro.piedelpoggio@gmail.com">pro.piedelpoggio@gmail.com</a>
+    </div>
+  </div>
 
-          <p
-            class="text-xl md:text-2xl lg:text-3xl text-gray-600 mb-10 max-w-6xl mx-auto leading-relaxed animate-slide-up font-light"
-            style="animation-delay: 0.3s;"
-          >
-            Un antico borgo ai piedi del <span
-              class="font-semibold text-primary-800">Monte di Cambio</span
-            >, dove storia e tradizioni si fondono con la bellezza della natura
-            laziale
-          </p>
+  <main>
+    <!-- ================================================================ apertura: cielo, scritta enorme, la chiesa davanti -->
+    <section class="hero" id="hero">
+      <div class="cielo-stars" aria-hidden="true"></div>
+      <canvas class="cielo-fx" id="h-fx" aria-hidden="true"></canvas>
+      <div class="wrap hero-head">
+        <p class="kicker hero-kicker" data-in>Frazione di Leonessa · Rieti · 927 m</p>
+        <p class="hero-claim" data-in>
+          <span class="solo-estate">Il borgo ai piedi del poggio. D'estate le sue piazzette tornano a riempirsi di voci.</span>
+          <span class="solo-natale">Buone feste da Piedelpoggio, il borgo ai piedi del poggio, a 927 metri.</span>
+        </p>
+        <div class="hero-actions" data-in>
+          <a class="btn solo-estate" href="/programma">Il programma estivo</a>
+          <a class="btn solo-natale" href="#feste">Le feste in paese</a>
+          <a class="btn white" href="/media">Sfoglia le foto</a>
+        </div>
+      </div>
 
-          <!-- Contenitore con dimensioni fisse per il widget meteo -->
-          <div
-            class="mb-12 animate-slide-up max-w-6xl mx-auto"
-            style="animation-delay: 0.6s;"
-          >
-            <!-- Placeholder che mantiene le dimensioni del widget -->
-            <div
-              class="bg-gradient-to-r from-blue-50/80 via-white/90 to-sky-50/80 backdrop-blur-sm rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-xl border border-gray-200"
-            >
-              <div class="flex flex-col items-center justify-start min-h-full">
-                <WeatherWidget client:load />
-              </div>
+      <h1 class="hero-word" id="hero-word" aria-label="Piedelpoggio"><span class="hw-in">Piedel<br class="m-br" />poggio</span></h1>
+
+      <img class="hero-chiesa" id="hero-chiesa" src="/home/cut-chiesa.webp" srcset="/home/cut-chiesa-s.webp 560w, /home/cut-chiesa.webp 740w" sizes="(max-width:700px) 62vw, 34vw" alt="La chiesa della Madonna del Cerreto, vista dal drone" fetchpriority="high" />
+
+      <a class="badge" id="badge" href="/programma" aria-label="Il programma estivo">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs><path id="cerchio" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" /></defs>
+          <text class="solo-estate"><textPath href="#cerchio" textLength="462" lengthAdjust="spacing">L'estate in piazza · il programma · </textPath></text>
+          <text class="solo-natale"><textPath href="#cerchio" textLength="462" lengthAdjust="spacing">Buone feste · da Piedelpoggio · </textPath></text>
+        </svg>
+        <span class="badge-arr solo-estate">↗</span>
+        <svg class="badge-star solo-natale" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 7.2 7.4.3-5.8 4.7 2 7.3L12 16.8 5.8 21l2-7.3L2 9l7.4-.3z" /></svg>
+      </a>
+
+      <div class="hero-meteo" id="hero-meteo" hidden>
+        <span class="kicker">Adesso in paese</span>
+        <div class="hm-row"><b id="hm-t">–°</b><img id="hm-ico" src="/home/meteo/partly-cloudy-day.svg" alt="" /></div>
+        <span id="hm-c"></span>
+      </div>
+    </section>
+
+    <!-- ================================================================ adesso a piedelpoggio: il cielo vero, in diretta -->
+    <section class="cielo" id="meteo">
+      {meteoSnap && <script type="application/json" id="meteo-snap" set:html={meteoSnap} />}
+      <div class="cielo-sky"></div>
+      <div class="cielo-veil"></div>
+      <div class="cielo-stars" aria-hidden="true"></div>
+      <div class="cielo-sun" id="c-sun" aria-hidden="true"><i class="rays"></i></div>
+      <svg class="cielo-moon" id="c-moon" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="m-dark" /><path id="c-moon-lit" class="m-lit" d="" /></svg>
+      <div class="cielo-clouds" id="c-clouds" aria-hidden="true"></div>
+      <canvas class="cielo-fx" id="c-fx" aria-hidden="true"></canvas>
+      <div class="cielo-fog" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="cielo-flash" id="c-flash" aria-hidden="true"></div>
+      <img class="cielo-monti" id="c-monti" src="/home/monti-s.webp" srcset="/home/monti-s.webp 900w, /home/monti.webp 1536w" sizes="100vw" alt="Il Monte di Cambio sopra Piedelpoggio" />
+      <div class="wrap cielo-in">
+        <div class="cielo-now">
+          <p class="kicker">Adesso a Piedelpoggio · 927 m</p>
+          <div class="cielo-temp" id="c-temp" hidden><b id="c-t"></b><img class="cielo-ico" id="c-ico" src="/home/meteo/clear-day.svg" alt="" /></div>
+          <p class="cielo-cond" id="c-cond">Il cielo sopra il paese</p>
+          <ul class="cielo-facts" id="c-facts" hidden>
+            <li><span>Percepita</span><b id="c-feel"></b></li>
+            <li><span>Vento</span><b id="c-wind"></b></li>
+            <li><span>Umidità</span><b id="c-hum"></b></li>
+            <li><img src="/home/meteo/sunrise.svg" alt="Alba" /><b id="c-sr"></b></li>
+            <li><img src="/home/meteo/sunset.svg" alt="Tramonto" /><b id="c-ss"></b></li>
+          </ul>
+          <p class="cielo-upd" id="c-upd"></p>
+        </div>
+        <div class="cielo-side">
+            <div class="cielo-hours" id="c-hours" hidden>
+              <p class="kicker">Prossime ore</p>
+              <div class="ch-scroll"><div class="ch-cols" id="c-hcols"><svg class="ch-line" id="c-hline" aria-hidden="true"></svg></div></div>
             </div>
-          </div>
-
-          <!-- Citazione poetica di Angelo Felice Maccheroni -->
-          <div class="mb-12 animate-slide-up" style="animation-delay: 0.7s;">
-            <div class="relative max-w-2xl mx-auto">
-              <!-- Decorative quote marks -->
-              <div
-                class="absolute -top-4 -left-4 text-6xl text-primary-300/40 font-serif leading-none"
-              >
-                "
-              </div>
-              <div
-                class="absolute -bottom-8 -right-4 text-6xl text-primary-300/40 font-serif leading-none rotate-180"
-              >
-                "
-              </div>
-
-              <!-- Quote content -->
-              <blockquote
-                class="relative bg-gradient-to-br from-white/80 to-primary-50/60 backdrop-blur-sm border border-gray-200 rounded-xl sm:rounded-2xl p-8 shadow-xl"
-              >
-                <div class="text-center">
-                  <p
-                    class="text-lg md:text-xl lg:text-2xl text-gray-800 leading-relaxed font-light italic mb-6"
-                  >
-                    …In questa villa deliziosa e amena<br />
-                    che sembra in tutto l'isola cumana<br />
-                    vidi del dì la luce alma e serena….
-                  </p>
-                  <footer class="flex items-center justify-center gap-2">
-                    <div
-                      class="w-12 h-px bg-gradient-to-r from-transparent via-primary-400 to-transparent"
-                    >
-                    </div>
-                    <cite
-                      class="text-primary-700 font-medium text-sm md:text-base not-italic"
-                    >
-                      Angelo Felice Maccheroni
-                    </cite>
-                    <div
-                      class="w-12 h-px bg-gradient-to-r from-transparent via-primary-400 to-transparent"
-                    >
-                    </div>
-                  </footer>
-                </div>
-              </blockquote>
-            </div>
-          </div>
+          <a class="btn white cielo-cam" href="/info/webcam">Guarda le webcam</a>
+        </div>
+      </div>
+      <div class="cielo-days-wrap">
+        <div class="wrap">
+          <div class="cielo-days" id="c-days"></div>
         </div>
       </div>
     </section>
 
-    <!-- Galleria Masonry -->
-    <section class="pt-6 pb-0 relative overflow-hidden">
-      <!-- Decorative background elements -->
+    <!-- ================================================================ le feste: compare da sola dal 1 dicembre al 6 gennaio -->
+    <section class="feste s-calce solo-natale" id="feste">
+      <div class="wrap feste-head">
+        <div>
+          <p class="kicker k-g" data-up>Le feste in paese</p>
+          <h2 class="display h-xl" data-split>Natale e Befana, nell'archivio</h2>
+        </div>
+        <p class="lead" data-up>Dai presepi alle sfilate in costume per la Befana: gli album delle feste caricati negli anni.</p>
+      </div>
+      <div class="wrap feste-grid">
+        <a class="fcard f1" href="/media/Presepi-DataSconosciuta" data-up>
+          <div class="arch"><img src="/home/nat-presepe4-s.webp" srcset="/home/nat-presepe4-s.webp 640w, /home/nat-presepe4.webp 1200w" sizes="(max-width:900px) 90vw, 40vw" alt="Un presepe" loading="lazy" /></div>
+          <h3>Presepi</h3><p>10 foto</p>
+        </a>
+        <a class="fcard f2" href="/media/Befana-201401" data-up>
+          <div class="pillv"><img src="/home/nat-befana2014-s.webp" alt="Il gruppo in costume per la Befana, gennaio 2014" loading="lazy" /></div>
+          <h3>Befana</h3><p>Gennaio 2014 · 84 foto</p>
+        </a>
+        <a class="fcard f3" href={`/media/${encodeURIComponent("viva la befana-DataSconosciuta")}`} data-up>
+          <div class="arch"><img src="/home/nat-befana2-s.webp" alt="Due figuranti in costume a Viva la Befana" loading="lazy" /></div>
+          <h3>Viva la Befana</h3><p>90 foto</p>
+        </a>
+      </div>
+    </section>
 
-      <div class="container mx-auto px-4 relative z-10">
-        <div class="animate-slide-up">
-          <Masonry
-            items={masonryItems}
-            ease="ease-out"
-            duration={0.6}
-            stagger={0.05}
-            animateFrom="bottom"
-            scaleOnHover={true}
-            hoverScale={0.95}
-            blurToFocus={true}
-            colorShiftOnHover={false}
-            source="media"
-            limit={12}
-            client:load
-          />
+    <!-- ================================================================ dall'alto: il video si apre a tutto schermo -->
+    <section class="alto" id="alto">
+      <div class="alto-sticky">
+        <div class="alto-frame" id="alto-frame">
+          <img src="/video/hero_poster.jpg" alt="" />
+          <video id="hero-video" muted loop playsinline preload="metadata" poster="/video/hero_poster.jpg" aria-hidden="true" disablepictureinpicture></video>
+        </div>
+        <h2 class="alto-t alto-l" id="alto-l">Il paese</h2>
+        <h2 class="alto-t alto-r" id="alto-r">dall'alto</h2>
+        <p class="alto-credit">Riprese aeree di Davide Rappazzo</p>
+      </div>
+    </section>
+
+    <!-- ================================================================ il borgo -->
+    <section class="intro s-calce" id="intro">
+      <div class="wrap intro-grid">
+        <div class="intro-main">
+          <p class="kicker" data-up>Il borgo</p>
+          <p class="intro-text" id="intro-text">
+            {introWords.map((x) => (x.sp ? x.w : <span class={`w ${x.cls ?? ""}`}>{x.w}</span>))}
+          </p>
+          <div class="intro-cols">
+            <p class="justify" data-up>
+              Si entra da Piazza Luigi Risa, davanti alla chiesa della Madonna del Cerreto. La via centrale, ancora coi sampietrini, porta il nome di Angelo Felice Maccheroni, il poeta-pastore nato qui.
+            </p>
+            <p class="justify" data-up>
+              Le case salgono in verticale: la stalla scavata nel pendio, sopra la cucina e le camere, fuori le scale coperte da piccoli tetti. Tre piazzette interrompono il percorso, e d'estate si riempiono.
+            </p>
+          </div>
+          <div class="intro-more" data-up>
+            <a class="btn ink" href="/info/storia">Leggi la storia</a>
+            <a class="btn line" href="/info/montagna-sentieri">Il territorio</a>
+          </div>
+        </div>
+        <div class="intro-photos">
+          <div class="arch a1" data-par="-50"><img src="/home/intro-porta-s.webp" srcset="/home/intro-porta-s.webp 760w, /home/intro-porta.webp 1600w" sizes="(max-width:900px) 58vw, 24vw" alt="Una porta con le fioriere in un vicolo di Piedelpoggio" loading="lazy" /></div>
+          <div class="pillv a2" data-par="40"><img src="/home/intro-finestra-s.webp" alt="Finestra con gerani sulla facciata di una casa del paese" loading="lazy" /></div>
+          <img class="cut cut-carretto" src="/home/cut-carretto-s.webp" srcset="/home/cut-carretto-s.webp 560w, /home/cut-carretto.webp 1200w" sizes="(max-width:900px) 62vw, 26vw" alt="" aria-hidden="true" data-par="-110" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ numeri -->
+    <section class="nums s-monte" id="numeri">
+      <div class="wrap">
+        <h2 class="display h-l" data-split>Piccolo, con mille anni di storia</h2>
+        <div class="nums-grid">
+          <div class="num" data-up><b><span data-count="927">927</span><small>m</small></b><p>sul livello del mare, alle pendici del Monte di Cambio</p></div>
+          <div class="num" data-up><b><span data-count="1703" data-from="1500">1703</span></b><p>il terremoto: il paese che vedi nasce dalla ricostruzione</p></div>
+          <div class="num" data-up><b><span data-count="1929" data-from="1800">1929</span></b><p>nasce l'Università Agraria: boschi e pascoli di tutti</p></div>
+          <div class="num" data-up><b><span data-count="5397" id="n-foto">5397</span></b><p>foto nell'archivio del paese, dal 2006 a oggi</p></div>
+        </div>
+      </div>
+      <div class="ribbon" aria-hidden="true">
+        <div class="ribbon-track" id="ribbon">
+          {[0, 1].map(() => (
+            <>
+              <span>Monte di Cambio</span><span>Torre del Lupo</span><span>Fonte vecchia del 1660</span><span>Madonna del Cerreto</span><span>Via Leonessa</span><span>Fonte Monna</span><span>Macchia Grande</span><span>Riovalle</span><span>Monte Tilia</span>
+            </>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ l'estate -->
+    <section class="est s-calce" id="estate">
+      <div class="wrap hang">
+        <img class="cut-gerani" src="/home/cut-gerani-s.webp" srcset="/home/cut-gerani-s.webp 560w, /home/cut-gerani.webp 1200w" sizes="(max-width:900px) 50vw, 22vw" alt="Una fioriera di gerani di Piedelpoggio" data-par="-40" />
+      </div>
+      <div class="wrap est-head">
+        <div>
+          <p class="kicker" data-up>L'estate 2026</p>
+          <h2 class="display h-xl" data-split>L'estate in piazza</h2>
+        </div>
+        <div class="est-side" data-up>
+          <p>Tornei, la pasta fatta a mano, la cena sociale. Ogni appuntamento ha il suo album di foto.</p>
+          <a class="btn ink" href="/programma">Il programma</a>
+        </div>
+      </div>
+      <div class="est-pin" id="est-pin">
+        <div class="est-scroller" id="est-scroller">
+          <div class="est-track" id="est-track">
+            {eventi.map((e, i) => (
+              <a class="ev" href={`/media/${encodeURIComponent(e.f)}`}>
+                <div class="ev-ph">
+                  <img src={`/home/${e.img}-s.webp`} alt={e.t} loading="lazy" />
+                  <span class={`ev-date ${i % 3 === 1 ? "b" : ""}`}><b>{e.d}</b>{e.m}</span>
+                </div>
+                <h3>{e.t}</h3>
+                <p>{e.s}</p>
+              </a>
+            ))}
+            <div class="ev-end">
+              <p class="display h-m">L'estate che viene la scriviamo insieme</p>
+              <div class="ev-end-btns">
+                <a class="btn white" href="/programma">Programma</a>
+                <a class="btn line-w" href="/suggerisci-idea">Proponi un'idea</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="wrap"><div class="est-bar"><i id="est-bar"></i></div></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ archivio -->
+    <section class="arc s-monte" id="archivio">
+      <div class="wrap arc-grid">
+        <div>
+          <p class="kicker k-g" data-up>L'archivio di tutti</p>
+          <h2 class="display h-l" data-split>Vent'anni di estati, una foto alla volta</h2>
+          <p class="lead" data-up>Dalle vecchie cartoline in bianco e nero ai tornei di quest'agosto, tutto in un unico archivio. Anche tu puoi aggiungere le tue foto.</p>
+          <div class="arc-stats" data-up>
+            <div><b id="n-album" data-count="105">105</b><span>album</span></div>
+            <div><b id="n-foto2" data-count="5397">5397</b><span>foto</span></div>
+            <div><b>2006</b><span>il primo</span></div>
+          </div>
+          <div class="btns" data-up>
+            <a class="btn" href="/media">Sfoglia l'archivio</a>
+            <a class="btn line-w" href="/media">Carica le tue foto</a>
+          </div>
+          <div class="arc-last" id="arc-last" hidden><p class="kicker">Ultimi album</p></div>
+        </div>
+        <div class="arc-wall" aria-hidden="true">
+          {muro.map((col) => (
+            <div class="arc-col">
+              {[...col, ...col].map((n) => <img src={`/home/${n}-s.webp`} alt="" decoding="async" width="760" />)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ sentieri -->
+    <section class="sen s-calce" id="sentieri">
+      <div class="wrap sen-grid">
+        <div class="sen-side">
+          <p class="kicker" data-up>Sentieri</p>
+          <h2 class="display h-l" data-split>Da qui si parte a piedi</h2>
+          <p data-up>Antiche strade, fonti secolari e panorami sui Monti Reatini. Molti percorsi partono direttamente dal paese.</p>
+          <div class="sen-ph" data-up>
+            <div class="arch" id="sen-ph"><img src="/home/sen-cambio-s.webp" alt="" /></div>
+            <img class="cut cut-torre" src="/home/cut-torre-s.webp" srcset="/home/cut-torre-s.webp 560w, /home/cut-torre.webp 1000w" sizes="(max-width:900px) 40vw, 16vw" alt="" aria-hidden="true" data-par="-70" loading="lazy" />
+          </div>
+        </div>
+        <div>
+          <div class="trails">
+            {sentieri.map((s) => (
+              <div class="trail" data-img={`/home/${s.img}-s.webp`}>
+                <h3>{s.n}</h3>
+                <span class="tm">{s.tm}</span>
+                <span class="info">{s.a}</span>
+                <span class={`lv ${s.c}`}>{s.lv}</span>
+              </div>
+            ))}
+          </div>
+          <div class="sen-more" data-up><a class="btn ink" href="/info/montagna-sentieri">Tutti i 23 sentieri</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ storia -->
+    <section class="sto s-monte" id="storia">
+      <div class="wrap">
+        <div class="sto-head">
+          <div>
+            <p class="kicker k-g" data-up>La storia</p>
+            <h2 class="display h-xl" data-split>Mille anni in breve</h2>
+          </div>
+          <p class="lead" data-up>Una delle 36 Ville della vallata leonessana, con una lunga storia di autonomia nell'amministrazione del proprio territorio.</p>
+        </div>
+        <div class="tl" id="tl">
+          <div class="tl-line"></div><div class="tl-fill" id="tl-fill"></div>
+          {storia.map((s) => (
+            <div class="tl-it">
+              <div class="y">{s.pre && <small>{s.pre}</small>}{s.y}</div>
+              <i class="dot"></i>
+              <div class="tx">
+                <h3>{s.t}</h3>
+                <p>{s.p}</p>
+                {s.img && <div class="tl-ph"><img src={`/home/${s.img}-s.webp`} alt="" loading="lazy" /></div>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div class="btns" data-up>
+          <a class="btn" href="/info/storia">La storia completa</a>
+          <a class="btn line-w" href="/info/terremoto-1703">Il terremoto del 1703</a>
+          <a class="btn line-w" href="/info/universita-agraria">L'Università Agraria</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ partecipa -->
+    <section class="par s-azzurro" id="partecipa">
+      <div class="wrap">
+        <div class="par-head">
+          <div>
+            <p class="kicker" data-up>Partecipa</p>
+            <h2 class="display h-xl" data-split>Il paese lo fa chi c'è</h2>
+          </div>
+          <img class="cut-balcone" src="/home/cut-balcone-s.webp" srcset="/home/cut-balcone-s.webp 560w, /home/cut-balcone.webp 978w" sizes="(max-width:900px) 56vw, 24vw" alt="Un balcone fiorito di Piedelpoggio" data-par="-80" loading="lazy" />
+        </div>
+        <div class="par-rows">
+          <a class="par-row" href="/prenotazione" data-up>
+            <div><h3>Prenota il campo sportivo</h3><p>Seleziona un giorno e una fascia oraria</p></div>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="par-row" href="/suggerisci-idea" data-up>
+            <div><h3>Suggerisci un'idea</h3><p>Hai un'idea per migliorare la comunità? Mandala alla Pro Loco</p></div>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+          <a class="par-row" href="/info/contatti" data-up>
+            <div><h3>Scrivi alla Pro Loco</h3><p>pro.piedelpoggio@gmail.com</p></div>
+            <span class="go" aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <div class="btns par-social" data-up>
+          {social.map(([t, h]) => <a class="btn line-w" href={h} target="_blank" rel="noopener">{t} ↗</a>)}
         </div>
       </div>
     </section>
   </main>
+
+  <!-- ================================================================ piede -->
+  <footer class="ft s-monte">
+    <div class="wrap">
+      <div class="ft-grid">
+        <div>
+          <p class="lead">Il sito della Pro Loco di Piedelpoggio, frazione di Leonessa (RI).</p>
+          <a class="ft-mail" href="mailto:pro.piedelpoggio@gmail.com">pro.piedelpoggio@gmail.com</a>
+        </div>
+        {menu.map((g) => (
+          <div>
+            <h4 class="kicker">{g.t}</h4>
+            {g.l.map(([t, h]) => <a href={h}>{t}</a>)}
+          </div>
+        ))}
+      </div>
+      <p class="ft-word" id="ft-word" aria-hidden="true">Piedelpoggio</p>
+      <div class="ft-bot">
+        <span>© {new Date().getFullYear()} Pro Loco Piedelpoggio</span>
+        <span>
+          <a href="https://it.wikipedia.org/wiki/Piedelpoggio" target="_blank" rel="noopener">Wikipedia</a> ·
+          <a href="http://www.piedelpoggio.it/" target="_blank" rel="noopener">Sito storico</a> ·
+          <a href="/info/note-tecniche">Note tecniche</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    import "../scripts/home";
+  </script>
 </DefaultLayout>

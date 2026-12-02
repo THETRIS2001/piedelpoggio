@@ -1,0 +1,800 @@
+// Home di Piedelpoggio: scorrimento morbido, animazioni, meteo e numeri dell'archivio.
+import Lenis from "lenis";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
+const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
+const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
+
+const html = document.documentElement;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+if (reduce) html.classList.add("reduce");
+
+// ------------------------------------------------------------------ scorrimento
+// Lenis solo con mouse/trackpad: su telefono resta lo scorrimento nativo (niente scatti su iPhone).
+let lenis: Lenis | null = null;
+if (!reduce) {
+  lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis!.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+
+// ------------------------------------------------------------------ parola che riempie la larghezza
+function fit(el: HTMLElement | null, inner: HTMLElement | null, avail: () => number, maxVh: number) {
+  if (!el || !inner) return;
+  el.style.fontSize = "100px";
+  const w = inner.getBoundingClientRect().width;
+  const size = Math.min((100 * avail()) / w, (innerHeight * maxVh) / 100);
+  el.style.fontSize = size.toFixed(2) + "px";
+}
+// il margine laterale reale (--pad è un clamp: lo legge da un .wrap già calcolato)
+const pad = () => parseFloat(getComputedStyle($(".wrap")!).paddingLeft) || 20;
+const wrapInner = (el: HTMLElement) => {
+  const w = el.closest(".wrap") as HTMLElement;
+  const cs = getComputedStyle(w);
+  return w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+};
+const heroWord = $("#hero-word");
+const heroInner = $(".hw-in", heroWord || document);
+const ftWord = $("#ft-word");
+let ftInner: HTMLElement | null = null;
+if (ftWord) {
+  ftWord.innerHTML = `<span style="display:inline-block">${ftWord.textContent}</span>`;
+  ftInner = ftWord.firstElementChild as HTMLElement;
+}
+const fitAll = () => {
+  fit(heroWord, heroInner, () => innerWidth - 2 * pad(), 40);
+  fit(ftWord, ftInner, () => wrapInner(ftWord!), 40);
+};
+fitAll();
+document.fonts?.ready.then(() => {
+  fitAll();
+  ScrollTrigger.refresh();
+});
+
+// ------------------------------------------------------------------ testata e menu
+const menu = $("#menu")!;
+const openBtn = $("#menu-open")!;
+const closeBtn = $("#menu-close")!;
+const hd = $("#hd")!;
+const hero = $("#hero")!;
+ScrollTrigger.create({
+  start: 0,
+  end: "max",
+  onUpdate(self) {
+    const y = self.scroll();
+    hd.classList.toggle("hide", y > 160 && self.direction === 1 && !menu.classList.contains("open"));
+  },
+});
+function setMenu(open: boolean) {
+  menu.classList.toggle("open", open);
+  openBtn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    lenis?.stop();
+    document.body.style.overflow = "hidden";
+    closeBtn.focus({ preventScroll: true });
+  } else {
+    lenis?.start();
+    document.body.style.overflow = "";
+    openBtn.focus({ preventScroll: true });
+  }
+}
+openBtn.addEventListener("click", () => setMenu(true));
+closeBtn.addEventListener("click", () => setMenu(false));
+addEventListener("keydown", (e) => e.key === "Escape" && menu.classList.contains("open") && setMenu(false));
+
+// ------------------------------------------------------------------ link interni e stagione
+if (html.classList.contains("natale")) $("#badge")?.setAttribute("href", "#feste");
+document.addEventListener("click", (e) => {
+  const a = (e.target as HTMLElement).closest('a[href^="#"]') as HTMLAnchorElement | null;
+  if (!a) return;
+  const id = a.getAttribute("href")!;
+  if (id.length < 2 || !document.querySelector(id)) return;
+  e.preventDefault();
+  lenis ? lenis.scrollTo(id, { duration: 1.4 }) : document.querySelector(id)!.scrollIntoView({ behavior: "smooth" });
+});
+
+// ------------------------------------------------------------------ apertura
+const chiesa = $("#hero-chiesa");
+const badge = $("#badge");
+const card = $("#hero-meteo");
+if (!reduce && heroWord) {
+  const split = SplitText.create(heroInner!, { type: "chars", charsClass: "ch" });
+  fitAll();
+  const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
+  tl.from(split.chars, { yPercent: 110, duration: 1.3, stagger: { each: 0.035, from: "center" } }, 0.1)
+    .from(chiesa, { yPercent: 28, duration: 1.6 }, 0.25)
+    .to("[data-in]", { opacity: 1, y: 0, duration: 1.1, stagger: 0.08 }, 0.55)
+    .from(badge, { scale: 0.6, rotate: -40, opacity: 0, duration: 1.2, ease: "back.out(1.6)" }, 0.9);
+  gsap.set(heroWord, { overflow: "hidden", paddingBottom: "0.06em" });
+  tl.add(() => gsap.set(heroWord, { overflow: "visible" }));
+
+  // il cursore sposta i livelli: la chiesa davanti si muove più della scritta dietro
+  if (finePointer) {
+    const layers: [HTMLElement | null, number][] = [[heroInner, 10], [chiesa, -26], [badge, 34], [card, 40]];
+    const movers = layers
+      .filter(([el]) => el)
+      .map(([el, k]) => ({ k, x: gsap.quickTo(el!, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(el!, "y", { duration: 0.9, ease: "power3" }) }));
+    hero.addEventListener("pointermove", (e) => {
+      const nx = e.clientX / innerWidth - 0.5;
+      const ny = e.clientY / innerHeight - 0.5;
+      movers.forEach((m) => (m.x(nx * m.k), m.y(ny * m.k * 0.6)));
+    });
+  }
+  // scorrendo: la scritta resta indietro, la chiesa sale
+  gsap.to(heroWord, { yPercent: 38, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
+  gsap.to(chiesa, { yPercent: -14, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
+  gsap.to(".hero-head", { yPercent: -30, ease: "none", scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
+}
+
+// ------------------------------------------------------------------ dall'alto: il riquadro si apre a tutto schermo
+const video = $("#hero-video") as HTMLVideoElement | null;
+const frame = $("#alto-frame");
+if (video && frame) {
+  let loaded = false;
+  const load = () => {
+    if (loaded) return;
+    loaded = true;
+    video.src = "/video/hero_1080.mp4";
+    video.preload = "auto";
+  };
+  const play = () => video.play().catch(() => {});
+  // il video si scarica appena la pagina è pronta, così quando arrivi c'è già
+  addEventListener("load", () => setTimeout(load, 600), { once: true });
+  new IntersectionObserver(([e]) => (e.isIntersecting ? (load(), play()) : video.pause()), { rootMargin: "300px 0px" }).observe(frame);
+  addEventListener("touchstart", play, { passive: true, once: true });
+
+  // il riquadro ad arco si apre fino a tutto schermo: i valori sono calcolati qui, così funziona anche su iPhone
+  const mob = () => innerWidth <= 900;
+  const setClip = (p: number) => {
+    const e = 1 - p;
+    const v = mob() ? 27 * e : 21 * e;
+    const h = mob() ? 12 * e : 34 * e;
+    const rt = Math.round(999 * e);
+    const rb = Math.round((mob() ? 22 : 28) * e);
+    const c = `inset(${v.toFixed(2)}% ${h.toFixed(2)}% ${v.toFixed(2)}% ${h.toFixed(2)}% round ${rt}px ${rt}px ${rb}px ${rb}px)`;
+    frame.style.clipPath = c;
+    (frame.style as any).webkitClipPath = c;
+  };
+  setClip(0);
+  if (reduce) setClip(1);
+  else {
+    const L = $("#alto-l"), R = $("#alto-r");
+    ScrollTrigger.create({
+      trigger: "#alto",
+      start: "top top",
+      end: "bottom bottom",
+      scrub: true,
+      onUpdate(self) {
+        const p = gsap.utils.clamp(0, 1, self.progress / 0.8);
+        const q = gsap.parseEase("power2.inOut")(p);
+        setClip(q);
+        video.style.transform = `scale(${(1.25 - 0.25 * q).toFixed(4)})`;
+        const t = gsap.utils.clamp(0, 1, self.progress / 0.55);
+        if (L && R) {
+          const dx = mob() ? 0 : t * 60;
+          const dy = mob() ? t * 60 : 0;
+          L.style.transform = `translate(${-dx}%, ${-dy}%)`;
+          R.style.transform = `translate(${dx}%, ${dy}%)`;
+          L.style.opacity = R.style.opacity = String(1 - t);
+        }
+      },
+    });
+  }
+}
+
+// ------------------------------------------------------------------ comparse
+if (!reduce) {
+  ScrollTrigger.batch("[data-up]", {
+    start: "top 98%",
+    once: true,
+    onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out", stagger: 0.05, overwrite: true }),
+  });
+  $$("[data-split]").forEach((el) => {
+    SplitText.create(el, {
+      type: "lines",
+      mask: "lines",
+      linesClass: "ln",
+      autoSplit: true,
+      onSplit: (self) =>
+        gsap.from(self.lines, {
+          yPercent: 105,
+          duration: 0.95,
+          ease: "expo.out",
+          stagger: 0.07,
+          scrollTrigger: { trigger: el, start: "top 94%", once: true },
+        }),
+    });
+  });
+}
+
+// il manifesto si accende parola per parola, le frasi chiave si evidenziano
+const introText = $("#intro-text");
+if (introText) {
+  const words = $$(".w", introText);
+  if (reduce) {
+    words.forEach((w) => ((w.style.opacity = "1"), w.style.setProperty("--mk", "100%")));
+  } else {
+    const tl = gsap.timeline({ scrollTrigger: { trigger: introText, start: "top 78%", end: "bottom 42%", scrub: 0.6 } });
+    words.forEach((w, i) => {
+      tl.to(w, { opacity: 1, duration: 1, ease: "none" }, i * 0.32);
+      if (w.classList.contains("mark")) tl.to(w, { "--mk": "100%", duration: 2.2, ease: "none" }, i * 0.32 + 0.4);
+    });
+  }
+}
+
+// ------------------------------------------------------------------ profondità dei ritagli
+if (!reduce) {
+  const k = innerWidth < 900 ? 0.5 : 1;
+  $$("[data-par]").forEach((el) => {
+    const d = parseFloat(el.dataset.par || "0") * k;
+    gsap.fromTo(el, { y: -d / 2 }, { y: d / 2, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
+  });
+}
+
+// ------------------------------------------------------------------ numeri che contano
+function countUp(el: HTMLElement) {
+  if (reduce) return;
+  const from = parseInt(el.dataset.from || "0", 10);
+  el.textContent = String(from);
+  ScrollTrigger.create({
+    trigger: el,
+    start: "top 88%",
+    once: true,
+    onEnter: () => {
+      const o = { v: from };
+      gsap.to(o, {
+        v: () => parseInt(el.dataset.count || "0", 10),
+        duration: 1.8,
+        ease: "expo.out",
+        onUpdate: () => (el.textContent = String(Math.round(o.v))),
+        onComplete: () => (el.dataset.done = "1"),
+      });
+    },
+  });
+}
+function setCount(el: HTMLElement | null, n: number) {
+  if (!el) return;
+  el.dataset.count = String(n);
+  if (reduce || el.dataset.done) el.textContent = String(n);
+}
+$$("[data-count]").forEach(countUp);
+
+// nastro dei luoghi: scorre sempre, accelera con lo scorrimento della pagina
+const ribbon = $("#ribbon");
+if (ribbon && !reduce) {
+  const loop = gsap.fromTo(ribbon, { xPercent: 0 }, { xPercent: -50, duration: 38, ease: "none", repeat: -1 });
+  let dir = 1, target = 1, cur = 1;
+  ScrollTrigger.create({
+    trigger: ribbon,
+    start: "top bottom",
+    end: "bottom top",
+    onUpdate(self) {
+      const v = self.getVelocity();
+      if (Math.abs(v) > 20) dir = v > 0 ? 1 : -1;
+      target = dir * gsap.utils.clamp(1, 7, 1 + Math.abs(v) / 260);
+    },
+  });
+  gsap.ticker.add(() => {
+    target += (dir - target) * 0.04;
+    cur += (target - cur) * 0.12;
+    loop.timeScale(cur);
+  });
+}
+
+// ------------------------------------------------------------------ l'estate: binario orizzontale
+const track = $("#est-track");
+const bar = $("#est-bar");
+const scroller = $("#est-scroller");
+if (track && bar && scroller) {
+  const mm = gsap.matchMedia();
+  mm.add("(min-width: 901px) and (pointer: fine)", () => {
+    if (reduce) return;
+    const dist = () => Math.max(0, track.scrollWidth - innerWidth);
+    gsap.to(track, {
+      x: () => -dist(),
+      ease: "none",
+      scrollTrigger: {
+        trigger: "#est-pin",
+        start: () => `center center`,
+        end: () => `+=${dist()}`,
+        pin: true,
+        scrub: 0.8,
+        invalidateOnRefresh: true,
+        anticipatePin: 1,
+        onUpdate: (self) => gsap.set(bar, { scaleX: self.progress }),
+      },
+    });
+  });
+  mm.add("(max-width: 900px), (pointer: coarse)", () => {
+    const upd = () => {
+      const m = scroller.scrollWidth - scroller.clientWidth;
+      bar.style.transform = `scaleX(${m > 0 ? scroller.scrollLeft / m : 0})`;
+    };
+    scroller.addEventListener("scroll", upd, { passive: true });
+    upd();
+    return () => scroller.removeEventListener("scroll", upd);
+  });
+}
+
+// ------------------------------------------------------------------ sentieri: la foto segue la riga
+const senPh = $("#sen-ph");
+if (senPh && finePointer) {
+  const base = senPh.querySelector("img")!;
+  const top = base.cloneNode() as HTMLImageElement;
+  top.style.opacity = "0";
+  senPh.appendChild(top);
+  let cur = base.src;
+  const torre = $(".cut-torre");
+  $$(".trail").forEach((t) => {
+    const src = t.dataset.img!;
+    new Image().src = src;
+    t.addEventListener("mouseenter", () => {
+      if (src === cur) return;
+      cur = src;
+      // la torre ritagliata sparisce quando la foto mostra già la torre
+      torre?.classList.toggle("off", src.includes("sen-torre"));
+      top.src = src;
+      gsap.fromTo(top, { opacity: 0 }, {
+        opacity: 1,
+        duration: 0.5,
+        ease: "power2.out",
+        overwrite: true,
+        onComplete: () => {
+          base.src = src;
+          top.style.opacity = "0";
+        },
+      });
+    });
+  });
+}
+
+// ------------------------------------------------------------------ storia: la linea passa per i pallini
+const tl = $("#tl");
+if (tl) {
+  const line = $(".tl-line", tl)!;
+  const fill = $("#tl-fill")!;
+  const items = $$(".tl-it", tl);
+  const dots = items.map((it) => $(".dot", it)!);
+  const place = () => {
+    const r = tl.getBoundingClientRect();
+    const c = (d: HTMLElement) => {
+      const b = d.getBoundingClientRect();
+      return { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 };
+    };
+    const a = c(dots[0]);
+    const z = c(dots[dots.length - 1]);
+    for (const el of [line, fill]) {
+      el.style.left = `${a.x - 1}px`;
+      el.style.top = `${a.y}px`;
+      el.style.height = `${z.y - a.y}px`;
+    }
+    return { a, z };
+  };
+  place();
+  ScrollTrigger.addEventListener("refreshInit", place);
+  if (reduce) {
+    fill.style.transform = "scaleY(1)";
+    items.forEach((i) => i.classList.add("on"));
+  } else {
+    gsap.fromTo(fill, { scaleY: 0 }, {
+      scaleY: 1,
+      ease: "none",
+      scrollTrigger: {
+        trigger: tl,
+        start: () => `top+=${parseFloat(line.style.top) || 0} 60%`,
+        end: () => `top+=${(parseFloat(line.style.top) || 0) + (parseFloat(line.style.height) || 0)} 60%`,
+        scrub: 0.3,
+        invalidateOnRefresh: true,
+      },
+    });
+    // il pallino si accende quando la linea lo raggiunge (stesso punto: 60% dello schermo)
+    dots.forEach((d, i) =>
+      ScrollTrigger.create({ trigger: d, start: "center 60%", end: "max", onToggle: (s) => items[i].classList.toggle("on", s.isActive) })
+    );
+  }
+}
+
+// ------------------------------------------------------------------ meteo: il cielo sopra il paese, in diretta
+let datiVecchi = false;
+// Dati Open-Meteo per il paese (927 m) e per la cima del Monte di Cambio (2036 m nel modello): ogni effetto segue il tempo vero.
+const WMO: Record<number, string> = {
+  0: "Sereno", 1: "Poco nuvoloso", 2: "Parzialmente nuvoloso", 3: "Coperto",
+  45: "Nebbia", 48: "Nebbia con brina",
+  51: "Pioviggine leggera", 53: "Pioviggine", 55: "Pioviggine intensa", 56: "Pioviggine gelata", 57: "Pioviggine gelata",
+  61: "Pioggia debole", 63: "Pioggia", 65: "Pioggia forte", 66: "Pioggia gelata", 67: "Pioggia gelata forte",
+  71: "Neve debole", 73: "Neve", 75: "Neve forte", 77: "Nevischio",
+  80: "Rovesci deboli", 81: "Rovesci", 82: "Rovesci forti", 85: "Rovesci di neve", 86: "Forti rovesci di neve",
+  95: "Temporale", 96: "Temporale con grandine", 99: "Temporale con grandine",
+};
+// icone animate Meteocons (licenza MIT, in /home/meteo)
+function icona(code: number, day = true) {
+  const dn = day ? "day" : "night";
+  if (code === 0) return `clear-${dn}`;
+  if (code === 1 || code === 2) return `partly-cloudy-${dn}`;
+  if (code === 3) return `overcast-${dn}`;
+  if (code === 45 || code === 48) return `fog-${dn}`;
+  if (code >= 51 && code <= 57) return `partly-cloudy-${dn}-drizzle`;
+  if (code >= 61 && code <= 67) return "rain";
+  if (code >= 80 && code <= 82) return `partly-cloudy-${dn}-rain`;
+  if (code === 71 || code === 73 || code === 75 || code === 77) return "snow";
+  if (code === 85 || code === 86) return `partly-cloudy-${dn}-snow`;
+  if (code >= 95) return `thunderstorms-${dn}`;
+  return `partly-cloudy-${dn}`;
+}
+const ico = (n: string) => `/home/meteo/${n}.svg`;
+const hm = (iso: string) => iso.slice(11, 16);
+const toMin = (iso: string) => +iso.slice(11, 13) * 60 + +iso.slice(14, 16);
+const cielo = $("#meteo");
+const isRain = (c: number) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+const isSnow = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86;
+
+// nuvole vere (ritagliate da una foto di cielo sopra i Monti Reatini): quante ne dice la copertura, veloci quanto il vento
+function nuvole(cover: number, wind: number) {
+  const box = $("#c-clouds");
+  if (!box) return;
+  const n = cover < 8 ? 0 : Math.max(1, Math.round((cover / 100) * 9));
+  const dur = gsap.utils.clamp(45, 220, 220 - wind * 6);
+  box.innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("img");
+    c.className = "cl";
+    c.alt = "";
+    c.src = `/home/nuvole/n${i % 4}.webp`;
+    const big = i % 4 < 2;
+    const w = (big ? 340 : 160) + Math.random() * (big ? 320 : 140);
+    const d = dur * (0.75 + Math.random() * 0.5);
+    c.style.cssText = `--w:${w.toFixed(0)}px;--o:${(0.75 + Math.random() * 0.25).toFixed(2)};--d:${d.toFixed(0)}s;--dl:-${(Math.random() * d).toFixed(0)}s;top:${(2 + Math.random() * 40).toFixed(1)}%`;
+    box.appendChild(c);
+  }
+}
+
+// pioggia e neve su canvas: due o tre piani di profondità, inclinate dal vento vero; ferme quando non si vedono
+type Fx = { kind: "pioggia" | "neve" | null; intensity: number; wind: number };
+function precip(cv: HTMLCanvasElement | null, fx: Fx) {
+  if (!cv || reduce) return;
+  const host = cv as any;
+  if (host._set) return host._set(fx);
+  const ctx = cv.getContext("2d")!;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  let W = 0, H = 0, on = false, cur: Fx = fx;
+  let P: { x: number; y: number; v: number; r: number; z: number; s: number }[] = [];
+  const size = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const seed = () => {
+    const base = cur.kind === "neve" ? 160 : 220;
+    const N = cur.kind ? Math.round(base * gsap.utils.clamp(0.35, 1.8, cur.intensity) * (W / 1440 + 0.35)) : 0;
+    P = Array.from({ length: N }, () => {
+      const z = Math.random();
+      return cur.kind === "neve"
+        ? { x: Math.random() * W, y: Math.random() * H, v: 0.35 + z * 1.3, r: 0.8 + z * 2.6, z, s: Math.random() * 6.28 }
+        : { x: Math.random() * W, y: Math.random() * H, v: 9 + z * 9, r: 0, z, s: 0 };
+    });
+  };
+  host._set = (f: Fx) => { cur = f; seed(); if (!f.kind) ctx.clearRect(0, 0, W, H); };
+  size(); seed();
+  addEventListener("resize", () => { size(); seed(); });
+  new IntersectionObserver(([e]) => (on = e.isIntersecting)).observe(cv);
+  gsap.ticker.add(() => {
+    if (!on || !cur.kind) return;
+    ctx.clearRect(0, 0, W, H);
+    const slant = gsap.utils.clamp(-0.6, 0.6, cur.wind / 60);
+    if (cur.kind === "pioggia") {
+      for (const layer of [0, 1]) {
+        ctx.strokeStyle = layer ? "rgba(225,235,248,.55)" : "rgba(225,235,248,.28)";
+        ctx.lineWidth = layer ? 1.4 : 0.9;
+        ctx.beginPath();
+        for (const p of P) {
+          if ((p.z > 0.55 ? 1 : 0) !== layer) continue;
+          const len = 10 + p.z * 14;
+          ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - slant * len, p.y + len);
+          p.y += p.v; p.x -= slant * p.v;
+          if (p.y > H) { p.y = -20; p.x = Math.random() * (W + 200) - 100; }
+        }
+        ctx.stroke();
+      }
+    } else {
+      for (const p of P) {
+        p.s += 0.012 + p.z * 0.01; p.y += p.v; p.x += Math.sin(p.s) * 0.6 + slant * 1.2;
+        if (p.y > H) { p.y = -6; p.x = Math.random() * W; }
+        if (p.x > W + 10) p.x = -10; else if (p.x < -10) p.x = W + 10;
+        ctx.globalAlpha = 0.45 + p.z * 0.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.29); ctx.fillStyle = "#fff"; ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  });
+}
+
+// lampi, solo quando c'è davvero un temporale
+let lampiTimer = 0;
+function lampi(on: boolean) {
+  clearTimeout(lampiTimer);
+  const f = $("#c-flash");
+  if (!on || !f || reduce) return;
+  const go = () => {
+    f.style.setProperty("--fx", `${(15 + Math.random() * 70).toFixed(0)}%`);
+    gsap.timeline().set(f, { opacity: 0 }).to(f, { opacity: 0.9, duration: 0.05 }).to(f, { opacity: 0.1, duration: 0.08 }).to(f, { opacity: 0.7, duration: 0.05 }).to(f, { opacity: 0, duration: 0.6, ease: "power2.out" });
+    lampiTimer = window.setTimeout(go, 3500 + Math.random() * 7000);
+  };
+  lampiTimer = window.setTimeout(go, 1200);
+}
+
+// la luna con la sua fase vera di stanotte
+function luna(date: Date) {
+  const syn = 29.530588853;
+  const days = (date.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5;
+  const p = ((days % syn) + syn) % syn / syn; // 0 nuova, 0,5 piena
+  const r = 46, k = Math.cos(2 * Math.PI * p), waxing = p < 0.5, rx = Math.abs(k) * r;
+  const outer = waxing ? 1 : 0, inner = (k > 0) === waxing ? 0 : 1;
+  return `M 50 ${50 - r} A ${r} ${r} 0 0 ${outer} 50 ${50 + r} A ${rx.toFixed(2)} ${r} 0 0 ${inner} 50 ${50 - r} Z`;
+}
+
+// prossime ore: la linea delle temperature passa esattamente per i pallini
+function ore(h: any) {
+  const cols = $("#c-hcols"), svg = $("#c-hline") as unknown as SVGSVGElement | null;
+  if (!cols || !svg) return;
+  cols.querySelectorAll(".ch-col").forEach((e) => e.remove());
+  const n = h.time.length;
+  cols.style.setProperty("--n", String(n));
+  h.time.forEach((t: string, i: number) => {
+    const d = document.createElement("div");
+    d.className = "ch-col";
+    const pp = h.precipitation_probability?.[i] ?? 0;
+    d.innerHTML = `<span class="tt">${Math.round(h.temperature_2m[i])}°</span><span class="sp"></span><img src="${ico(icona(h.weather_code[i], h.is_day[i] === 1))}" alt="${WMO[h.weather_code[i]] ?? ""}" /><span class="hh">${i === 0 && !datiVecchi ? "Ora" : t.slice(11, 13)}</span><span class="pp">${pp >= 20 ? pp + "%" : ""}</span>`;
+    cols.appendChild(d);
+  });
+  const draw = () => {
+    const cs = [...cols.querySelectorAll<HTMLElement>(".ch-col")];
+    const W = cols.scrollWidth;
+    const T = h.temperature_2m as number[];
+    const lo = Math.min(...T), hi = Math.max(...T), span = Math.max(1, hi - lo);
+    const pts = cs.map((c, i) => [c.offsetLeft + c.offsetWidth / 2, 52 - ((T[i] - lo) / span) * 40] as [number, number]);
+    // curva che passa per ogni punto (spline cardinale)
+    let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, t = 0.18;
+      d += ` C ${(p1[0] + (p2[0] - p0[0]) * t).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) * t).toFixed(1)}, ${(p2[0] - (p3[0] - p1[0]) * t).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) * t).toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    svg.setAttribute("viewBox", `0 0 ${W} 62`);
+    svg.style.width = W + "px";
+    svg.innerHTML = `<defs><linearGradient id="chGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f7be0" stop-opacity=".18"/><stop offset="1" stop-color="#2f7be0" stop-opacity="0"/></linearGradient></defs><path class="area" d="${d} L ${pts[pts.length - 1][0].toFixed(1)} 62 L ${pts[0][0].toFixed(1)} 62 Z"/><path class="ln" d="${d}"/>${pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`).join("")}`;
+  };
+  // la scheda deve essere visibile prima di misurare le colonne
+  $("#c-hours")!.hidden = false;
+  draw();
+  const w = cols as any;
+  if (!w._ro) { w._ro = new ResizeObserver(() => draw()); w._ro.observe(cols); }
+  if (!reduce) {
+    const ln = svg.querySelector<SVGPathElement>(".ln")!;
+    const L = ln.getTotalLength();
+    gsap.fromTo(ln, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 1.6, ease: "power2.out", scrollTrigger: { trigger: "#c-hours", start: "top 96%", once: true }, onComplete: () => ln.style.removeProperty("stroke-dasharray") });
+    gsap.from(svg.querySelectorAll("circle"), { scale: 0, transformOrigin: "center", duration: 0.5, ease: "back.out(2)", stagger: 0.06, delay: 0.2, scrollTrigger: { trigger: "#c-hours", start: "top 96%", once: true } });
+  }
+}
+
+async function datiMeteo() {
+  const key = "pdp-meteo-v3";
+  try {
+    const c = JSON.parse(localStorage.getItem(key) || "null");
+    if (c && Date.now() - c.t < 10 * 60e3) return c.d;
+  } catch {}
+  const url =
+    "https://api.open-meteo.com/v1/forecast?latitude=42.556,42.512&longitude=12.9941,13.024&elevation=927,2036" +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,snow_depth,visibility,is_day" +
+    "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=13" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=Europe%2FRome&forecast_days=6";
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("meteo " + r.status);
+    const d = await r.json();
+    try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+    datiVecchi = false;
+    return d;
+  } catch (e) {
+    // il servizio non risponde: usa l'istantanea salvata nella pagina, se ha meno di 12 ore
+    const el = document.getElementById("meteo-snap");
+    const snap = el ? JSON.parse(el.textContent || "null") : null;
+    if (snap && Date.now() - snap.t < 12 * 3600e3) { datiVecchi = true; return snap.d; }
+    throw e;
+  }
+}
+
+let primaVolta = true;
+async function meteo() {
+  const [paese, cima] = await datiMeteo();
+  const c = { ...paese.current }, d = paese.daily;
+  // anteprima degli effetti: ?meteo=pioggia | temporale | neve | nebbia | coperto | notte | sereno | tramonto
+  const prova = new URLSearchParams(location.search).get("meteo");
+  if (prova) {
+    const P: Record<string, any> = {
+      sereno: { weather_code: 0, is_day: 1, cloud_cover: 10 }, coperto: { weather_code: 3, is_day: 1, cloud_cover: 95 },
+      pioggia: { weather_code: 63, is_day: 1, cloud_cover: 100, precipitation: 2.5 }, temporale: { weather_code: 95, is_day: 1, cloud_cover: 100, precipitation: 6 },
+      neve: { weather_code: 73, is_day: 1, cloud_cover: 100, precipitation: 1.5, snow_depth: 0.2 }, nebbia: { weather_code: 45, is_day: 1, cloud_cover: 90, visibility: 400 },
+      notte: { weather_code: 0, is_day: 0, cloud_cover: 10 }, tramonto: { weather_code: 1, is_day: 1, cloud_cover: 30, time: d.sunset[0].slice(0, 11) + String(Math.max(0, toMin(d.sunset[0]) - 20) / 60 | 0).padStart(2, "0") + ":" + String((toMin(d.sunset[0]) - 20) % 60).padStart(2, "0") },
+    };
+    Object.assign(c, P[prova] || {});
+    if (prova === "neve" && cima?.current) cima.current = { ...cima.current, snow_depth: 0.5 };
+  }
+  const t = Math.round(c.temperature_2m);
+  const code = c.weather_code as number;
+  const day = c.is_day === 1;
+  const cond = WMO[code] ?? "";
+  const wind = c.wind_speed_10m ?? 0;
+  const cover = c.cloud_cover ?? 30;
+
+  // lo stato del cielo, deciso dai dati
+  const now = toMin(c.time), sr = toMin(d.sunrise[0]), ss = toMin(d.sunset[0]);
+  let state = day ? "giorno" : "notte";
+  if (code >= 95) state = "temporale";
+  else if (isRain(code)) state = "pioggia";
+  else if (isSnow(code)) state = "neve";
+  else if (code === 45 || code === 48) state = "nebbia";
+  else if (code === 3 && day) state = "coperto";
+  if (state === "giorno" && Math.abs(now - sr) < 50) state = "alba";
+  if (state === "giorno" && Math.abs(now - ss) < 50) state = "tramonto";
+  const heroState = !day ? "notte" : ["giorno", "alba", "tramonto"].includes(state) ? (state === "giorno" ? "" : state) : "coperto";
+  void heroState; // l'apertura resta nell'azzurro della casa; il cielo vero è nella scena sotto
+
+  // neve vera: sul paese cambia la chiesa, in cima al Monte di Cambio cambiano le montagne. D'inverno senza neve, boschi spogli.
+  const chiesaImg = $("#hero-chiesa") as HTMLImageElement | null;
+  if (chiesaImg && (c.snow_depth ?? 0) > 0.01) { chiesaImg.srcset = ""; chiesaImg.src = "/home/cut-chiesa-neve.webp"; }
+  const montiImg = $("#c-monti") as HTMLImageElement | null;
+  const m = new Date().getMonth();
+  let woods = m >= 10 || m <= 3 ? "spoglio" : "";
+  if ((cima?.current?.snow_depth ?? 0) > 0.01) {
+    woods = "neve";
+    if (montiImg) { montiImg.srcset = "/home/monti-neve-s.webp 900w, /home/monti-neve.webp 1536w"; montiImg.src = "/home/monti-neve-s.webp"; }
+  }
+
+  if (cielo) {
+    cielo.dataset.state = state;
+    cielo.dataset.night = day ? "0" : "1";
+    cielo.dataset.sky = cover > 60 ? "nuvolo" : "";
+    cielo.dataset.fog = code === 45 || code === 48 || (c.visibility ?? 99999) < 2500 ? "1" : "0";
+    if (woods) cielo.dataset.woods = woods; else cielo.removeAttribute("data-woods");
+    // il sole dove è davvero lungo l'arco tra alba e tramonto
+    const p = gsap.utils.clamp(0, 1, (now - sr) / (ss - sr));
+    cielo.style.setProperty("--sx", `${(12 + p * 76).toFixed(1)}%`);
+    cielo.style.setProperty("--sy", `${(56 - Math.sin(p * Math.PI) * 38).toFixed(1)}%`);
+    const sun = $("#c-sun");
+    if (sun) { sun.style.display = day && code <= 2 ? "" : "none"; ($(".rays", sun) as HTMLElement).style.display = code <= 1 ? "" : "none"; }
+    const moon = $("#c-moon");
+    if (moon) {
+      moon.style.display = !day && cover < 85 && !isRain(code) && !isSnow(code) ? "block" : "none";
+      $("#c-moon-lit")!.setAttribute("d", luna(new Date()));
+    }
+  }
+  nuvole(isRain(code) || isSnow(code) || code === 3 ? Math.max(cover, 75) : cover, wind);
+  const fx: Fx = { kind: isRain(code) ? "pioggia" : isSnow(code) ? "neve" : null, intensity: Math.max(0.5, (c.precipitation || 0.6) / 1.2), wind: wind * Math.sin(((c.wind_direction_10m ?? 270) * Math.PI) / 180) };
+  precip($("#c-fx") as HTMLCanvasElement, fx);
+  lampi(code >= 95);
+
+  // bigliettino in apertura
+  const card = $("#hero-meteo");
+  if (card) {
+    $("#hm-t")!.textContent = `${t}°`;
+    $("#hm-c")!.textContent = cond;
+    ($("#hm-ico") as HTMLImageElement).src = ico(icona(code, day));
+    if (primaVolta) {
+      card.hidden = false;
+      if (!reduce) gsap.from(card, { scale: 0.7, opacity: 0, rotate: -14, duration: 1, ease: "back.out(1.7)", delay: 0.4 });
+      card.addEventListener("click", () => (lenis ? lenis.scrollTo("#meteo", { duration: 1.4 }) : $("#meteo")!.scrollIntoView({ behavior: "smooth" })));
+    }
+  }
+
+  $("#c-t")!.textContent = `${t}°`;
+  $("#c-temp")!.hidden = false;
+  ($("#c-ico") as HTMLImageElement).src = ico(icona(code, day));
+  $("#c-cond")!.textContent = cond;
+  $("#c-feel")!.textContent = `${Math.round(c.apparent_temperature)}°`;
+  const dirs = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+  $("#c-wind")!.textContent = `${Math.round(wind)} km/h ${dirs[Math.round(((c.wind_direction_10m ?? 0) % 360) / 45) % 8]}`;
+  $("#c-hum")!.textContent = `${Math.round(c.relative_humidity_2m)}%`;
+  $("#c-sr")!.textContent = hm(d.sunrise[0]);
+  $("#c-ss")!.textContent = hm(d.sunset[0]);
+  $("#c-facts")!.hidden = false;
+  $("#c-upd")!.textContent = datiVecchi ? `Ultimi dati disponibili: ore ${hm(c.time)} · Open-Meteo` : `Aggiornato alle ${hm(c.time)} · dati Open-Meteo`;
+
+  ore(paese.hourly);
+  const fmt = new Intl.DateTimeFormat("it-IT", { weekday: "short" });
+  $("#c-days")!.innerHTML = d.time
+    .map((dd: string, i: number) => {
+      const name = i === 0 ? "Oggi" : i === 1 ? "Domani" : fmt.format(new Date(dd + "T12:00:00")).replace(".", "");
+      const pr = d.precipitation_probability_max?.[i];
+      return `<div class="cday"><span class="d">${name}</span><img src="${ico(icona(d.weather_code[i]))}" alt="${WMO[d.weather_code[i]] ?? ""}" /><span class="t">${Math.round(d.temperature_2m_max[i])}°<small>${Math.round(d.temperature_2m_min[i])}°</small></span><span class="p">${pr != null ? `Pioggia ${pr}%` : (WMO[d.weather_code[i]] ?? "")}</span></div>`;
+    })
+    .join("");
+  if (!reduce && primaVolta) gsap.from(".cday", { y: 40, opacity: 0, duration: 0.9, ease: "expo.out", stagger: 0.06, scrollTrigger: { trigger: "#c-days", start: "top 98%", once: true } });
+  primaVolta = false;
+}
+// la luna con la fase di stanotte c'è anche prima che arrivino i dati
+$("#c-moon-lit")?.setAttribute("d", luna(new Date()));
+meteo().catch(() => {
+  // se il servizio non risponde: la scena resta (giorno o notte dall'ora), riprova tra poco
+  $("#c-upd")!.textContent = "Dati meteo momentaneamente non disponibili, riprovo tra poco";
+  nuvole(25, 8);
+  setTimeout(() => meteo().catch(() => {}), 20000);
+});
+// si aggiorna da solo ogni dieci minuti
+setInterval(() => meteo().catch(() => {}), 10 * 60e3);
+
+// profondità della scena: le montagne restano indietro, le nuvole e il testo vanno più veloci; il cursore sposta i piani
+if (cielo && !reduce) {
+  const monti = $("#c-monti"), clouds = $("#c-clouds"), sun = $("#c-sun"), inner = $(".cielo-in", cielo), moonEl = $("#c-moon");
+  const st = { trigger: cielo, start: "top bottom", end: "bottom top", scrub: true };
+  gsap.fromTo(monti, { yPercent: 10 }, { yPercent: -4, ease: "none", scrollTrigger: st });
+  gsap.fromTo(clouds, { y: 80 }, { y: -80, ease: "none", scrollTrigger: st });
+  gsap.fromTo([sun, moonEl], { y: 120 }, { y: -40, ease: "none", scrollTrigger: st });
+  gsap.fromTo(inner, { y: 60 }, { y: -40, ease: "none", scrollTrigger: st });
+  if (finePointer) {
+    const L = [[monti, 12], [clouds, -28], [sun, 8]] as const;
+    const mv = L.filter(([e]) => e).map(([e, k]) => ({ k, x: gsap.quickTo(e!, "x", { duration: 1.1, ease: "power3" }) }));
+    cielo.addEventListener("pointermove", (e) => mv.forEach((m) => m.x((e.clientX / innerWidth - 0.5) * m.k)));
+  }
+}
+
+// ------------------------------------------------------------------ archivio: numeri e ultimi album dal sito
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+async function archivio() {
+  const r = await fetch("/api/media?list=events");
+  if (!r.ok) return;
+  const { events } = (await r.json()) as { events: { folder: string; meta: { eventName?: string; date?: string } | null; files: unknown[] }[] };
+  if (!events?.length) return;
+  const foto = events.reduce((n, e) => n + (e.files?.length || 0), 0);
+  setCount($("#n-foto"), foto);
+  setCount($("#n-foto2"), foto);
+  setCount($("#n-album"), events.length);
+
+  const ultimi = events
+    .filter((e) => e.meta?.date && /^\d{4}-\d{2}-\d{2}$/.test(e.meta.date))
+    .sort((a, b) => (a.meta!.date! < b.meta!.date! ? 1 : -1))
+    .slice(0, 4);
+  const box = $("#arc-last");
+  if (box && ultimi.length) {
+    const df = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric" });
+    box.insertAdjacentHTML(
+      "beforeend",
+      ultimi
+        .map((e) => {
+          const name = cap((e.meta?.eventName || e.folder).trim());
+          const dt = df.format(new Date(e.meta!.date! + "T12:00:00"));
+          return `<a href="/media/${encodeURIComponent(e.folder)}"><span>${name.replace(/</g, "&lt;")}</span><span>${dt}</span></a>`;
+        })
+        .join("")
+    );
+    box.hidden = false;
+    ScrollTrigger.refresh();
+  }
+}
+archivio().catch(() => {});
+
+addEventListener("resize", () => fitAll());
+
+// ------------------------------------------------------------------ foto pronte prima che ci arrivi
+const foto = $$<HTMLImageElement>(".arch img, .pillv img, .ev-ph img, .tl-ph img, .arc-col img");
+foto.forEach((img) => {
+  if (img.complete && img.naturalWidth) return;
+  img.classList.add("fade-img");
+  const ok = () => img.classList.add("ok");
+  img.addEventListener("load", ok, { once: true });
+  img.addEventListener("error", ok, { once: true });
+});
+addEventListener(
+  "load",
+  () => {
+    const lazy = $$<HTMLImageElement>('img[loading="lazy"]');
+    let i = 0;
+    const next = () => {
+      // poche alla volta, per non rallentare lo scorrimento
+      for (let k = 0; k < 4 && i < lazy.length; k++, i++) lazy[i].loading = "eager";
+      if (i < lazy.length) ("requestIdleCallback" in window ? (window as any).requestIdleCallback(next, { timeout: 400 }) : setTimeout(next, 120));
+    };
+    next();
+  },
+  { once: true }
+);

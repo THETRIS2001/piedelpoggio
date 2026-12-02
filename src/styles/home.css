@@ -1,0 +1,555 @@
+/* ==========================================================================
+   Piedelpoggio — home
+   Colori presi dal paese: il cielo d'estate sul Monte di Cambio (azzurri),
+   la calce e la pietra delle case (quieti), il blu dei monti in ombra (scuro).
+   Titoli: Archivo stretto e nerissimo, maiuscolo. Testo: Instrument Sans.
+   ========================================================================== */
+@import "@fontsource-variable/archivo/standard.css";
+@import "@fontsource-variable/instrument-sans/standard.css";
+
+:root {
+  --cielo-1: #d4edfc;
+  --cielo-2: #7cc6f4;
+  --cielo-3: #2f97e2;
+  --azzurro: #1e88dc;
+  --monte: #1d3350;
+  --monte-2: #2a4666;
+  --calce: #f5f3ee;
+  --calce-2: #e4dfd5;
+  --ink: #14243a;
+  --white: #fff;
+  --f-display: "Archivo Variable", "Archivo", "Arial Narrow", sans-serif;
+  --f-text: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  --pad: clamp(18px, 3.6vw, 64px);
+  --max: 1720px;
+  --r: clamp(18px, 1.6vw, 28px);
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --ease-io: cubic-bezier(.77, 0, .175, 1);
+}
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+body.pdp {
+  margin: 0; background: var(--calce); color: var(--ink);
+  font-family: var(--f-text); font-size: 17px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+.pdp ::selection { background: var(--azzurro); color: var(--white); }
+:where(.pdp) a { color: inherit; text-decoration: none; }
+:where(.pdp) img { display: block; max-width: 100%; }
+:where(.pdp) :where(h1, h2, h3, h4, p) { margin: 0; }
+.pdp [hidden] { display: none !important; }
+
+.wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; }
+
+/* ---------- tipografia ---------- */
+.display, .hero-word, .ft-word, .alto-t {
+  font-family: var(--f-display); font-weight: 900; font-stretch: 66%;
+  text-transform: uppercase; letter-spacing: -.012em; line-height: .84;
+}
+.h-xl { font-size: clamp(56px, min(10.4vw, 17vh), 200px); }
+.h-l  { font-size: clamp(44px, min(7vw, 12vh), 132px); }
+.h-m  { font-size: clamp(32px, min(3.6vw, 6.4vh), 64px); line-height: .9; }
+.kicker { font: 700 12.5px/1.2 var(--f-text); letter-spacing: .16em; text-transform: uppercase; }
+.k-g { color: var(--azzurro); }
+.lead { font-size: clamp(18px, 1.35vw, 22px); line-height: 1.45; }
+.justify { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+
+/* ---------- sezioni a colore pieno, tagli netti ---------- */
+section { position: relative; }
+.s-calce { background: var(--calce); color: var(--ink); }
+.s-monte { background: var(--monte); color: var(--calce); }
+.s-azzurro { background: var(--azzurro); color: var(--white); }
+.s-monte .k-g { color: var(--cielo-2); }
+.s-cielo { background: linear-gradient(180deg, var(--cielo-1) 0%, var(--cielo-2) 55%, var(--cielo-3) 100%); color: var(--ink); }
+
+/* ---------- pulsanti a pillola ---------- */
+.btn {
+  --bg: var(--azzurro); --fg: var(--white);
+  display: inline-flex; align-items: center; justify-content: center; gap: .6em;
+  min-height: 50px; padding: 0 1.55em; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--bg); font: 600 15.5px/1 var(--f-text); letter-spacing: .005em; white-space: nowrap;
+  transition: background-color .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease);
+}
+.btn { color: var(--fg); }
+.btn.ink { --bg: var(--monte); --fg: var(--white); }
+.btn.white { --bg: var(--white); --fg: var(--ink); }
+.btn.line { --bg: transparent; --fg: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.btn.line-w { --bg: transparent; --fg: currentColor; box-shadow: inset 0 0 0 1.5px currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { --bg: var(--monte); --fg: var(--white); }
+  .btn.ink:hover { --bg: var(--azzurro); }
+  .btn.white:hover { --bg: var(--monte); --fg: var(--white); }
+  .btn.line:hover { --bg: var(--monte); --fg: var(--white); }
+  .btn.line-w:hover { --bg: var(--white); --fg: var(--ink); box-shadow: none; }
+}
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- stagioni: la parte natalizia compare da sola dal 1 dicembre al 6 gennaio ---------- */
+html:not(.natale) .solo-natale { display: none !important; }
+html.natale .solo-estate { display: none !important; }
+
+/* ---------- foto ad arco e a pillola ---------- */
+.arch, .pillv { overflow: hidden; position: relative; }
+.arch { border-radius: 999px 999px var(--r) var(--r); }
+.pillv { border-radius: 999px; }
+.arch img, .pillv img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ==========================================================================
+   Testata: tre pillole piene, leggibili sopra qualsiasi colore
+   ========================================================================== */
+.hd {
+  position: fixed; inset: 14px var(--pad) auto; z-index: 60;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  transition: transform .5s var(--ease);
+}
+.hd.hide { transform: translateY(calc(-100% - 20px)); }
+.pill { background: var(--white); color: var(--ink); border-radius: 999px; }
+.hd-logo { display: inline-flex; align-items: baseline; gap: 8px; padding: 14px 20px; }
+.hd-logo b { font: 900 19px/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; letter-spacing: .01em; }
+.hd-logo span { font: 600 11px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
+.hd-nav { display: flex; gap: 2px; padding: 5px; font-size: 14.5px; font-weight: 500; }
+.hd-nav a { padding: 10px 15px; border-radius: 999px; transition: background-color .2s var(--ease), color .2s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .hd-nav a:hover { background: var(--calce-2); } }
+.hd-right { display: flex; gap: 8px; align-items: center; }
+.hd-cta { min-height: 46px; font-size: 14.5px; }
+.hd-menu { display: inline-flex; align-items: center; gap: 10px; border: 0; cursor: pointer; padding: 0 7px 0 18px; height: 46px; font: 600 14.5px/1 var(--f-text); }
+.hd-menu i { width: 32px; height: 32px; border-radius: 50%; background: var(--ink); position: relative; }
+.hd-menu i::before, .hd-menu i::after { content: ""; position: absolute; left: 10px; right: 10px; height: 1.6px; background: var(--white); top: 13px; }
+.hd-menu i::after { top: 18px; }
+@media (max-width: 1180px) { .hd-nav { display: none; } }
+@media (max-width: 620px) { .hd-cta { display: none; } .hd { inset: 10px 12px auto; } .hd-logo { padding: 14px 16px; } .hd-logo span { display: none; } }
+
+/* menu a tutto schermo */
+.mn {
+  position: fixed; inset: 0; z-index: 80; background: var(--monte); color: var(--white);
+  display: flex; flex-direction: column; overflow-y: auto;
+  clip-path: circle(0% at calc(100% - 50px) 36px); visibility: hidden;
+  transition: clip-path .8s var(--ease-io), visibility 0s .8s;
+}
+.mn.open { clip-path: circle(150% at calc(100% - 50px) 36px); visibility: visible; transition: clip-path .8s var(--ease-io), visibility 0s; }
+.mn-top { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--pad); }
+.mn-close { border: 0; height: 46px; padding: 0 22px; font: 600 14.5px/1 var(--f-text); cursor: pointer; }
+.mn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4vw; padding-top: 7vh; padding-bottom: 6vh; flex: 1; align-content: center; }
+.mn-col h3 { margin-bottom: 18px; opacity: .7; }
+.mn-col a { display: block; font: 900 clamp(30px, 3.4vw, 58px)/1 var(--f-display); font-stretch: 68%; text-transform: uppercase; padding: 5px 0; opacity: 0; transform: translateY(28px); transition: color .2s, opacity .5s var(--ease), transform .6s var(--ease); }
+.mn.open .mn-col a { opacity: 1; transform: none; }
+@media (hover: hover) and (pointer: fine) { .mn-col a:hover { color: var(--cielo-2); } }
+.mn-foot { display: flex; flex-wrap: wrap; gap: 26px; padding-bottom: 30px; font-size: 15px; }
+@media (max-width: 820px) {
+  .mn-grid { grid-template-columns: 1fr; gap: 0; align-content: start; padding-top: 4vh; }
+  .mn-col h3, .mn-foot { display: none; }
+  .mn-col a { font-size: clamp(36px, 10.5vw, 54px); }
+}
+
+/* ==========================================================================
+   Apertura
+   ========================================================================== */
+.hero {
+  --h1: var(--cielo-1); --h2: var(--cielo-2); --h3: var(--cielo-3);
+  position: relative; height: 100svh; min-height: 620px; overflow: hidden; color: var(--ink);
+  background: linear-gradient(180deg, var(--h1) 0%, var(--h2) 52%, var(--h3) 100%);
+}
+.hero .cielo-stars, .hero .cielo-fx { display: none; }
+.hero-head { position: relative; z-index: 4; padding-top: clamp(100px, 15vh, 150px); display: grid; grid-template-columns: minmax(0, 560px); gap: 18px; }
+.hero-claim { font: 800 clamp(24px, min(2.35vw, 4.3vh), 40px)/1.08 var(--f-display); font-stretch: 86%; letter-spacing: -.01em; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.hero-word {
+  position: absolute; left: 0; right: 0; bottom: clamp(18px, 4vh, 44px); z-index: 1; margin: 0;
+  color: var(--white); text-align: center; white-space: nowrap; font-size: min(16vw, 40vh); line-height: .8;
+}
+.hero-word .hw-in { display: inline-block; }
+.hero-word .ch { display: inline-block; will-change: transform; }
+.hero-chiesa {
+  position: absolute; z-index: 2; bottom: 1vh; left: 57%; height: 76vh; width: auto; max-width: none;
+  translate: -10% 0; will-change: transform; pointer-events: none;
+}
+.badge {
+  position: absolute; z-index: 5; right: calc(var(--pad) + 2vw); top: clamp(110px, 19vh, 190px);
+  width: clamp(118px, 11vw, 176px); aspect-ratio: 1; border-radius: 50%; background: var(--monte); color: var(--white);
+  display: grid; place-items: center; transition: background-color .25s var(--ease);
+}
+.pdp .badge { color: #fff; }
+.badge svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 18s linear infinite; }
+.badge text { font: 700 16px var(--f-text); letter-spacing: .12em; text-transform: uppercase; fill: #fff; }
+.badge-arr { font: 400 clamp(36px, 3.4vw, 54px)/1 var(--f-text); }
+.badge-star { width: 38%; fill: var(--cielo-2); }
+@media (hover: hover) and (pointer: fine) { .badge:hover { background: var(--azzurro); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hero-meteo {
+  position: absolute; z-index: 5; left: calc(var(--pad) + 31vw); top: clamp(250px, 47vh, 470px);
+  background: var(--white); border-radius: var(--r); padding: 14px 16px 16px 20px; display: grid; gap: 2px; min-width: 160px; rotate: -3deg;
+}
+.hm-row { display: flex; align-items: center; gap: 4px; }
+.hm-row img { width: 58px; height: 58px; margin: -6px -6px -6px 0; }
+.hero-meteo[hidden] { display: none; }
+.hero-meteo .kicker { font-size: 10.5px; color: var(--azzurro); }
+.hero-meteo { color: var(--ink); }
+.hero-meteo { cursor: pointer; }
+.hero-meteo b { font: 900 52px/.95 var(--f-display); font-stretch: 70%; }
+.hero-meteo span:last-child { font-size: 14px; font-weight: 500; }
+.m-br { display: none; }
+/* telefono: la scritta va su due righe, la chiesa davanti alla seconda */
+@media (max-width: 760px) {
+  .m-br { display: inline; }
+  .hero-head { grid-template-columns: 1fr; padding-top: 88px; }
+  .hero-word { font-size: 30vw; line-height: .8; text-align: left; padding-left: var(--pad); bottom: 22svh; }
+  .hero-chiesa { left: auto; right: -9vw; translate: 0 0; height: 41svh; bottom: 1svh; }
+  .badge { top: auto; bottom: calc(22svh + 48vw + 14px); right: var(--pad); width: 96px; }
+  .hero-meteo { left: var(--pad); top: auto; bottom: calc(22svh + 48vw + 18px); padding: 11px 14px 12px; min-width: 0; }
+  .hero-meteo b { font-size: 36px; }
+}
+@media (max-width: 760px) and (max-height: 740px) { .hero-claim { font-size: 21px; } .hero-meteo { display: none !important; } .badge { width: 80px; } }
+@media (min-width: 761px) and (max-width: 1100px) { .hero-chiesa { height: 64vh; } .hero-meteo { left: var(--pad); top: auto; bottom: 34vh; } }
+
+/* ==========================================================================
+   Dall'alto: il riquadro si apre fino a tutto schermo
+   ========================================================================== */
+.alto { height: 240vh; background: var(--monte); color: var(--calce); }
+.alto-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.alto-frame { position: absolute; inset: 0; -webkit-clip-path: inset(21% 34% 21% 34% round 999px 999px 28px 28px); clip-path: inset(21% 34% 21% 34% round 999px 999px 28px 28px); background: #142538; }
+.alto-frame img, .alto-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.alto-t { position: absolute; top: 50%; font-size: clamp(54px, min(7.4vw, 16vh), 170px); color: var(--calce); translate: 0 -50%; white-space: nowrap; z-index: 2; margin: 0; }
+.alto-l { right: calc(66% + 2.2vw); text-align: right; }
+.alto-r { left: calc(66% + 2.2vw); }
+.alto-credit { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-size: 13px; opacity: .65; z-index: 2; }
+@media (max-width: 900px) {
+  .alto { height: 200vh; }
+  .alto-frame { -webkit-clip-path: inset(27% 12% 27% 12% round 999px 999px 22px 22px); clip-path: inset(27% 12% 27% 12% round 999px 999px 22px 22px); }
+  .alto-t { font-size: 15vw; translate: 0 0; }
+  .alto-l { left: 0; right: 0; text-align: center; top: 12%; }
+  .alto-r { left: 0; right: 0; text-align: center; top: auto; bottom: 12%; }
+}
+
+/* ==========================================================================
+   Il borgo
+   ========================================================================== */
+.intro { padding: clamp(100px, 15vh, 190px) 0 clamp(90px, 13vh, 170px); }
+.intro-grid { display: grid; grid-template-columns: 1.18fr .82fr; gap: clamp(36px, 6vw, 120px); align-items: center; }
+.intro-text { margin-top: 26px; font: 800 clamp(32px, min(3.7vw, 6.6vh), 68px)/1.02 var(--f-display); font-stretch: 82%; letter-spacing: -.018em; }
+.js .intro-text .w { opacity: .14; }
+.reduce .intro-text .w { opacity: 1; }
+.intro-text .mark { color: var(--azzurro); }
+.intro-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); margin-top: clamp(40px, 7vh, 80px); max-width: 940px; }
+.intro-more { margin-top: 38px; display: flex; gap: 10px; flex-wrap: wrap; }
+.intro-photos { position: relative; height: clamp(460px, 64vw, 860px); }
+.intro-photos .a1 { position: absolute; right: 0; top: 0; width: 66%; aspect-ratio: 3/4.4; }
+.intro-photos .a2 { position: absolute; left: 0; top: 34%; width: 40%; aspect-ratio: 1/1.9; border: 8px solid var(--calce); }
+.cut { position: absolute; height: auto; pointer-events: none; will-change: transform; z-index: 3; }
+.cut-carretto { width: 78%; right: -8%; bottom: -4%; }
+@media (max-width: 900px) {
+  .intro-grid { grid-template-columns: 1fr; }
+  .intro-cols { grid-template-columns: 1fr; }
+  .intro-photos { height: 128vw; max-height: 760px; }
+  .intro-photos .a1 { width: 64%; }
+  .intro-photos .a2 { width: 42%; top: 22%; }
+  .cut-carretto { width: 76%; right: -4%; bottom: 0; }
+}
+
+/* ==========================================================================
+   Numeri (blu dei monti) + nastro
+   ========================================================================== */
+.nums { padding: clamp(90px, 13vh, 160px) 0 0; }
+.nums h2 { max-width: 12ch; }
+.nums-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(18px, 2.4vw, 40px); margin-top: clamp(50px, 9vh, 110px); padding-bottom: clamp(70px, 11vh, 130px); }
+.num b { display: block; font: 900 clamp(70px, min(9vw, 16vh), 170px)/.8 var(--f-display); font-stretch: 62%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--cielo-2); }
+.num b small { font-size: .34em; margin-left: .06em; }
+.num p { margin-top: 18px; font-size: 16px; max-width: 280px; opacity: .85; }
+@media (max-width: 900px) { .nums-grid { grid-template-columns: 1fr 1fr; row-gap: 46px; } }
+.ribbon { background: var(--azzurro); color: var(--white); overflow: hidden; padding: 22px 0; }
+.ribbon-track { display: flex; width: max-content; will-change: transform; }
+.ribbon-track span { font: 900 clamp(32px, 3.8vw, 64px)/1 var(--f-display); font-stretch: 66%; text-transform: uppercase; white-space: nowrap; padding-right: .5em; display: inline-flex; align-items: center; gap: .5em; }
+.ribbon-track span::after { content: ""; width: .42em; height: .42em; background: var(--white); border-radius: 50%; }
+
+/* ==========================================================================
+   L'estate
+   ========================================================================== */
+.est { padding: clamp(100px, 14vh, 180px) 0 clamp(80px, 11vh, 140px); overflow: hidden; }
+.est-head { display: grid; grid-template-columns: 1fr minmax(0, 380px); gap: 40px; align-items: end; margin-bottom: clamp(40px, 7vh, 80px); }
+.est-head h2 { margin-top: 16px; }
+.est-side p { margin-bottom: 22px; font-size: 17px; }
+.est-track { display: flex; gap: clamp(16px, 1.6vw, 28px); padding: 0 var(--pad); width: max-content; will-change: transform; }
+.ev { width: clamp(240px, min(23vw, 40vh), 380px); flex: 0 0 auto; display: block; position: relative; }
+.ev-ph { aspect-ratio: 4/5; border-radius: var(--r); overflow: hidden; position: relative; }
+.ev:nth-child(3n+2) .ev-ph { border-radius: 999px 999px var(--r) var(--r); }
+.ev-ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.ev-date { position: absolute; top: 14px; left: 14px; width: 78px; height: 78px; border-radius: 50%; background: var(--azzurro); color: var(--white); display: grid; place-content: center; text-align: center; font: 700 11px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; }
+.ev-date b { display: block; font: 900 36px/.85 var(--f-display); font-stretch: 66%; letter-spacing: 0; margin-bottom: 2px; }
+.ev-date.b { background: var(--monte); }
+.ev:nth-child(3n+2) .ev-date { top: auto; bottom: 14px; left: auto; right: 14px; }
+.ev h3 { font: 900 clamp(24px, 1.9vw, 32px)/.95 var(--f-display); font-stretch: 70%; text-transform: uppercase; margin-top: 18px; transition: color .2s var(--ease); }
+.ev p { font-size: 15px; opacity: .7; margin-top: 6px; }
+@media (hover: hover) and (pointer: fine) { .ev:hover h3 { color: var(--azzurro); } .ev:hover .ev-ph img { transform: scale(1.03); } }
+.ev-end { width: clamp(260px, min(26vw, 44vh), 420px); flex: 0 0 auto; background: var(--monte); color: var(--white); padding: 30px; border-radius: var(--r); display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 4/5; box-sizing: border-box; }
+.ev-end-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.est-bar { height: 4px; border-radius: 4px; background: var(--calce-2); margin-top: clamp(40px, 6vh, 70px); overflow: hidden; }
+.est-bar i { display: block; height: 100%; width: 100%; background: var(--azzurro); transform-origin: left; transform: scaleX(0); }
+@media (max-width: 900px), (pointer: coarse) {
+  .est-scroller { overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .est-scroller::-webkit-scrollbar { display: none; }
+  .ev, .ev-end { scroll-snap-align: start; scroll-margin-left: var(--pad); }
+  .est-head { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   Archivio
+   ========================================================================== */
+.arc { padding: clamp(100px, 14vh, 180px) 0; overflow: hidden; }
+.arc-grid { display: grid; grid-template-columns: .92fr 1.08fr; gap: clamp(30px, 5vw, 100px); align-items: center; }
+.arc h2 { margin-top: 16px; }
+.arc .lead { margin-top: 26px; opacity: .85; max-width: 560px; }
+.arc-wall { height: clamp(540px, 88vh, 920px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); }
+.arc-col { display: flex; flex-direction: column; gap: 14px; animation: colUp 60s linear infinite; }
+.arc-col:nth-child(2) { animation-name: colDown; animation-duration: 72s; }
+.arc-col:nth-child(3) { animation-duration: 54s; }
+.arc-col img { width: 100%; height: auto; border-radius: 14px; }
+.arc-col:nth-child(2) img:nth-child(3n) { border-radius: 999px 999px 14px 14px; }
+@keyframes colUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes colDown { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+.arc-stats { display: flex; gap: clamp(26px, 4vw, 64px); margin: 40px 0 40px; }
+.arc-stats b { display: block; font: 900 clamp(52px, 5.4vw, 96px)/.85 var(--f-display); font-stretch: 62%; color: var(--cielo-2); font-variant-numeric: tabular-nums; }
+.arc-stats span { font-size: 15px; opacity: .8; }
+.arc-last { margin-top: 44px; }
+.arc-last .kicker { opacity: .55; margin-bottom: 8px; }
+.arc-last a { display: flex; justify-content: space-between; gap: 18px; padding: 8px 0; font-size: 17px; transition: color .2s; }
+.arc-last a span:last-child { opacity: .55; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .arc-last a:hover { color: var(--cielo-2); } }
+@media (max-width: 900px) { .arc-grid { grid-template-columns: 1fr; } .arc-wall { height: 120vw; max-height: 640px; } }
+@media (prefers-reduced-motion: reduce) { .arc-col { animation: none; } }
+
+/* ==========================================================================
+   Adesso a Piedelpoggio: il cielo vero, in diretta
+   ========================================================================== */
+.cielo { --t1: #2b8fdc; --t2: #63b5ee; --t3: #c8e5fa; --fg: #fff; position: relative; min-height: 100svh; overflow: hidden; color: var(--fg); isolation: isolate; display: flex; flex-direction: column; }
+.ora-notte .cielo:not([data-state]), .cielo[data-state="notte"] { --t1: #08142a; --t2: #16294a; --t3: #2e4a70; }
+.cielo[data-state="alba"], .cielo[data-state="tramonto"] { --t1: #3c78c9; --t2: #8fb7e8; --t3: #f1d6b6; }
+.cielo[data-state="coperto"] { --t1: #4d6079; --t2: #788ba3; --t3: #b9c4d1; }
+.cielo[data-state="pioggia"] { --t1: #34465c; --t2: #56697f; --t3: #8d9cad; }
+.cielo[data-state="temporale"] { --t1: #1e2a3a; --t2: #34445a; --t3: #5d6d82; }
+.cielo[data-state="neve"] { --t1: #7c8ea6; --t2: #a9b8c9; --t3: #dde4ec; }
+.cielo[data-state="nebbia"] { --t1: #8e9cae; --t2: #b4bfcc; --t3: #d8dee6; }
+.cielo-veil { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.0)); transition: background 1s; }
+.cielo[data-state="neve"] .cielo-veil, .cielo[data-state="nebbia"] .cielo-veil { background: linear-gradient(180deg, rgba(235,240,246,0) 30%, rgba(235,240,246,.35) 100%); }
+.cielo-sky { position: absolute; inset: 0; z-index: -5; background: linear-gradient(180deg, var(--cielo-3) 0%, var(--t1) 26%, var(--t2) 60%, var(--t3) 100%); }
+.cielo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(90px, 14vh, 160px); z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0), var(--next, var(--monte))); }
+.natale .cielo { --next: var(--calce); }
+.cielo-stars { position: absolute; inset: 0 0 40% 0; z-index: -4; opacity: 0; transition: opacity 1.2s;
+  background-image: radial-gradient(1.4px 1.4px at 12% 18%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 28% 36%, #fff 50%, transparent 52%), radial-gradient(1.6px 1.6px at 46% 12%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 63% 28%, #fff 50%, transparent 52%), radial-gradient(1.4px 1.4px at 78% 16%, #fff 50%, transparent 52%), radial-gradient(1.1px 1.1px at 88% 40%, #fff 50%, transparent 52%), radial-gradient(1.3px 1.3px at 36% 52%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 70% 50%, #fff 50%, transparent 52%), radial-gradient(1.2px 1.2px at 8% 46%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 55% 40%, #fff 50%, transparent 52%);
+  animation: twinkle 5s ease-in-out infinite alternate; }
+.ora-notte .cielo:not([data-state]) .cielo-stars, .cielo[data-state="notte"] .cielo-stars { opacity: .9; }
+.cielo[data-sky="nuvolo"] .cielo-stars { opacity: .25 !important; }
+@keyframes twinkle { from { filter: brightness(.7); } to { filter: brightness(1.2); } }
+.cielo-sun { position: absolute; z-index: -3; width: clamp(90px, 9vw, 150px); aspect-ratio: 1; border-radius: 50%; left: var(--sx, 70%); top: var(--sy, 24%); translate: -50% -50%;
+  background: radial-gradient(circle, #fffdf3 0 36%, rgba(255,246,214,.6) 37%, rgba(255,246,214,0) 70%); }
+.cielo-sun .rays { position: absolute; inset: -120%; border-radius: 50%; background: repeating-conic-gradient(rgba(255,250,230,.16) 0 4deg, rgba(255,250,230,0) 4deg 16deg); -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 62%); mask-image: radial-gradient(circle, #000 18%, transparent 62%); animation: spin 90s linear infinite; }
+.cielo[data-state="alba"] .cielo-sun, .cielo[data-state="tramonto"] .cielo-sun { background: radial-gradient(circle, #fff4dc 0 36%, rgba(255,214,160,.6) 37%, rgba(255,214,160,0) 72%); }
+.cielo-moon { position: absolute; z-index: -3; width: clamp(64px, 6vw, 104px); left: var(--mx, 72%); top: var(--my, 20%); translate: -50% -50%; display: none; filter: drop-shadow(0 0 24px rgba(240,236,220,.35)); }
+.cielo-moon .m-dark { fill: rgba(220,228,240,.1); }
+.ora-notte .cielo:not([data-state]) .cielo-moon { display: block; }
+.ora-notte .cielo:not([data-state]) .cielo-sun { display: none; }
+.cielo-moon .m-lit { fill: #f3efe2; }
+.cielo-fog { position: absolute; inset: 30% -20% 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1.4s; }
+.cielo-fog i { position: absolute; left: 0; width: 140%; height: 34%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(236,240,245,.85), rgba(236,240,245,0) 68%); filter: blur(10px); animation: fogmove 60s ease-in-out infinite alternate; }
+.cielo-fog i:nth-child(1) { top: 18%; }
+.cielo-fog i:nth-child(2) { top: 40%; animation-duration: 80s; animation-delay: -20s; opacity: .8; }
+.cielo-fog i:nth-child(3) { top: 62%; animation-duration: 70s; animation-delay: -40s; }
+@keyframes fogmove { from { transform: translateX(-18%); } to { transform: translateX(4%); } }
+.cielo[data-fog="1"] .cielo-fog { opacity: 1; }
+.cielo-flash { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at var(--fx, 60%) 10%, rgba(235,240,255,.85), rgba(235,240,255,.2) 45%, rgba(235,240,255,0) 75%); opacity: 0; }
+.cielo-clouds { position: absolute; inset: 0 0 30% 0; z-index: -2; pointer-events: none; }
+.cl { position: absolute; left: 0; width: var(--w, 320px); height: auto; max-width: none; opacity: var(--o, .9); animation: drift var(--d, 90s) linear infinite; animation-delay: var(--dl, 0s); will-change: transform; }
+.cielo[data-state="coperto"] .cl { filter: grayscale(1) brightness(.93); }
+.ora-notte .cielo:not([data-state]) .cl, .cielo[data-state="notte"] .cl { filter: brightness(.36) saturate(.4); }
+.cielo[data-state="pioggia"] .cl, .cielo[data-state="temporale"] .cl { filter: grayscale(1) brightness(.62) contrast(1.05); }
+.cielo[data-state="neve"] .cl, .cielo[data-state="nebbia"] .cl { filter: grayscale(1) brightness(1.02); }
+.cielo[data-state="alba"] .cl, .cielo[data-state="tramonto"] .cl { filter: sepia(.25) brightness(1.02); }
+@keyframes drift { from { transform: translateX(-40vw); } to { transform: translateX(120vw); } }
+.cielo-fx { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.cielo-monti { position: absolute; z-index: 0; left: -3%; width: 106%; max-width: none; bottom: 0; height: 54%; object-fit: cover; object-position: 50% 0; will-change: transform; pointer-events: none; }
+.ora-notte .cielo:not([data-state]) .cielo-monti, .cielo[data-state="notte"] .cielo-monti { filter: brightness(.36) saturate(.55); }
+.cielo[data-woods="spoglio"] .cielo-monti { filter: saturate(.32) sepia(.38) brightness(.9) hue-rotate(-8deg); }
+.cielo[data-woods="spoglio"][data-state="notte"] .cielo-monti { filter: saturate(.25) sepia(.3) brightness(.34); }
+.cielo[data-state="pioggia"] .cielo-monti, .cielo[data-state="temporale"] .cielo-monti { filter: brightness(.62) saturate(.6); }
+.cielo[data-state="nebbia"] .cielo-monti { filter: brightness(1.05) saturate(.35) contrast(.7) opacity(.75); }
+.cielo[data-state="coperto"] .cielo-monti { filter: brightness(.82) saturate(.7); }
+.cielo[data-state="alba"] .cielo-monti, .cielo[data-state="tramonto"] .cielo-monti { filter: brightness(.9) sepia(.15); }
+.cielo-in { text-shadow: 0 1px 14px rgba(10,30,60,.28); position: relative; z-index: 2; padding-top: clamp(100px, 15vh, 160px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 730px); align-items: start; gap: 30px; }
+.cielo-side { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 12px; min-width: 0; }
+.cielo-side .cielo-cam { justify-self: end; }
+.cielo-side .cielo-hours { width: 100%; box-sizing: border-box; }
+.cielo-temp { display: flex; align-items: center; gap: 0; }
+.cielo-temp b { font: 900 clamp(130px, min(17vw, 30vh), 320px)/.8 var(--f-display); font-stretch: 62%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cielo-ico { width: clamp(120px, 13vw, 240px); height: auto; margin-left: -1vw; }
+.cielo-cond { font: 900 clamp(30px, 3.2vw, 58px)/.95 var(--f-display); font-stretch: 70%; text-transform: uppercase; margin-top: 12px; }
+.cielo-facts { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 10px 26px; font-size: 15px; }
+.cielo-facts li { display: flex; align-items: center; gap: 8px; }
+.cielo-facts span { opacity: .8; }
+.cielo-facts img { width: 38px; height: 38px; margin: -8px -4px; }
+.cielo-cam { margin-top: 6px; }
+.cielo-upd { margin-top: 14px; font-size: 12.5px; opacity: .7; }
+.cielo-hours { background: var(--white); color: var(--ink); border-radius: var(--r); padding: 16px 18px 12px; text-shadow: none; }
+.cielo-hours .kicker { font-size: 11px; opacity: .6; }
+.ch-scroll { overflow-x: auto; scrollbar-width: none; margin: 0 -6px; }
+.ch-scroll::-webkit-scrollbar { display: none; }
+.ch-cols { position: relative; display: grid; grid-template-columns: repeat(var(--n, 13), minmax(54px, 1fr)); padding-top: 6px; }
+.ch-col { display: grid; justify-items: center; gap: 0; }
+.ch-col .tt { font: 900 19px/1 var(--f-display); font-stretch: 70%; height: 22px; }
+.ch-col .sp { height: 62px; }
+.ch-col img { width: 42px; height: 42px; margin: -4px 0; }
+.ch-col .hh { font-size: 12px; font-weight: 600; opacity: .6; }
+.ch-col .pp { font-size: 11px; color: var(--azzurro); font-weight: 600; height: 14px; }
+.ch-line { position: absolute; left: 0; top: 28px; height: 62px; width: 100%; overflow: visible; pointer-events: none; }
+.ch-line path { fill: none; stroke: var(--azzurro); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ch-line .area { fill: url(#chGrad); stroke: none; }
+.ch-line circle { fill: var(--white); stroke: var(--azzurro); stroke-width: 2.5; }
+.cielo-days-wrap { position: relative; z-index: 2; margin-top: auto; padding: 40px 0 clamp(70px, 12vh, 130px); }
+.cielo-days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.cday { background: var(--white); color: var(--ink); border-radius: var(--r); padding: 14px 16px 16px; display: grid; justify-items: start; gap: 2px; text-shadow: none; }
+.cday .d { font: 700 12px/1.2 var(--f-text); letter-spacing: .12em; text-transform: uppercase; opacity: .65; }
+.cday img { width: 64px; height: 64px; margin: 2px -8px; }
+.cday .t { font: 900 30px/1 var(--f-display); font-stretch: 66%; }
+.cday .t small { font-size: .62em; opacity: .5; margin-left: 4px; }
+.cday .p { font-size: 13px; opacity: .65; }
+@media (max-width: 1100px) { .cielo-in { grid-template-columns: minmax(0, 1fr); } .cielo-side .cielo-cam { justify-self: start; } }
+@media (max-width: 900px) {
+  .cielo-in { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 96px; }
+  .cielo-temp b { font-size: 34vw; }
+  .cielo-ico { width: 30vw; }
+  .cielo-days { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
+  .cielo-days::-webkit-scrollbar { display: none; }
+  .cday { flex: 0 0 34%; scroll-snap-align: start; }
+  .cielo { min-height: 0; }
+  .cielo-monti { width: 160%; left: -30%; height: auto; bottom: 60px; }
+  .cielo-days-wrap { margin-top: 46vw; padding-bottom: 90px; }
+  .cielo-clouds { inset: 38% 0 30% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cl, .cielo-stars { animation: none; } }
+
+/* ==========================================================================
+   Le feste (solo nel periodo natalizio)
+   ========================================================================== */
+.feste { padding: clamp(100px, 14vh, 180px) 0; }
+.feste-head { display: grid; grid-template-columns: 1fr minmax(0, 460px); gap: 40px; align-items: end; margin-bottom: clamp(44px, 7vh, 80px); }
+.feste-head h2 { margin-top: 16px; }
+.feste-head .lead { opacity: .85; }
+.feste-grid { display: grid; grid-template-columns: 1.3fr .8fr 1fr; gap: clamp(16px, 2vw, 30px); align-items: end; }
+.fcard { display: block; }
+.fcard .arch, .fcard .pillv { aspect-ratio: 4/5; }
+.fcard.f1 .arch { aspect-ratio: 4/4.2; }
+.fcard.f2 .pillv { aspect-ratio: 1/1.6; }
+.fcard img { transition: transform .6s var(--ease); }
+.fcard h3 { font: 900 clamp(28px, 2.6vw, 44px)/.95 var(--f-display); font-stretch: 68%; text-transform: uppercase; margin-top: 18px; transition: color .2s var(--ease); }
+.fcard p { font-size: 15px; opacity: .75; margin-top: 6px; }
+@media (hover: hover) and (pointer: fine) { .fcard:hover h3 { color: var(--azzurro); } .fcard:hover img { transform: scale(1.03); } }
+@media (max-width: 900px) { .feste-head { grid-template-columns: 1fr; } .feste-grid { grid-template-columns: 1fr 1fr; } .fcard.f1 { grid-column: 1 / -1; } }
+
+/* fioriera appesa sul taglio tra due sezioni */
+.hang { display: flex; justify-content: flex-end; }
+.hang .cut-gerani { position: relative; display: block; width: clamp(200px, 22vw, 380px); margin: calc(-1 * clamp(100px, 14vh, 180px) - clamp(200px, 22vw, 380px) * .42) 2vw 0 0; z-index: 3; }
+@media (max-width: 900px) { .hang .cut-gerani { width: 50vw; margin-top: calc(-100px - 50vw * .42); } }
+
+/* ==========================================================================
+   Sentieri
+   ========================================================================== */
+.sen { padding: clamp(100px, 14vh, 180px) 0; }
+.sen-grid { display: grid; grid-template-columns: .82fr 1.18fr; gap: clamp(30px, 6vw, 120px); }
+.sen-side { position: sticky; top: 100px; align-self: start; }
+.sen-side h2 { margin-top: 16px; }
+.sen-side > p { margin-top: 22px; max-width: 440px; }
+.sen-ph { margin-top: 36px; position: relative; aspect-ratio: 4/4.6; max-width: 440px; }
+.sen-ph .arch { position: absolute; inset: 0; }
+.sen-ph .arch img { transition: opacity .5s var(--ease); }
+.sen-ph .arch img + img { position: absolute; inset: 0; }
+.cut-torre { width: 44%; left: -16%; bottom: -8%; transition: opacity .4s var(--ease); }
+.cut-torre.off { opacity: 0; }
+.trails { display: grid; gap: 8px; }
+.trail { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; padding: 22px 24px; border-radius: var(--r); background: var(--white); cursor: default; transition: background-color .25s var(--ease), color .25s var(--ease); }
+.trail h3 { font: 900 clamp(26px, 2.3vw, 40px)/.95 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+.trail .tm { font: 900 clamp(22px, 1.8vw, 30px)/1 var(--f-display); font-stretch: 70%; text-align: right; white-space: nowrap; }
+.trail .info { font-size: 15px; opacity: .72; }
+.trail .lv { justify-self: end; align-self: start; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 6px 11px; border-radius: 999px; background: var(--cielo-1); }
+.trail .lv.m { background: var(--cielo-2); }
+.trail .lv.d { background: var(--monte); color: var(--white); }
+@media (hover: hover) and (pointer: fine) { .trail:hover { background: var(--monte); color: var(--white); } .trail:hover .lv:not(.d) { color: var(--ink); } }
+.sen-more { margin-top: 28px; }
+@media (max-width: 900px) { .sen-grid { grid-template-columns: 1fr; } .sen-side { position: static; } .sen-ph { max-width: none; margin-left: 10%; aspect-ratio: 4/4; } .cut-torre { width: 36%; left: -13%; } .trail { padding: 18px; } }
+
+/* ==========================================================================
+   Storia: la linea passa esattamente per i pallini (posizione in home.ts)
+   ========================================================================== */
+.sto { padding: clamp(100px, 14vh, 180px) 0; }
+.sto-head { display: grid; grid-template-columns: 1fr minmax(0, 480px); gap: 40px; align-items: end; margin-bottom: clamp(60px, 10vh, 120px); }
+.sto-head h2 { margin-top: 16px; }
+.sto-head p { opacity: .85; }
+.tl { position: relative; --dot: 20px; --x: 220px; --gap: clamp(22px, 3vw, 56px); margin-bottom: 30px; }
+.tl-line, .tl-fill { position: absolute; left: calc(var(--x) + var(--gap) + var(--dot) / 2 - 1.5px); top: 0; height: 100%; width: 3px; border-radius: 3px; background: rgba(244,241,233,.16); }
+.tl-fill { background: var(--cielo-2); transform-origin: top; transform: scaleY(0); }
+.tl-it { display: grid; grid-template-columns: var(--x) var(--dot) 1fr; column-gap: var(--gap); align-items: start; padding-bottom: clamp(50px, 8vh, 90px); }
+.tl-it .y { font: 900 clamp(48px, 5vw, 92px)/.84 var(--f-display); font-stretch: 62%; text-align: right; }
+.tl-it .y small { display: block; font: 700 11.5px/1.2 var(--f-text); letter-spacing: .14em; text-transform: uppercase; opacity: .6; margin-bottom: 8px; }
+.tl-it .dot { width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--monte); box-shadow: inset 0 0 0 3px rgba(244,241,233,.3); margin-top: calc(.42 * clamp(48px, 5vw, 92px) - var(--dot) / 2); transition: background-color .3s, box-shadow .3s; position: relative; z-index: 1; }
+.tl-it.on .dot { background: var(--cielo-2); box-shadow: inset 0 0 0 3px var(--cielo-2); }
+.tl-it .tx { max-width: 640px; }
+.tl-it .tx h3 { font: 900 clamp(26px, 2.2vw, 38px)/.98 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
+.tl-it .tx p { margin-top: 12px; opacity: .8; }
+.tl-ph { margin-top: 24px; max-width: 420px; border-radius: var(--r); overflow: hidden; }
+.tl-ph img { width: 100%; }
+@media (max-width: 760px) {
+  .tl { --x: 0px; --gap: 0px; }
+  .tl-it { grid-template-columns: var(--dot) 1fr; column-gap: 18px; }
+  .tl-it .y { grid-column: 2; text-align: left; margin-bottom: 12px; }
+  .tl-it .dot { grid-column: 1; grid-row: 1; }
+  .tl-it .tx { grid-column: 2; }
+  .sto-head { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   Partecipa (azzurro)
+   ========================================================================== */
+.par { padding: clamp(100px, 14vh, 180px) 0 clamp(80px, 11vh, 140px); }
+.par-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; }
+.par-head h2 { margin-top: 16px; max-width: 9ch; }
+.cut-balcone { position: relative; width: clamp(220px, 25vw, 440px); margin: -10vh 1vw -6vh 0; z-index: 2; }
+.par-rows { margin-top: clamp(30px, 5vh, 60px); display: grid; gap: 8px; }
+.par-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; padding: clamp(22px, 3.2vh, 36px) clamp(22px, 2.6vw, 44px); border-radius: var(--r); background: var(--white); color: var(--ink); transition: background-color .25s var(--ease), color .25s var(--ease); }
+.par-row h3 { font: 900 clamp(32px, 4.4vw, 80px)/.9 var(--f-display); font-stretch: 66%; text-transform: uppercase; }
+.par-row p { font-size: 15px; opacity: .7; margin-top: 8px; }
+.par-row .go { width: clamp(52px, 5vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--monte); color: var(--white); display: grid; place-items: center; font-size: clamp(22px, 2vw, 32px); transition: background-color .25s var(--ease), color .25s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .par-row:hover { background: var(--monte); color: var(--white); } .par-row:hover .go { background: var(--white); color: var(--monte); } }
+.par-social { margin-top: 34px; }
+@media (max-width: 700px) { .par-head { grid-template-columns: 1fr; } .cut-balcone { width: 60vw; margin: -10px 0 -16px auto; } }
+
+/* ==========================================================================
+   Piede
+   ========================================================================== */
+.ft { padding: clamp(80px, 11vh, 130px) 0 24px; overflow: hidden; }
+.ft-grid { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 36px; }
+.ft-grid .lead { max-width: 380px; }
+.ft-mail { display: inline-block; margin-top: 18px; color: var(--cielo-2); font-weight: 600; }
+.ft-grid h4 { margin: 0 0 16px; color: var(--cielo-2); }
+.ft-grid a:not(.ft-mail) { display: block; padding: 5px 0; opacity: .85; transition: opacity .2s, color .2s; }
+@media (hover: hover) and (pointer: fine) { .ft-grid a:not(.ft-mail):hover { opacity: 1; color: var(--cielo-2); } }
+.ft-word { font-size: 17vw; line-height: .8; white-space: nowrap; margin: clamp(60px, 10vh, 120px) 0 0; color: var(--cielo-2); text-align: center; }
+.ft-bot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-top: 26px; font-size: 13px; opacity: .6; }
+@media (max-width: 900px) { .ft-grid { grid-template-columns: 1fr 1fr; } }
+
+/* le righe dei titoli si alzano dentro una maschera: spazio sopra per gli accenti (È) */
+.ln-mask { padding-top: .14em; margin-top: -.14em; }
+
+/* ---------- foto: segnaposto color pietra, appaiono quando sono pronte ---------- */
+.arch, .pillv, .ev-ph, .tl-ph, .arc-col img { background: var(--calce-2); }
+.js .fade-img { opacity: 0; transition: opacity .45s var(--ease); }
+.js .fade-img.ok { opacity: 1; }
+
+/* di notte con pioggia, neve o nebbia: tutto più scuro */
+.cielo[data-night="1"]:not([data-state="notte"]) .cielo-sky { filter: brightness(.42) saturate(.8); }
+.cielo[data-night="1"]:not([data-state="notte"]) .cielo-monti { filter: brightness(.34) saturate(.5); }
+
+/* ---------- comparse ---------- */
+.js [data-up] { opacity: 0; transform: translateY(22px); }
+.js .hero [data-in] { opacity: 0; transform: translateY(24px); }
+.reduce [data-up], .reduce .hero [data-in] { opacity: 1 !important; transform: none !important; }
+@media (prefers-reduced-motion: reduce) { .badge svg { animation: none; } }
