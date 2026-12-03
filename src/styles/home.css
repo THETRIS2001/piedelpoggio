@@ -1103,19 +1103,17 @@ body.pdp { overscroll-behavior-x: none; }
   .est-via .est-bar { margin-top: 74px; }
   .cut-carriola { width: 96px; }
 }
-/* sul telefono la fascia si ferma e, scorrendo la pagina, le schede vanno di lato e la carriola corre sulla barra (come sul computer).
-   Lo fa il browser (scroll-driven); le distanze --est-dist e --est-via le misura home.ts */
+/* sul telefono: scorrendo la pagina la carriola corre sulla barra e la barra si riempie; le schede si spostano col dito.
+   Niente fascia ferma (sticky): su iPhone gli elementi fermi mossi dallo scorrimento tremano.
+   Lo fa il browser (scroll-driven); la corsa --est-via la misura home.ts */
 @media (max-width: 900px), (pointer: coarse) {
-  .sda .est-pin.corre { height: calc(100svh + var(--est-dist, 0px)); view-timeline-name: --est; }
-  .sda .est-pin.corre .est-sticky { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; }
-  .sda .est-pin.corre .est-scroller { overflow: visible; scroll-snap-type: none; }
-  .sda .est-pin.corre .est-track { animation: est-scorri linear both; animation-timeline: --est; animation-range: contain 0% contain 100%; }
-  .sda .est-pin.corre .est-bar i { animation: est-riempi linear both; animation-timeline: --est; animation-range: contain 0% contain 100%; }
-  .sda .est-pin.corre .cut-carriola { animation: est-spingi linear both; animation-timeline: --est; animation-range: contain 0% contain 100%; }
-  @keyframes est-scorri { from { translate: 0 0; } to { translate: calc(-1 * var(--est-dist, 0px)) 0; } }
+  .sda .est-pin.corre .est-via { view-timeline-name: --via; }
+  .sda .est-pin.corre .est-bar i { animation: est-riempi linear both; animation-timeline: --via; animation-range: contain 0% contain 100%; }
+  .sda .est-pin.corre .cut-carriola { animation: est-spingi linear both; animation-timeline: --via; animation-range: contain 0% contain 100%; }
   @keyframes est-riempi { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes est-spingi { from { translate: 0 0; } to { translate: var(--est-via, 0px) 0; } }
 }
+
 
 /* apertura: chiesa e insegna restano nitide fino al bordo; la sfumatura in basso passa solo sotto di loro (sulla scritta) */
 .hero-bordo { z-index: 1; }

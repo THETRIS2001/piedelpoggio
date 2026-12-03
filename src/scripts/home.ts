@@ -426,14 +426,11 @@ if (track && bar && scroller) {
     });
   });
   mm.add("(max-width: 900px), (pointer: coarse)", () => {
-    // sul telefono, come sul computer: la fascia si ferma e scorrendo la pagina le schede vanno di lato e la carriola corre.
-    // Il movimento lo fa il browser (CSS scroll-driven, fluido anche su iPhone); qui si misurano solo le distanze.
+    // sul telefono: la carriola corre e la barra si riempie scorrendo la pagina (lo fa il browser, CSS scroll-driven);
+    // le schede restano libere di scorrere col dito. Qui si misura solo la corsa della carriola.
     const pin = $("#est-pin");
     if (pin && sda && !reduce) {
-      const misura = () => {
-        pin.style.setProperty("--est-dist", Math.max(0, track.scrollWidth - innerWidth).toFixed(0) + "px");
-        pin.style.setProperty("--est-via", Math.max(0, bar.offsetWidth - (carriola ? carriola.offsetWidth : 0)).toFixed(0) + "px");
-      };
+      const misura = () => pin.style.setProperty("--est-via", Math.max(0, bar.offsetWidth - (carriola ? carriola.offsetWidth : 0)).toFixed(0) + "px");
       pin.classList.add("corre");
       misura();
       addEventListener("resize", misura);
