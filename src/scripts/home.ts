@@ -133,7 +133,7 @@ if (!reduce && heroWord) {
 
   // il cursore sposta i livelli: la chiesa davanti si muove più della scritta dietro
   if (finePointer) {
-    const layers: [HTMLElement | null, number][] = [[heroInner, 16], [$("#hero-monti"), -14], [chiesa, -40], [chiesaNeve, -40], [insegna, -26], [insegnaNeve, -26], [badge, 52], [card, 64]];
+    const layers: [HTMLElement | null, number][] = [[$("#hero-lontano"), 8], [heroInner, 16], [$("#hero-monti"), -14], [chiesa, -40], [chiesaNeve, -40], [insegna, -26], [insegnaNeve, -26], [badge, 52], [card, 64]];
     const movers = layers
       .filter(([el]) => el)
       .map(([el, k]) => ({ k, x: gsap.quickTo(el!, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(el!, "y", { duration: 0.9, ease: "power3" }) }));
@@ -158,7 +158,8 @@ if (!reduce && heroWord) {
 // dell'altezza di nessuna lettera. Così c'è l'effetto delle lettere dietro i monti, ma la scritta si legge sempre,
 // su qualunque schermo. Se poi la foto non arriva al fondo dell'apertura, si allarga finché ci arriva.
 const fronte = $("#hero-monti") as HTMLImageElement | null;
-let profilo: Float32Array | null = null;
+const dietro = $("#hero-lontano") as HTMLImageElement | null;
+let profilo: Float32Array | null = null, profiloD: Float32Array | null = null;
 function leggiProfilo(img: HTMLImageElement) {
   const N = 320, h = Math.max(8, Math.round((N * img.naturalHeight) / img.naturalWidth));
   const c = document.createElement("canvas");
@@ -229,10 +230,39 @@ function sovrapponi() {
     w *= 1.06; // non arriva al fondo: più grande e si rifà il conto
   }
   Object.assign(fronte.style, { left: left.toFixed(1) + "px", width: w.toFixed(1) + "px", top: top.toFixed(1) + "px", bottom: "auto" });
+
+  // dietro: la cima più alta del Terminillo sale sopra le lettere (sul telefono dietro la seconda riga) e la foto
+  // scende almeno fin sotto la cresta del monte davanti, così tra i due non resta mai una striscia di cielo
+  if (!dietro || !dietro.complete || !dietro.naturalWidth) return;
+  if (!profiloD) profiloD = leggiProfilo(dietro);
+  if (!profiloD) return;
+  const pf = profilo;
+  let cimaT = Infinity, baseB = -Infinity;
+  for (const s of scatole) { cimaT = Math.min(cimaT, s.b - cap); baseB = Math.max(baseB, s.b); }
+  const vetta = mob ? cimaT + 0.3 * (baseB - cimaT) : cimaT - 0.45 * cap;
+  let basso = 0; // il punto più basso della cresta davanti, da un bordo all'altro dello schermo
+  for (let x = 0; x <= hw; x += hw / 48) {
+    const i = Math.min(pf.length - 1, Math.max(0, Math.floor(((x - left) / w) * pf.length)));
+    basso = Math.max(basso, top + pf[i] * h);
+  }
+  const fuocoD = parseFloat(dietro.dataset.fuoco || "0.5"), doveD = mob ? 0.28 : 0.27;
+  let w2 = hw * (mob ? 2.4 : 1.12), h2 = 0, left2 = 0, top2 = 0;
+  for (let giro = 0; giro < 20; giro++) {
+    h2 = (w2 * dietro.naturalHeight) / dietro.naturalWidth;
+    left2 = Math.min(0, Math.max(hw - w2, hw * doveD - fuocoD * w2));
+    let alta = 1; // la cima più alta tra quelle in vista
+    const a = Math.max(0, Math.floor((-left2 / w2) * profiloD.length)), b = Math.min(profiloD.length - 1, Math.ceil(((hw - left2) / w2) * profiloD.length));
+    for (let i = a; i <= b; i++) alta = Math.min(alta, profiloD[i]);
+    top2 = vetta - alta * h2;
+    if (top2 + h2 >= basso + 16) break;
+    w2 *= 1.06;
+  }
+  Object.assign(dietro.style, { left: left2.toFixed(1) + "px", width: w2.toFixed(1) + "px", top: top2.toFixed(1) + "px" });
 }
 if (fronte) {
   const via = () => requestAnimationFrame(sovrapponi);
   if (fronte.complete) via(); else fronte.addEventListener("load", via, { once: true });
+  if (dietro && !dietro.complete) dietro.addEventListener("load", via, { once: true });
   document.fonts?.ready.then(via);
   new ResizeObserver(via).observe(hero);
   addEventListener("orientationchange", () => setTimeout(via, 300));

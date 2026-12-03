@@ -1228,26 +1228,36 @@ body.pdp { overscroll-behavior-x: none; }
 @media (max-width: 760px) { .xt-t { font-size: 34px; } .xt-s { font-size: 15px; } }
 
 /* ==========================================================================
-   Apertura: il cielo, la scritta, davanti la foto vera del Monte di Cambio (copre solo il piede delle lettere), poi casetta e chiesa.
+   Apertura: il cielo, dietro il Terminillo vero, la scritta, davanti il Monte di Cambio vero (copre solo il piede delle lettere),
+   poi casetta e chiesa.
    L'apertura finisce con un bordo netto, senza sfumature
    ========================================================================== */
+/* dietro la scritta: il Terminillo, un po' velato dall'aria (è lontano) così le lettere bianche si staccano */
+.hero-lontano { position: absolute; z-index: 0; max-width: none; height: auto; pointer-events: none; transition: filter 1.6s var(--ease);
+  left: -6%; width: 112%; top: 14%; filter: saturate(.7) brightness(.82) contrast(.85); }
+/* un'ombra appena accennata stacca le lettere bianche dalla roccia chiara che sta dietro */
+.hero-word { text-shadow: 0 2px 22px rgba(12, 32, 58, .28); }
 .hero-monti { position: absolute; z-index: 1; max-width: none; height: auto; pointer-events: none; transition: filter 1.6s var(--ease);
   /* posto qui solo finché il JavaScript non ha misurato le lettere: poi left, top e width li mette lui */
   left: -3%; width: 106%; top: 52%; filter: drop-shadow(0 -10px 30px rgba(20, 50, 90, .16)); }
 .hero-info { position: absolute; z-index: 4; left: var(--pad); bottom: 5vh; margin: 0; color: #fff; font: 700 13px/1.3 var(--f-text); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 12px rgba(0, 30, 10, .45); }
 @media (max-width: 760px) {
   .hero-monti { left: -40%; width: 180%; top: 58%; }
+  .hero-lontano { left: -60%; width: 240%; top: 22%; }
   .hero-info { bottom: auto; top: 74px; font-size: 11px; }
   /* col Natale acceso le luci appese occupano quella fascia: la riga sparisce per non accavallarsi */
   .hero-info { transition: opacity .5s ease; }
   .xmas-on .hero-info { opacity: 0; }
 }
-/* a Natale la sera scende anche sul monte */
+/* a Natale la sera scende anche sui monti */
+.xmas-on .hero-lontano { filter: saturate(.5) brightness(.5) contrast(.9); }
 .xmas-on .hero-monti { filter: saturate(.55) brightness(.42) drop-shadow(0 -10px 30px rgba(0, 0, 0, .25)); }
-/* scorrendo via: il monte sale un poco e si mangia la scritta che scende */
+/* scorrendo via: il monte davanti sale un poco e si mangia la scritta che scende, quello dietro scende piano */
 @supports (animation-timeline: view()) {
   .sda .hero-monti { animation: monti-su linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
+  .sda .hero-lontano { animation: lontano-giu linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
   @keyframes monti-su { to { translate: 0 -4%; } }
+  @keyframes lontano-giu { to { translate: 0 10%; } }
 }
 
 /* ==========================================================================
