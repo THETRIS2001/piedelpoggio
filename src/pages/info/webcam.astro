@@ -3,7 +3,6 @@
 export const prerender = true;
 import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
-import Next from "../../components/site/Next.astro";
 import { WEBCAM, km, PIEDELPOGGIO } from "../../data/webcam";
 
 const paese = WEBCAM.filter((w) => w.paese);
@@ -92,7 +91,6 @@ const datiMappa = JSON.stringify({ centro: PIEDELPOGGIO, cam: WEBCAM.map((w) => 
     </div>
   </section>
 
-  <Next href="/programma" title="Il programma" kicker="Continua con" theme="sole" />
 </PageLayout>
 
 <script type="application/json" id="webcam-data" set:html={datiMappa} />

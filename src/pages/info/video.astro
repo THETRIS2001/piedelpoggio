@@ -3,7 +3,6 @@
 // (su iPhone un iframe YouTube non va a schermo intero da JS, quindi il player sta già grande).
 import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
-import Next from "../../components/site/Next.astro";
 import { VIDEO_PIEDELPOGGIO, VIDEO_DINTORNI, ordina, giorno, anno, copertina, type Video } from "../../data/video";
 
 const tutti = ordina(VIDEO_PIEDELPOGGIO);
@@ -87,7 +86,6 @@ const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-
     </div>
   </section>
 
-  <Next href="/info/webcam" title="Webcam e meteo" theme="cielo" />
 
   <!-- la finestra del video -->
   <div class="vm" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title" aria-hidden="true" data-lenis-prevent>

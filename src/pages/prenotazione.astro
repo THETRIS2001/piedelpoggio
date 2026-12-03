@@ -4,7 +4,6 @@
 export const prerender = true;
 import PageLayout from "../layouts/PageLayout.astro";
 import PageHero from "../components/site/PageHero.astro";
-import Next from "../components/site/Next.astro";
 import BookingCalendar from "../components/BookingCalendar.tsx";
 ---
 <PageLayout title="Prenotazione campo sportivo" description="Prenotazione Campo Sportivo: calendario disponibilità e fasce orarie." theme="prato">
@@ -44,7 +43,6 @@ import BookingCalendar from "../components/BookingCalendar.tsx";
     </div>
   </section>
 
-  <Next href="/suggerisci-idea" title="Suggerisci un'idea" theme="ginestra" />
 </PageLayout>
 
 <style is:global>

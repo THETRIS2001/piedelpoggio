@@ -3,7 +3,6 @@
 // Street View e mappe per escursionisti, le risorse del vecchio sito.
 import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
-import Next from "../../components/site/Next.astro";
 import { SENTIERI_PDP, SENTIERI_COMUNITA, quota, luogo, tappa, type Sentiero, type Dir } from "../../data/sentieri";
 // segni delle tappe: dove si va a ogni passo
 const ICONE: Record<Dir, string> = {
@@ -242,7 +241,6 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
     </div>
   </section>
 
-  <Next href="/info/poesie-canzoni" title="Poesie e canzoni" theme="vino" />
 </PageLayout>
 
 <script>

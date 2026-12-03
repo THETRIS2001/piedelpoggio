@@ -2,7 +2,6 @@
 // Contatti e info: le persone della Pro Loco, la quota associativa, i numeri utili, gli orari della navetta.
 import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
-import Next from "../../components/site/Next.astro";
 import { EMAIL } from "../../data/site";
 
 const persone = [
@@ -138,7 +137,6 @@ const pdf = (f: string) => "/documents/" + f.split("/").map(encodeURIComponent).
     </div>
   </section>
 
-  <Next href="/programma" title="Il programma estivo" theme="sole" />
 </PageLayout>
 
 <script>

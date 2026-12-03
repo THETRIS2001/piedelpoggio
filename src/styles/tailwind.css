@@ -456,11 +456,8 @@ body {
   }
 
 
-
-  /* Better mobile navigation */
-  nav {
-    @apply sticky top-0 z-50;
-  }
+  /* (tolta la regola del vecchio sito che rendeva "sticky" ogni <nav> sul telefono:
+     sovrapponeva il menu ai link social, e bloccava in alto le briciole e i link del piede) */
 }
 
 /* Tablet-specific improvements */

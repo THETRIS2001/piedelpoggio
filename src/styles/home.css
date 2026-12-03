@@ -133,7 +133,9 @@ html.natale .solo-estate { display: none !important; }
 .mn.open { clip-path: circle(150% at calc(100% - 50px) 36px); visibility: visible; transition: clip-path .8s var(--ease-io), visibility 0s; }
 .mn-top { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--pad); }
 .mn-close { border: 0; height: 46px; padding: 0 22px; font: 600 14.5px/1 var(--f-text); cursor: pointer; }
-.mn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4vw; padding-top: 7vh; padding-bottom: 6vh; flex: 1; align-content: center; }
+.mn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4vw; padding-top: 7vh; padding-bottom: 6vh; flex: 1 0 auto; align-content: center; }
+/* Safari schiacciava l'elenco sotto i link social quando il menu è più alto dello schermo: niente si restringe, si scorre */
+.mn > * { flex-shrink: 0; }
 .mn-col h3 { margin-bottom: 18px; opacity: .7; }
 .mn-col a { display: block; font: 900 clamp(30px, 3.4vw, 58px)/1 var(--f-display); font-stretch: 68%; text-transform: uppercase; padding: 5px 0; opacity: 0; transform: translateY(28px); transition: color .2s, opacity .5s var(--ease), transform .6s var(--ease); }
 .mn.open .mn-col a { opacity: 1; transform: none; }

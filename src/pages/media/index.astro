@@ -3,7 +3,6 @@
 // per caricare foto e video. Il codice del caricamento a parti, del download zip e del visore è nello script qui sotto.
 import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
-import Next from "../../components/site/Next.astro";
 const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" /></svg>`;
 ---
 <PageLayout title="Galleria foto" description="Galleria e caricamenti di immagini per eventi a Piedelpoggio" theme="notte">
@@ -144,7 +143,6 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
     </div>
   </section>
 
-  <Next href="/prenotazione" title="Prenota il campo" theme="prato" />
 
   <!-- visore delle foto -->
   <div id="lightbox" class="md-lb hidden" role="dialog" aria-modal="true" aria-label="Foto" data-lenis-prevent>
