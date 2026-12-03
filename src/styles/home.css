@@ -1055,3 +1055,6 @@ body.pdp { overscroll-behavior-x: none; }
   .xmas-on .hero { padding-top: 150px; }
 }
 .cielo-upd:empty, .cielo-upd-w:has(.cielo-upd:empty) { display: none; }
+/* dall'alto: su iPhone le barre di Safari si chiudono mentre scorri e lo schermo si allunga.
+   Con 100svh il riquadro restava più corto: sotto compariva una fascia e lo scudo veniva tagliato. Ora è alto quanto lo schermo pieno */
+.alto-sticky { height: 100vh; height: 100lvh; }
