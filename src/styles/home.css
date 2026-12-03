@@ -1111,6 +1111,7 @@ body.pdp { overscroll-behavior-x: none; }
      esatti in pixel (--est-a, --est-b) che misura home.ts insieme a --est-h, --est-dist e --est-via */
 @media (max-width: 900px), (pointer: coarse) {
   .sda .est-pin.corre { height: calc(var(--est-h, 480px) + var(--est-dist, 0px)); }
+  .sda .est-pin.corre { transform: translateZ(0); }
   .sda .est-pin.corre .est-sticky { position: sticky; top: calc((100svh - var(--est-h, 480px)) / 2); transform: translateZ(0); }
   .sda .est-pin.corre .est-scroller { overflow: visible; scroll-snap-type: none; }
   .sda .est-pin.corre :is(.est-track, .est-bar i, .cut-carriola) {
@@ -1120,9 +1121,11 @@ body.pdp { overscroll-behavior-x: none; }
   .sda .est-pin.corre .est-track { animation-name: est-scorri; will-change: translate; }
   .sda .est-pin.corre .est-bar i { animation-name: est-riempi; }
   .sda .est-pin.corre .cut-carriola { animation-name: est-spingi; }
-  @keyframes est-scorri { from { translate: 0 0; } to { translate: calc(-1 * var(--est-dist, 0px)) 0; } }
+  /* valori fissi, senza variabili: così Safari (da iOS 26.4) muove foto, carriola e barra nel processo che fa
+     scorrere la pagina, in sincronia col dito, e la fascia ferma non trema. 100% = la larghezza dell'elemento stesso */
+  @keyframes est-scorri { from { translate: 0 0; } to { translate: calc(100vw - 100%) 0; } }
   @keyframes est-riempi { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  @keyframes est-spingi { from { translate: 0 0; } to { translate: var(--est-via, 0px) 0; } }
+  @keyframes est-spingi { from { translate: 0 0; } to { translate: calc(100vw - 2 * clamp(18px, 3.6vw, 64px) - 100%) 0; } }
 }
 
 
