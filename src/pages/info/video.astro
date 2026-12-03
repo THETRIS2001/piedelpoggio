@@ -220,7 +220,8 @@ const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-
   .vd-img img { width: 100%; height: 100%; object-fit: cover; scale: 1.02; transition: scale .9s cubic-bezier(.16, 1, .3, 1), filter .5s; }
   .vd-img video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .vd-play { position: absolute; left: 14px; bottom: 14px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--acc2); color: #111; transition: scale .35s cubic-bezier(.16, 1, .3, 1), background .3s; }
-  .vd-play svg { width: 42%; height: 42%; margin-left: 8%; fill: currentColor; }
+  /* il triangolo è già spostato quel tanto che serve a sembrare centrato (il suo baricentro sta al centro del cerchio) */
+  .vd-play svg { width: 42%; height: 42%; fill: currentColor; }
   .vd-t { display: block; margin-top: 14px; font: 900 clamp(19px, 1.45vw, 24px)/1.02 var(--f-display); font-stretch: 72%; text-transform: uppercase; text-wrap: balance; }
   .vd-d { display: block; margin-top: 6px; font-size: 14px; opacity: .65; }
   @media (hover: hover) and (pointer: fine) {

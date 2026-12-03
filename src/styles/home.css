@@ -533,7 +533,8 @@ html.natale .solo-estate { display: none !important; }
 .par-row .go { width: clamp(52px, 5vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--monte); color: var(--white); display: grid; place-items: center; font-size: clamp(22px, 2vw, 32px); transition: background-color .25s var(--ease), color .25s var(--ease); }
 @media (hover: hover) and (pointer: fine) { .par-row:hover { background: var(--monte); color: var(--white); } .par-row:hover .go { background: var(--white); color: var(--monte); } }
 .par-social { margin-top: 34px; }
-@media (max-width: 700px) { .par-head { grid-template-columns: 1fr; } .cut-balcone { width: 60vw; margin: -10px 0 -16px auto; } }
+/* sul telefono il balcone si muove poco e resta sempre sopra la prima scheda, senza coprirne la scritta */
+@media (max-width: 700px) { .par-head { grid-template-columns: 1fr; } .cut-balcone { width: 60vw; margin: -10px 0 16px auto; --par: -14 !important; } }
 
 /* ==========================================================================
    Piede
@@ -546,7 +547,13 @@ html.natale .solo-estate { display: none !important; }
 .ft-grid a:not(.ft-mail) { display: block; padding: 5px 0; opacity: .85; transition: opacity .2s, color .2s; }
 @media (hover: hover) and (pointer: fine) { .ft-grid a:not(.ft-mail):hover { opacity: 1; color: var(--cielo-2); } }
 .ft-word { font-size: 17vw; line-height: .8; white-space: nowrap; margin: clamp(60px, 10vh, 120px) 0 0; color: var(--cielo-2); text-align: center; }
-.ft-bot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-top: 26px; font-size: 13px; opacity: .6; }
+.ft-bot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px 30px; margin-top: 26px; }
+/* i collegamenti in fondo: in evidenza, maiuscoletto con freccia e riga sotto; il copyright resta piccolo */
+.ft-link { display: flex; flex-wrap: wrap; gap: 6px 36px; }
+.ft-link a { display: inline-flex; align-items: center; gap: .6em; font: 700 clamp(13.5px, 1.05vw, 16px)/1 var(--f-text); letter-spacing: .12em; text-transform: uppercase; color: var(--chiaro); padding: 12px 0 10px; border-bottom: 2px solid currentColor; transition: gap .3s var(--ease); }
+.ft-link svg { width: 1.05em; height: 1.05em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) and (pointer: fine) { .ft-link a:hover { gap: 1em; } }
+.ft-copy { font-size: 13px; opacity: .6; }
 @media (max-width: 900px) { .ft-grid { grid-template-columns: 1fr 1fr; } }
 
 /* le righe dei titoli si alzano dentro una maschera: spazio sopra per gli accenti (È) */
@@ -901,11 +908,15 @@ body.pdp { overscroll-behavior-x: none; }
 .ft-top .ft-mail { margin: 0; font: 600 clamp(17px, 1.45vw, 22px)/1.2 var(--f-text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; padding: 10px 0; }
 .ft-top .ft-mail span { font-size: .85em; margin-left: .15em; }
 .ft-word { margin-top: clamp(48px, 8vh, 96px); }
-.ft-bot { margin-top: 22px; }
+.ft-bot { margin-top: clamp(22px, 3vh, 34px); }
 @media (max-width: 760px) {
   .ft-top { flex-direction: column; align-items: flex-start; gap: 14px; }
   .ft-lead { font-size: 30px; }
-  .ft-bot { flex-direction: column; gap: 6px; }
+  .ft-bot { flex-direction: column; align-items: flex-start; gap: 20px; }
+  /* sul telefono i tre collegamenti diventano righe intere, come quelle dei social */
+  .ft-link { flex-direction: column; gap: 0; width: 100%; }
+  .ft-link a { justify-content: space-between; padding: 17px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+  .ft-link a:first-child { border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 }
 /* in fondo alle riprese: sfuma nel colore della sezione dopo, niente bordo netto */
 .alto-sticky::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: clamp(120px, 22vh, 240px); z-index: 1; pointer-events: none;

@@ -112,9 +112,19 @@
 .ft-mail { font: 600 clamp(17px, 1.45vw, 22px)/1.2 var(--f-text); color: var(--acc2); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; padding: 10px 0; }
 .ft-mail span { font-size: .85em; margin-left: .15em; }
 .ft-word { font-family: var(--f-display); font-weight: 900; font-stretch: 66%; text-transform: uppercase; letter-spacing: -.012em; font-size: 17vw; line-height: .8; white-space: nowrap; margin: clamp(48px, 8vh, 96px) 0 0; color: var(--acc2); text-align: center; }
-.ft-bot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-top: 22px; font-size: 13px; opacity: .6; }
+.ft-bot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px 30px; margin-top: clamp(22px, 3vh, 34px); }
+/* i collegamenti in fondo: in evidenza, maiuscoletto con freccia e riga sotto; il copyright resta piccolo */
+.ft-link { display: flex; flex-wrap: wrap; gap: 6px 36px; }
+.ft-link a { display: inline-flex; align-items: center; gap: .6em; font: 700 clamp(13.5px, 1.05vw, 16px)/1 var(--f-text); letter-spacing: .12em; text-transform: uppercase; color: var(--acc2); padding: 12px 0 10px; border-bottom: 2px solid currentColor; transition: gap .3s var(--ease); }
+.ft-link svg { width: 1.05em; height: 1.05em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) and (pointer: fine) { .ft-link a:hover { gap: 1em; } }
+.ft-copy { font-size: 13px; opacity: .6; }
 @media (max-width: 760px) {
   .ft-top { flex-direction: column; align-items: flex-start; gap: 14px; }
   .ft-lead { font-size: 30px; }
-  .ft-bot { flex-direction: column; gap: 6px; }
+  .ft-bot { flex-direction: column; align-items: flex-start; gap: 20px; }
+  /* sul telefono i tre collegamenti diventano righe intere, come quelle dei social */
+  .ft-link { flex-direction: column; gap: 0; width: 100%; }
+  .ft-link a { justify-content: space-between; padding: 17px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+  .ft-link a:first-child { border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 }
