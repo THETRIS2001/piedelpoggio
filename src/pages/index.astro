@@ -93,6 +93,9 @@ const storia = [
       if (q === "natale") natale = true;
       if (q === "estate") natale = false;
       if (natale) h.classList.add("natale");
+      // prove dell'apertura (solo per scegliere): ?hero=a, b, c, d
+      var hv = new URLSearchParams(location.search).get("hero");
+      if (hv && /^[a-d]$/.test(hv)) h.setAttribute("data-hero", hv);
       // alba e tramonto medi del mese a Piedelpoggio (ore locali), corretti poi dai dati veri
       var t = [[7.6, 16.9], [7.2, 17.6], [6.5, 18.2], [6.7, 19.8], [6.0, 20.3], [5.6, 20.8], [5.8, 20.7], [6.3, 20.2], [6.9, 19.3], [7.3, 18.4], [6.9, 16.8], [7.4, 16.6]][m];
       var hr = d.getHours() + d.getMinutes() / 60;
@@ -104,10 +107,16 @@ const storia = [
   <header class="hd" id="hd">
     <a href="/" class="pill hd-home" aria-label="Home, Pro Loco Piedelpoggio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 10.6 12 3.8l8.4 6.8" /><path d="M5.8 9.2V20h4.6v-5.6h3.2V20h4.6V9.2" /></svg></a>
     <div class="hd-right">
-      <button class="pill hd-xmas solo-natale" type="button" data-xmas aria-pressed="false" aria-label="Accendi o spegni il Natale sul sito" title="Accendi il Natale"><svg class="xb" viewBox="0 0 24 32" aria-hidden="true"><path class="xb-filo" d="M12 0v6" /><rect class="xb-cap" x="8.6" y="5.4" width="6.8" height="5.8" rx="1.4" /><path class="xb-vetro" d="M12 10.8c-4 0-6.6 3.6-6.6 7.5 0 4.2 3.1 8.8 6.6 12.3 3.5-3.5 6.6-8.1 6.6-12.3 0-3.9-2.6-7.5-6.6-7.5z" /></svg></button>
+      <button class="pill hd-xmas solo-natale" type="button" data-xmas aria-pressed="false" aria-label="Accendi o spegni il Natale sul sito" title="Accendi il Natale"><span class="xb2" aria-hidden="true"><i class="xb2-filo"></i><i class="xb2-cap"></i><img src="/home/pallina-natale.png" alt="" width="64" height="64" /></span></button>
       <button class="pill hd-menu" id="menu-open" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button>
     </div>
   </header>
+  <div class="xt-velo solo-natale" id="xmas-velo" aria-hidden="true"></div>
+  <div class="xt solo-natale" id="xmas-tut" aria-hidden="true">
+    <svg class="xt-freccia" viewBox="0 0 52 50"><path d="M3 47C18 43 33 33 40 8" /><path d="M33 15l7-9 6 10" /></svg>
+    <p class="xt-t">Accendi il Natale</p>
+    <p class="xt-s">Tocca la pallina: il paese si veste di neve e di luci</p>
+  </div>
 
   <div class="mn" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="mn-top">
@@ -137,13 +146,40 @@ const storia = [
       <div class="hero-sera" aria-hidden="true"><i class="hs-stelle"></i><i class="hs-stelle b"></i></div>
       <div class="cielo-stars" aria-hidden="true"></div>
       <canvas class="cielo-fx" id="h-fx" aria-hidden="true"></canvas>
-      <h1 class="hero-word" id="hero-word" aria-label="Piè del Poggio"><span class="hw-in">Piè <br class="m-br" />del <br class="m-br" />poggio</span></h1>
+      <h1 class="hero-word" id="hero-word" aria-label="Piedelpoggio"><span class="hw-in hw-pc">Piedelpoggio</span><span class="hw-in hw-tel">Piè <br class="m-br" />del <br class="m-br" />poggio</span></h1>
 
       <img class="hero-chiesa" id="hero-chiesa" src="/home/cut-chiesa.webp" srcset="/home/cut-chiesa-s.webp 560w, /home/cut-chiesa.webp 740w" sizes="(max-width:700px) 62vw, 34vw" alt="La chiesa della Madonna del Cerreto, vista dal drone" fetchpriority="high" />
       <img class="hero-chiesa hero-chiesa-neve solo-natale" id="hero-chiesa-neve" data-src="/home/cut-chiesa-neve-al.webp" data-srcset="/home/cut-chiesa-neve-al-s.webp 560w, /home/cut-chiesa-neve-al.webp 740w" sizes="(max-width:700px) 62vw, 34vw" alt="" aria-hidden="true" />
       <img class="hero-insegna" id="hero-insegna" src="/home/cut-insegna-s.webp" srcset="/home/cut-insegna-s.webp 415w, /home/cut-insegna.webp 692w" sizes="(max-width:760px) 30vw, 22vw" alt="L'insegna in legno all'ingresso del paese: Benvenuti a Piedelpoggio" />
       <img class="hero-insegna hero-insegna-neve solo-natale" id="hero-insegna-neve" data-src="/home/cut-insegna-neve-s.webp" data-srcset="/home/cut-insegna-neve-s.webp 415w, /home/cut-insegna-neve.webp 692w" sizes="(max-width:760px) 30vw, 22vw" alt="" aria-hidden="true" />
 
+
+      <!-- prove dell'apertura: A monti, B video, C album, D appuntamento -->
+      <img class="hv hv-a hv-a-neve" src="/home/monti-neve.webp" alt="" aria-hidden="true" loading="lazy" />
+      <img class="hv hv-a hv-a-monti" src="/home/monti.webp" alt="" aria-hidden="true" loading="lazy" />
+      <p class="hv hv-a hv-a-info">927 m &middot; ai piedi del Monte di Cambio &middot; Leonessa (RI)</p>
+      <video class="hv hv-b hv-b-video" id="hv-video" muted loop playsinline preload="none" poster="/video/hero_poster.jpg" aria-hidden="true"></video>
+      <div class="hv hv-b hv-b-velo" aria-hidden="true"></div>
+      <p class="hv hv-b hv-b-info">Benvenuti a Piedelpoggio, 927 metri ai piedi del Monte di Cambio</p>
+      <figure class="hv hv-c hv-c1"><img src="/home/st-cartolina-s.webp" alt="" loading="lazy" /></figure>
+      <figure class="hv hv-c hv-c2"><img src="/home/nat-presepe4-s.webp" alt="" loading="lazy" /></figure>
+      <figure class="hv hv-c hv-c3"><img src="/home/intro-vicolo-s.webp" alt="" loading="lazy" /></figure>
+      <figure class="hv hv-c hv-c4"><img src="/home/ev-cena-s.webp" alt="" loading="lazy" /></figure>
+      <div class="hv hv-d hv-d-app">
+        <p class="hv-d-k">Il prossimo appuntamento</p>
+        <p class="hv-d-t"><b>6</b><span>dic</span></p>
+        <p class="hv-d-n">Si accende il Natale</p>
+        <p class="hv-d-s">Domenica alle 17:30: l'albero e il presepe diffuso in tutto il borgo</p>
+      </div>
+      <div class="hv hv-d hv-d-nastro" aria-hidden="true"><div class="hv-d-giro"><span>Domenica 6 dicembre &middot; Accensione dell'albero</span><span>Presepe diffuso nel borgo</span><span>Rinfresco per gli auguri</span><span>Domenica 6 dicembre &middot; Accensione dell'albero</span><span>Presepe diffuso nel borgo</span><span>Rinfresco per gli auguri</span></div></div>
+      <script is:inline>
+        (function () {
+          if (document.documentElement.getAttribute("data-hero") !== "b") return;
+          var v = document.getElementById("hv-video");
+          v.src = innerWidth <= 900 ? "/video/hero_720.mp4" : "/video/hero_1080.mp4";
+          v.play().catch(function () {});
+        })();
+      </script>
 
       <div class="hero-bordo" aria-hidden="true"></div>
     </section>

@@ -45,7 +45,11 @@ const wrapInner = (el: HTMLElement) => {
   return w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
 };
 const heroWord = $("#hero-word");
-const heroInner = $(".hw-in", heroWord || document);
+// due versioni della scritta: "Piedelpoggio" sul computer, "Piè del poggio" su tre righe sul telefono; si usa quella visibile
+const heroInner = (() => {
+  const tutte = $$(".hw-in", heroWord || document);
+  return tutte.find((e) => getComputedStyle(e).display !== "none") || tutte[0] || null;
+})();
 const ftWord = $("#ft-word");
 let ftInner: HTMLElement | null = null;
 if (ftWord) {
@@ -1027,7 +1031,64 @@ async function spegniNatale() {
   festa = null;
   festaBusy = false;
 }
-xBtns.forEach((b) => b.addEventListener("click", () => (festa ? spegniNatale() : accendiNatale())));
+// il primo invito: "Accendi il Natale" con la freccia verso la pallina, finché non la si tocca (o si scorre via)
+const tut = $("#xmas-tut");
+const tutVelo = $("#xmas-velo");
+// la scritta sta sotto e a sinistra della pallina, e la punta della freccia arriva sotto la pallina
+const mettiTut = () => {
+  const b = xBtns.find((x) => x.offsetParent !== null);
+  if (!tut || !b) return;
+  const r = b.getBoundingClientRect();
+  tut.style.top = Math.round(r.bottom + 44) + "px";
+  const destra = Math.round(innerWidth - r.left - r.width / 2 + 28);
+  tut.style.right = destra + "px";
+  tut.style.width = Math.min(300, innerWidth - destra - 16) + "px";
+};
+let tutVisto = false;
+try {
+  tutVisto = localStorage.getItem("pdp-natale-invito") === "1" || localStorage.getItem("pdp-natale") === "1";
+} catch {}
+const chiudiTut = (per: boolean) => {
+  if (!tut) return;
+  tut.classList.remove("vedi");
+  tutVelo?.classList.remove("vedi");
+  html.classList.remove("tut");
+  if (per) {
+    tutVisto = true;
+    try {
+      localStorage.setItem("pdp-natale-invito", "1");
+    } catch {}
+  }
+};
+if (tut && html.classList.contains("natale") && !tutVisto) {
+  addEventListener(
+    "load",
+    () =>
+      setTimeout(() => {
+        if (festa || festaBusy || scrollY > innerHeight * 0.5) return;
+        mettiTut();
+        addEventListener("resize", mettiTut);
+        tut.classList.add("vedi");
+        tutVelo?.classList.add("vedi");
+        html.classList.add("tut");
+        tutVelo?.addEventListener("click", () => chiudiTut(true), { once: true });
+        const viaScorrendo = () => {
+          if (scrollY > innerHeight * 0.6) {
+            chiudiTut(false);
+            removeEventListener("scroll", viaScorrendo);
+          }
+        };
+        addEventListener("scroll", viaScorrendo, { passive: true });
+      }, 1800),
+    { once: true }
+  );
+}
+xBtns.forEach((b) =>
+  b.addEventListener("click", () => {
+    chiudiTut(true);
+    festa ? spegniNatale() : accendiNatale();
+  })
+);
 if (html.classList.contains("natale") && xBtns.length) {
   let salvato: string | null = null;
   try {
