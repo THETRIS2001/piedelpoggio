@@ -398,6 +398,13 @@ function evPar(vel: number) {
 const track = $("#est-track");
 const bar = $("#est-bar");
 const scroller = $("#est-scroller");
+// la carriola corre sulla barra insieme all'avanzamento
+const carriola = $("#est-carriola");
+const spingi = (p: number) => {
+  if (!carriola) return;
+  const w = (bar ? bar.offsetWidth : 0) - carriola.offsetWidth;
+  carriola.style.translate = `${(p * Math.max(0, w)).toFixed(1)}px 0`;
+};
 if (track && bar && scroller) {
   const mm = gsap.matchMedia();
   mm.add("(min-width: 901px) and (pointer: fine)", () => {
@@ -414,14 +421,16 @@ if (track && bar && scroller) {
         scrub: 0.8,
         invalidateOnRefresh: true,
         anticipatePin: 1,
-        onUpdate: (self) => (gsap.set(bar, { scaleX: self.progress }), evPar(self.getVelocity())),
+        onUpdate: (self) => (gsap.set(bar, { scaleX: self.progress }), spingi(self.progress), evPar(self.getVelocity())),
       },
     });
   });
   mm.add("(max-width: 900px), (pointer: coarse)", () => {
     const upd = () => {
       const m = scroller.scrollWidth - scroller.clientWidth;
-      bar.style.transform = `scaleX(${m > 0 ? scroller.scrollLeft / m : 0})`;
+      const pr = m > 0 ? scroller.scrollLeft / m : 0;
+      bar.style.transform = `scaleX(${pr})`;
+      spingi(pr);
       evPar(0);
     };
     scroller.addEventListener("scroll", upd, { passive: true });

@@ -101,13 +101,13 @@ const sentieri = [
 ];
 
 const storia = [
-  { y: "1000", pre: "intorno all'anno", t: "Le radici del borgo", p: "Le prime case sorgono ai piedi del poggio. Sopra il paese c'era il castello di Poggio-Lupo: oggi ne resta la torre." },
+  { y: "1000", pre: "intorno all'anno", t: "Le radici del borgo", p: "Le prime case sorgono ai piedi del poggio. Sopra il paese c'era il castello di Poggio-Lupo: oggi ne resta la torre.", cut: ["arco-maccheroni", "L'arco coperto su via Angelo Felice Maccheroni"] },
   { y: "1278", pre: "", t: "Carlo I d'Angiò riunisce le 36 Ville", p: "Dai villaggi della vallata nasce Leonessa. Piedelpoggio fa parte del Sesto di Poggio, con Albaneto e Villa Immagine." },
-  { y: "1659", pre: "", t: "La Madonna del Cerreto", p: "Secondo la tradizione, una statua lignea della Vergine viene ritrovata in un bosco di cerri: la ricorda un'epigrafe nella cripta della chiesa.", img: "st-chiesa" },
-  { y: "1703", pre: "2 febbraio", t: "Il terremoto", p: "Il sisma sconvolge l'intera vallata. L'aspetto attuale del paese, con le case alte e le scale esterne, è frutto della ricostruzione.", img: "st-cartolina" },
+  { y: "1659", pre: "", t: "La Madonna del Cerreto", p: "Secondo la tradizione, una statua lignea della Vergine viene ritrovata in un bosco di cerri: la ricorda un'epigrafe nella cripta della chiesa.", img: "st-chiesa", cut: ["casa-arco", "Una vecchia casa di pietra con l'arco al piano terra"] },
+  { y: "1703", pre: "2 febbraio", t: "Il terremoto", p: "Il sisma sconvolge l'intera vallata. L'aspetto attuale del paese, con le case alte e le scale esterne, è frutto della ricostruzione.", img: "st-cartolina", cut: ["casa-scale", "Una casa alta con la scala esterna fiorita"] },
   { y: "1929", pre: "", t: "Nasce l'Università Agraria", p: "Insieme a quelle di Santo Vito e Albaneto. Amministra i beni di uso civico, boschi e pascoli, per conto di tutti i cittadini." },
-  { y: "1947", pre: "", t: "L'acquedotto, pagato da tutti", p: "Ogni famiglia contribuisce. L'anno dopo i cittadini sistemano le strade con ore di lavoro gratuito.", img: "st-trebbia" },
-  { y: "Oggi", pre: "", t: "D'estate il paese torna a vivere", p: "Le botteghe non ci sono più, ma lo spirito di comunità resiste: tornei, cene in piazza, il Palio." },
+  { y: "1947", pre: "", t: "L'acquedotto, pagato da tutti", p: "Ogni famiglia contribuisce. L'anno dopo i cittadini sistemano le strade con ore di lavoro gratuito.", img: "st-trebbia", cut: ["fontanile", "Il fontanile del paese"] },
+  { y: "Oggi", pre: "", t: "D'estate il paese torna a vivere", p: "Le botteghe non ci sono più, ma lo spirito di comunità resiste: tornei, cene in piazza, il Palio.", cut: ["museo", "Il piccolo museo dell'antica civiltà contadina, in largo Giovanni Agostinelli"] },
 ];
 ---
 
@@ -294,18 +294,8 @@ const storia = [
           <div class="arch a1" data-par="-50"><img src="/home/intro-porta-s.webp" srcset="/home/intro-porta-s.webp 760w, /home/intro-porta.webp 1600w" sizes="(max-width:900px) 58vw, 24vw" alt="Una porta con le fioriere in un vicolo di Piedelpoggio" loading="lazy" /></div>
           <div class="pillv a2" data-par="40"><img src="/home/intro-finestra-s.webp" alt="Finestra con gerani sulla facciata di una casa del paese" loading="lazy" /></div>
           <img class="cut cut-carretto" src="/home/cut-carretto-s.webp" srcset="/home/cut-carretto-s.webp 560w, /home/cut-carretto.webp 1200w" sizes="(max-width:900px) 62vw, 26vw" alt="" aria-hidden="true" data-par="-110" loading="lazy" />
-        </div>
-      </div>
-      <!-- un giro in paese: angoli veri, scontornati -->
-      <div class="giro">
-        <p class="wrap kicker giro-k" data-up>Un giro in paese</p>
-        <div class="giro-fila">
-          <img class="g g-targa" src="/home/cut-targa-piazza-rosa-s.webp" srcset="/home/cut-targa-piazza-rosa-s.webp 520w, /home/cut-targa-piazza-rosa.webp 900w" sizes="(max-width:760px) 18vw, 8vw" alt="La targa di Piazza Rosa" loading="lazy" data-up />
-          <img class="g g-casa-arco" src="/home/cut-casa-arco-s.webp" srcset="/home/cut-casa-arco-s.webp 520w, /home/cut-casa-arco.webp 900w" sizes="(max-width:760px) 38vw, 20vw" alt="Una casa di pietra con l'arco al piano terra e il casotto accanto" loading="lazy" data-up />
-          <img class="g g-arco" src="/home/cut-arco-maccheroni-s.webp" srcset="/home/cut-arco-maccheroni-s.webp 520w, /home/cut-arco-maccheroni.webp 900w" sizes="(max-width:760px) 28vw, 13vw" alt="L'arco coperto su via Angelo Felice Maccheroni" loading="lazy" data-up />
-          <img class="g g-casa-scale" src="/home/cut-casa-scale-s.webp" srcset="/home/cut-casa-scale-s.webp 520w, /home/cut-casa-scale.webp 900w" sizes="(max-width:760px) 24vw, 11vw" alt="Una casa con la scala esterna fiorita su via Angelo Felice Maccheroni" loading="lazy" data-up />
-          <img class="g g-fontanile" src="/home/cut-fontanile-s.webp" srcset="/home/cut-fontanile-s.webp 520w, /home/cut-fontanile.webp 900w" sizes="(max-width:760px) 38vw, 15vw" alt="Il fontanile del paese" loading="lazy" data-up />
-          <img class="g g-carriola" src="/home/cut-carriola-s.webp" srcset="/home/cut-carriola-s.webp 520w, /home/cut-carriola.webp 900w" sizes="(max-width:760px) 34vw, 14vw" alt="Una carriola dipinta a colori, piena di fiori" loading="lazy" data-up />
+          <img class="cut targa t-rosa" src="/home/cut-targa-piazza-rosa-s.webp" srcset="/home/cut-targa-piazza-rosa-s.webp 520w, /home/cut-targa-piazza-rosa.webp 900w" sizes="(max-width:900px) 20vw, 9vw" alt="La targa di Piazza Rosa" data-par="-30" loading="lazy" />
+          <img class="cut targa t-caduti" src="/home/cut-targa-caduti-s.webp" srcset="/home/cut-targa-caduti-s.webp 520w, /home/cut-targa-caduti.webp 900w" sizes="(max-width:900px) 22vw, 10vw" alt="La targa di Piazza dei Caduti" data-par="-70" loading="lazy" />
         </div>
       </div>
     </section>
@@ -343,6 +333,7 @@ const storia = [
           <h2 class="display h-xl" data-split>L'estate in piazza</h2>
         </div>
         <div class="est-side" data-up>
+          <img class="cut cut-casa-rosa" src="/home/cut-casa-rosa-s.webp" srcset="/home/cut-casa-rosa-s.webp 520w, /home/cut-casa-rosa.webp 900w" sizes="(max-width:900px) 32vw, 18vw" alt="Una casa con il balcone pieno di gerani" data-par="-40" loading="lazy" />
           <p>Tornei, la pasta fatta a mano, la cena sociale. Ogni appuntamento ha il suo album di foto.</p>
           <a class="btn ink" href="/programma">Il programma</a>
         </div>
@@ -368,7 +359,7 @@ const storia = [
             </div>
           </div>
         </div>
-        <div class="wrap"><div class="est-bar"><i id="est-bar"></i></div></div>
+        <div class="wrap est-via"><img class="cut-carriola" src="/home/cut-carriola-s.webp" srcset="/home/cut-carriola-s.webp 520w, /home/cut-carriola.webp 900w" sizes="(max-width:900px) 26vw, 11vw" alt="" aria-hidden="true" loading="lazy" id="est-carriola" /><div class="est-bar"><i id="est-bar"></i></div></div>
       </div>
     </section>
 
@@ -448,6 +439,7 @@ const storia = [
                 <h3>{s.t}</h3>
                 <p>{s.p}</p>
                 {s.img && <div class="tl-ph"><img src={`/home/${s.img}-s.webp`} alt="" loading="lazy" /></div>}
+                {s.cut && <img class={`tl-cut tc-${s.cut[0]}`} src={`/home/cut-${s.cut[0]}-s.webp`} srcset={`/home/cut-${s.cut[0]}-s.webp 520w, /home/cut-${s.cut[0]}.webp 900w`} sizes="(max-width:900px) 60vw, 26vw" alt={s.cut[1]} data-par="-60" loading="lazy" />}
               </div>
             </div>
           ))}
@@ -471,6 +463,7 @@ const storia = [
           <img class="cut-balcone" src="/home/cut-balcone-s.webp" srcset="/home/cut-balcone-s.webp 560w, /home/cut-balcone.webp 978w" sizes="(max-width:900px) 56vw, 24vw" alt="Un balcone fiorito di Piedelpoggio" data-par="-80" loading="lazy" />
         </div>
         <div class="par-rows">
+          <img class="cut cut-vallezza" src="/home/cut-vallezza-s.webp" srcset="/home/cut-vallezza-s.webp 520w, /home/cut-vallezza.webp 900w" sizes="(max-width:700px) 34vw, 22vw" alt="Il cancello del Centro Sportivo La Vallezza" data-par="-30" loading="lazy" />
           <a class="par-row" href="/prenotazione" data-up>
             <div><h3>Prenota il campo sportivo</h3><p>Seleziona un giorno e una fascia oraria</p></div>
             <span class="go" aria-hidden="true">↗</span>

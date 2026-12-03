@@ -1059,23 +1059,48 @@ body.pdp { overscroll-behavior-x: none; }
    Con 100svh il riquadro restava più corto: sotto compariva una fascia e lo scudo veniva tagliato. Ora è alto quanto lo schermo pieno */
 .alto-sticky { height: 100vh; height: 100lvh; }
 
-/* ---------------------------------------------------------------- un giro in paese: angoli veri scontornati, appoggiati sulla stessa linea */
-.giro { margin-top: clamp(64px, 11vh, 130px); }
-.giro-k { margin-bottom: clamp(18px, 3vh, 34px); }
-.giro-fila { display: flex; align-items: flex-end; justify-content: center; padding: 0 var(--pad); }
-.giro-fila .g { display: block; flex: none; height: auto; max-width: none; position: relative; filter: drop-shadow(0 14px 18px rgba(20,36,58,.12)); }
-.g-targa { width: min(7vw, 120px); margin: 0 1.2vw min(12vw, 200px) 0; rotate: -3deg; }
-.g-casa-arco { width: min(20vw, 330px); z-index: 1; }
-.g-arco { width: min(13vw, 215px); margin-left: -1.2vw; }
-.g-casa-scale { width: min(11vw, 185px); margin-left: -.6vw; }
-.g-fontanile { width: min(15vw, 250px); margin-left: -1.6vw; z-index: 2; }
-.g-carriola { width: min(14vw, 235px); margin-left: -1vw; z-index: 2; }
+
+/* ---------------------------------------------------------------- ritagli veri del paese dentro le sezioni */
+/* il borgo: le targhe di due delle tre piazzette, appese sul collage */
+.intro-photos .targa { width: 17%; filter: drop-shadow(0 10px 14px rgba(20,36,58,.18)); }
+.intro-photos .t-rosa { left: 1%; top: 5%; rotate: -5deg; }
+.intro-photos .t-caduti { width: 19%; left: 13%; top: 17%; rotate: 4deg; z-index: 4; }
+@media (max-width: 900px) {
+  .intro-photos .t-rosa { width: 23%; left: 0; top: 0; }
+  .intro-photos .t-caduti { width: 25%; left: 1%; top: auto; bottom: 3%; rotate: -3deg; }
+}
+/* l'estate: la casa rosa accanto al titolo, la carriola che corre sulla barra */
+.est-side .cut-casa-rosa { position: relative; float: right; width: clamp(118px, 10vw, 158px); margin: 2px -4px 8px 18px; filter: drop-shadow(0 16px 20px rgba(20,36,58,.16)); }
+.est-side .btn { clear: both; }
+.est-via { position: relative; }
+.est-via .est-bar { margin-top: clamp(96px, 13vh, 140px); }
+.cut-carriola { position: absolute; left: var(--pad); bottom: 2px; width: clamp(120px, 10vw, 170px); height: auto; scale: -1 1; pointer-events: none; z-index: 2; will-change: translate; }
+/* partecipa: il cancello del campo, in piedi sopra "Prenota il campo sportivo" */
+.par-rows { position: relative; }
+.cut-vallezza { bottom: calc(100% - 6px); left: 42%; width: clamp(140px, 20vw, 340px); z-index: 1; filter: drop-shadow(0 12px 16px rgba(10,30,60,.25)); }
+/* la storia: un pezzo di paese accanto ad alcune tappe */
+.tl-it { position: relative; }
+.tl-cut { position: absolute; top: -10px; height: auto; pointer-events: none; z-index: 2; filter: drop-shadow(0 22px 26px rgba(0,0,0,.35)); }
+.tc-arco-maccheroni { right: 6%; width: clamp(100px, 13vw, 220px); }
+.tc-casa-arco { right: 0; top: 40px; width: clamp(150px, 20vw, 320px); }
+.tc-casa-scale { right: 9%; top: 20px; width: clamp(90px, 11vw, 185px); }
+.tc-fontanile { right: 1%; top: 60px; width: clamp(150px, 20vw, 320px); }
+.tc-museo { right: 0; top: -20px; width: clamp(170px, 23vw, 380px); }
+/* il testo non arriva mai sotto ai ritagli */
+@media (min-width: 761px) { .tl-it .tx { max-width: min(640px, calc(100% - 25vw)); } }
 @media (max-width: 760px) {
-  .giro-fila { flex-wrap: wrap; row-gap: 22px; }
-  .g-casa-arco { order: 1; width: 37vw; }
-  .g-arco { order: 2; width: 27vw; margin-left: -2vw; }
-  .g-casa-scale { order: 3; width: 23vw; margin-left: -1vw; }
-  .g-targa { order: 4; width: 17vw; margin: 0 2vw 16vw 0; }
-  .g-fontanile { order: 5; width: 37vw; margin-left: 0; }
-  .g-carriola { order: 6; width: 33vw; margin-left: -1vw; }
+  .tl-it .tx { max-width: none; }
+  .tl-cut { position: relative; top: auto; right: auto; display: block; margin: 18px -4px 0 auto; }
+  .tx:has(.tl-ph) .tl-cut { margin-top: -64px; }
+  .tc-arco-maccheroni { width: 34vw; }
+  .tc-casa-arco { width: 46vw; }
+  .tc-casa-scale { width: 28vw; }
+  .tc-fontanile { width: 48vw; }
+  .tc-museo { width: 66vw; }
+}
+@media (max-width: 700px) {
+  .est-side .cut-casa-rosa { width: 31vw; margin: -18px -2px 10px 14px; }
+  .est-via .est-bar { margin-top: 74px; }
+  .cut-carriola { width: 96px; }
+  .cut-vallezza { left: 0; width: 31vw; }
 }
