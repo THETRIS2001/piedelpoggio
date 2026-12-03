@@ -172,6 +172,8 @@ export const DELETE: APIRoute = async ({ request, locals }) => {
 
     const atteso = normalizePhone(booking.customer_phone);
     if (!atteso || normalizePhone(phone) !== atteso) {
+      // una piccola attesa rende inutile provare numeri a raffica
+      await new Promise((r) => setTimeout(r, 800));
       return json({ error: 'Il numero inserito non corrisponde a quello della prenotazione' }, 403);
     }
 

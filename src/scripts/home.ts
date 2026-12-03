@@ -878,7 +878,8 @@ if (cielo && !reduce) {
 }
 
 // ------------------------------------------------------------------ archivio: numeri e ultimi album dal sito
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// niente emoji sul sito, neanche se qualcuno le scrive nel nome dell'evento
+const cap = (s: string) => { s = s.replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu, "").replace(/\s{2,}/g, " ").trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 async function archivio() {
   const r = await fetch("/api/media?list=events");
   if (!r.ok) return;

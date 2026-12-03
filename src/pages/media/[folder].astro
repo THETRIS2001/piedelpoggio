@@ -101,7 +101,10 @@ if (meta?.date) {
   formattedDate = "Data Sconosciuta";
 }
 
+// niente emoji sul sito, neanche se qualcuno le scrive nel nome dell'evento
+const pulito = (s: string) => String(s || "").replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu, "").replace(/\s{2,}/g, " ").trim();
 const capitalize = (s: string) => {
+  s = pulito(s);
   if (!s) return s;
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
@@ -114,7 +117,7 @@ const copertine = files.filter((f) => !f.isVideo).slice(0, 3).map((f) => piccola
 const righe = titolo.length > 16 ? titolo.split(" ").reduce<string[]>((r, p) => { const u = r[r.length - 1]; u && (u + " " + p).length <= 16 ? (r[r.length - 1] = u + " " + p) : r.push(p); return r; }, []) : [titolo];
 ---
 <PageLayout title={titolo} description="Galleria immagini dell'evento" theme="notte">
-  <PageHero title={righe.join("\n")} lead={meta?.description || undefined} crumb="Galleria foto" dark maxVh={22} fitw={copertine.length === 3 ? "56%" : undefined}>
+  <PageHero title={righe.join("\n")} lead={pulito(meta?.description || "") || undefined} crumb="Galleria foto" dark maxVh={22} fitw={copertine.length === 3 ? "56%" : undefined}>
     <p class="al-meta" data-up><span class:list={{ ignota: !meta?.date }}>{formattedDate}</span><span>{foto} foto</span></p>
     <div class="btns mt-m" data-up>
       <a href="/media" id="backLink" class="btn line back al-back">Torna indietro</a>

@@ -286,7 +286,12 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
       const t = String(text || "");
       return t.length > max ? t.slice(0, max) + "…" : t;
     }
+    // niente emoji sul sito, neanche se qualcuno le scrive nel nome dell'evento
+    function pulito(text: string) {
+      return String(text || "").replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu, "").replace(/\s{2,}/g, " ").trim();
+    }
     function capitalize(text: string) {
+      text = pulito(text);
       if (!text) return text;
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
@@ -440,7 +445,7 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
       ).length;
       badge.className = "md-count";
       badge.removeAttribute("aria-label");
-      badge.textContent = `Foto: ${photosCount}`;
+      badge.textContent = `${photosCount} foto`;
     }
 
     function updateCardImages(
@@ -489,7 +494,7 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
       if (filesArr.length > 0) {
         setPhotoCount(badgePhoto, filesArr);
       } else {
-        // l'elenco dei file non è ancora arrivato: "Foto: 0" sarebbe falso, quindi un segnaposto
+        // l'elenco dei file non è ancora arrivato: "0 foto" sarebbe falso, quindi un segnaposto
         badgePhoto.className = "md-count carica";
         badgePhoto.setAttribute("aria-label", "Conteggio foto in caricamento");
       }
@@ -499,7 +504,7 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
       if (ev.meta?.description) {
         const desc = document.createElement("p");
         desc.className = "md-desc";
-        desc.textContent = ev.meta.description;
+        desc.textContent = pulito(ev.meta.description);
         info.appendChild(desc);
       }
       const actions = document.createElement("div");
@@ -760,7 +765,7 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
       "changeExisting",
     ) as HTMLButtonElement | null;
     function labelFor(ev: EventData) {
-      const name = ev.meta?.eventName || "";
+      const name = pulito(ev.meta?.eventName || "");
       const d = ev.meta?.date ? ` — ${formatDate(ev.meta.date)}` : "";
       return name + d;
     }
