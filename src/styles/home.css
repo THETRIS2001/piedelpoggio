@@ -400,10 +400,12 @@ html.natale .solo-estate { display: none !important; }
 .cielo-ore .kicker, .cielo-giorni .kicker { opacity: .85; margin-bottom: 12px; }
 .co-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 var(--pad), #000 calc(100% - var(--pad)), rgba(0,0,0,0)); mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 var(--pad), #000 calc(100% - var(--pad)), rgba(0,0,0,0)); }
 .co-scroll::-webkit-scrollbar { display: none; }
-.co-track { position: relative; display: grid; grid-template-columns: repeat(var(--n, 13), minmax(72px, 1fr)); width: max(100%, calc(var(--n, 13) * 72px + 2 * var(--pad))); max-width: calc(var(--max) + 0px); margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; height: 196px; }
-.co-col { position: relative; display: flex; flex-direction: column; align-items: center; }
+.co-track { position: relative; display: grid; grid-template-columns: repeat(var(--n1, 12), minmax(72px, 1fr)) 26px; width: max(100%, calc(var(--n, 13) * 72px + 2 * var(--pad))); max-width: calc(var(--max) + 0px); margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; height: 196px; }
+/* ogni ora sta in una striscia stretta (26px) appoggiata a sinistra della sua colonna: così la prima ora parte
+   proprio dove comincia la scritta "Prossime ore", e l'ultima colonna è solo la striscia (finisce al margine destro) */
+.co-col { position: relative; display: flex; flex-direction: column; align-items: center; width: 26px; justify-self: start; }
 .co-col .hh { font: 600 13px/1 var(--f-text); opacity: .9; }
-.co-col img { width: 40px; height: 40px; margin-top: 6px; filter: drop-shadow(0 2px 6px rgba(8,22,44,.12)); }
+.co-col img { width: 40px; height: 40px; max-width: none; flex: none; margin-top: 6px; filter: drop-shadow(0 2px 6px rgba(8,22,44,.12)); }
 .co-col .tt { position: absolute; left: 50%; top: var(--y, 120px); transform: translate(-50%, calc(-100% - 9px)); font: 900 23px/1 var(--f-display); font-stretch: 70%; white-space: nowrap; }
 .co-col .pp { position: absolute; bottom: 0; font-size: 12px; font-weight: 600; color: var(--fg2); }
 .co-line { position: absolute; left: 0; top: 0; height: 100%; overflow: visible; pointer-events: none; }
@@ -431,7 +433,7 @@ html.natale .solo-estate { display: none !important; }
   .cielo-ico { width: 30vw; margin-top: 0; }
   .cielo-cond { font-size: 12vw; }
   .cielo-facts { gap: 4px 16px; font-size: 14px; }
-  .co-track { grid-template-columns: repeat(var(--n, 13), 64px); width: max-content; }
+  .co-track { grid-template-columns: repeat(var(--n1, 12), 64px) 26px; width: max-content; }
   .cielo-days { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .cday { grid-template-columns: 74px 40px 34px minmax(0, 1fr) 34px; grid-template-areas: "d i tmin b mx"; column-gap: 10px; }
   .cday .d { margin: 0; }
@@ -1226,31 +1228,26 @@ body.pdp { overscroll-behavior-x: none; }
 @media (max-width: 760px) { .xt-t { font-size: 34px; } .xt-s { font-size: 15px; } }
 
 /* ==========================================================================
-   Apertura tra i monti: dietro la scritta il Terminillo innevato, davanti i monti verdi, poi casetta e chiesa.
+   Apertura: il cielo, la scritta, davanti la foto vera del Monte di Cambio (copre solo il piede delle lettere), poi casetta e chiesa.
    L'apertura finisce con un bordo netto, senza sfumature
    ========================================================================== */
-.hero-lontano, .hero-monti { position: absolute; max-width: none; height: auto; pointer-events: none; transition: filter 1.6s var(--ease); }
-.hero-lontano { z-index: 0; left: -6%; width: 112%; top: 16%; opacity: .92; filter: saturate(.85) brightness(1.04); }
-.hero-monti { z-index: 1; left: -3%; width: 106%; top: 45%; filter: drop-shadow(0 -10px 30px rgba(20, 50, 90, .18)); }
+.hero-monti { position: absolute; z-index: 1; max-width: none; height: auto; pointer-events: none; transition: filter 1.6s var(--ease);
+  /* posto qui solo finché il JavaScript non ha misurato le lettere: poi left, top e width li mette lui */
+  left: -3%; width: 106%; top: 52%; filter: drop-shadow(0 -10px 30px rgba(20, 50, 90, .16)); }
 .hero-info { position: absolute; z-index: 4; left: var(--pad); bottom: 5vh; margin: 0; color: #fff; font: 700 13px/1.3 var(--f-text); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 12px rgba(0, 30, 10, .45); }
 @media (max-width: 760px) {
-  .hero-lontano { left: -40%; width: 180%; top: 24%; }
-  /* sul telefono i monti verdi partono dal fondo dell'apertura (così non resta una striscia di cielo sotto) e salgono fino a coprire il piede di POGGIO */
-  .hero-monti { left: -62%; width: 230%; top: auto; bottom: -40px; }
+  .hero-monti { left: -40%; width: 180%; top: 58%; }
   .hero-info { bottom: auto; top: 74px; font-size: 11px; }
   /* col Natale acceso le luci appese occupano quella fascia: la riga sparisce per non accavallarsi */
   .hero-info { transition: opacity .5s ease; }
   .xmas-on .hero-info { opacity: 0; }
 }
-/* a Natale la sera scende anche sui monti */
-.xmas-on .hero-lontano { filter: saturate(.6) brightness(.62); }
+/* a Natale la sera scende anche sul monte */
 .xmas-on .hero-monti { filter: saturate(.55) brightness(.42) drop-shadow(0 -10px 30px rgba(0, 0, 0, .25)); }
-/* scorrendo: i monti lontani scendono piano con la scritta, quelli vicini salgono un po' */
+/* scorrendo via: il monte sale un poco e si mangia la scritta che scende */
 @supports (animation-timeline: view()) {
-  .sda .hero-lontano { animation: lontano-giu linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
   .sda .hero-monti { animation: monti-su linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
-  @keyframes lontano-giu { to { translate: 0 14%; } }
-  @keyframes monti-su { to { translate: 0 -6%; } }
+  @keyframes monti-su { to { translate: 0 -4%; } }
 }
 
 /* ==========================================================================

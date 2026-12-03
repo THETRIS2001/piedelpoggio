@@ -1,7 +1,7 @@
 ---
-// Testata di pagina, come l'apertura della home: blocco di colore pieno, in alto la briciola e il testo
-// d'apertura, in basso il titolo enorme che riempie la larghezza e davanti un ritaglio vero del paese.
-import { gruppoDi } from "../../data/site";
+// Testata di pagina, come l'apertura della home: blocco di colore pieno, in alto solo i salti alle parti della pagina
+// (niente briciola né frase d'apertura), in basso il titolo enorme che riempie la larghezza e davanti un ritaglio vero del paese.
+// lead e crumb restano tra le proprietà accettate per non toccare le pagine, ma non si mostrano più.
 
 interface Cut {
   /** nome del file in /public/home senza estensione, es. "cut-torre" (deve esistere anche la versione -s) */
@@ -29,21 +29,16 @@ interface Props {
   /** quanta larghezza occupa il titolo sul computer (il resto è del ritaglio), es. "72%" */
   fitw?: string;
 }
-const { title, lead, cut, num, dark = false, maxVh = 30, fitw } = Astro.props;
+const { title, cut, num, dark = false, maxVh = 30, fitw } = Astro.props;
 // slot "sotto": qualcosa che sta sotto il titolo e si muove insieme a lui (es. il sismogramma)
-const crumb = Astro.props.crumb === undefined ? gruppoDi(Astro.url.pathname) : Astro.props.crumb;
 const righe = title.split("\n");
 const ws = cut?.ws ?? [520, 900];
 ---
 <header class:list={["ph", { "no-cut": !cut, "ph-dark": dark }]}>
   {num && <span class="ph-num" aria-hidden="true">{num}</span>}
   <div class="wrap ph-top">
-    <nav class="ph-crumb kicker" aria-label="Sei qui">
-      <a href="/">Home</a>{crumb && <><span aria-hidden="true">/</span><span>{crumb}</span></>}
-    </nav>
-    {(lead || Astro.slots.has("default")) && (
+    {Astro.slots.has("default") && (
       <div class="ph-intro">
-        {lead && <p class="lead ph-lead" data-up>{lead}</p>}
         <slot />
       </div>
     )}

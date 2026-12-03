@@ -64,7 +64,7 @@
 .ph-top { position: relative; z-index: 3; padding-top: clamp(96px, 15vh, 150px); }
 .ph-crumb { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; opacity: .85; }
 .ph-crumb a { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-.ph-intro { max-width: 520px; margin-top: clamp(20px, 3.4vh, 36px); }
+.ph-intro { max-width: 520px; }
 .ph-lead { max-width: 30ch; }
 .ph-bottom { position: relative; z-index: 1; margin-top: auto; padding-top: clamp(30px, 6vh, 70px); padding-bottom: clamp(10px, 2.2vh, 26px); }
 .ph-t { font-size: clamp(56px, 15vw, 300px); line-height: .84; white-space: nowrap; text-wrap: nowrap; }

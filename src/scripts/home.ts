@@ -133,7 +133,7 @@ if (!reduce && heroWord) {
 
   // il cursore sposta i livelli: la chiesa davanti si muove più della scritta dietro
   if (finePointer) {
-    const layers: [HTMLElement | null, number][] = [[$("#hero-lontano"), 8], [heroInner, 16], [$("#hero-monti"), -14], [chiesa, -40], [chiesaNeve, -40], [insegna, -26], [insegnaNeve, -26], [badge, 52], [card, 64]];
+    const layers: [HTMLElement | null, number][] = [[heroInner, 16], [$("#hero-monti"), -14], [chiesa, -40], [chiesaNeve, -40], [insegna, -26], [insegnaNeve, -26], [badge, 52], [card, 64]];
     const movers = layers
       .filter(([el]) => el)
       .map(([el, k]) => ({ k, x: gsap.quickTo(el!, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(el!, "y", { duration: 0.9, ease: "power3" }) }));
@@ -150,6 +150,92 @@ if (!reduce && heroWord) {
     gsap.to(chiese, { yPercent: -14, scale: 1.09, transformOrigin: "50% 100%", ease: "none", scrollTrigger: st });
     if (badge) gsap.to(badge, { rotate: 160, ease: "none", scrollTrigger: st });
   }
+}
+
+// ------------------------------------------------------------------ apertura: la foto davanti copre solo il piede delle lettere
+// Si misura dove stanno davvero le lettere (riga per riga, lettera per lettera) e il profilo della foto (per ogni
+// colonna, dove comincia la parte piena): la foto si mette il più in alto possibile senza coprire più di un quinto
+// dell'altezza di nessuna lettera. Così c'è l'effetto delle lettere dietro i monti, ma la scritta si legge sempre,
+// su qualunque schermo. Se poi la foto non arriva al fondo dell'apertura, si allarga finché ci arriva.
+const fronte = $("#hero-monti") as HTMLImageElement | null;
+let profilo: Float32Array | null = null;
+function leggiProfilo(img: HTMLImageElement) {
+  const N = 320, h = Math.max(8, Math.round((N * img.naturalHeight) / img.naturalWidth));
+  const c = document.createElement("canvas");
+  c.width = N; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  g.drawImage(img, 0, 0, N, h);
+  let d: Uint8ClampedArray;
+  try { d = g.getImageData(0, 0, N, h).data; } catch { return null; }
+  const p = new Float32Array(N);
+  for (let x = 0; x < N; x++) {
+    let y = 0;
+    while (y < h && d[(y * N + x) * 4 + 3] < 110) y++;
+    p[x] = y / h;
+  }
+  return p;
+}
+// posizione di un elemento dentro l'apertura senza contare le trasformazioni (entrata, cursore, scorrimento)
+function dentro(el: HTMLElement, anc: HTMLElement) {
+  let x = 0, y = 0, e: HTMLElement | null = el;
+  while (e && e !== anc) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent as HTMLElement | null; }
+  return { x, y };
+}
+function sovrapponi() {
+  if (!fronte || !heroWord || !heroInner) return;
+  if (!fronte.complete || !fronte.naturalWidth) return;
+  if (!profilo) profilo = leggiProfilo(fronte);
+  if (!profilo) return;
+  const hw = hero.clientWidth, hh = hero.clientHeight;
+  if (!hw || !hh) return;
+  // quanto è alta una maiuscola (dal carattere vero) e dove sta la linea di base di ogni lettera: la si trova con
+  // un segnaposto alto zero messo dentro la lettera e tolto subito (sta proprio sulla linea di base)
+  const cs = getComputedStyle(heroInner);
+  const g = document.createElement("canvas").getContext("2d")!;
+  g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const cap = g.measureText("H").actualBoundingBoxAscent || parseFloat(cs.fontSize) * 0.7;
+  const lettere = $$(".ch", heroInner);
+  const scatole = (lettere.length ? lettere : [heroInner]).map((el) => {
+    const p = dentro(el, hero);
+    const seg = document.createElement("i");
+    seg.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline;margin:0;padding:0";
+    el.appendChild(seg);
+    const b = dentro(seg, hero).y;
+    seg.remove();
+    return { l: p.x, r: p.x + el.offsetWidth, b };
+  });
+  const mob = innerWidth <= 760;
+  const quota = 0.2 * cap; // quanto della lettera può stare dietro la cresta
+  const gioco = finePointer && !reduce ? 9 : 2; // il cursore muove scritta e monti in versi opposti
+  // il punto della foto da tenere in vista (la vetta, data-fuoco) va nello spazio libero tra casetta e chiesa:
+  // sul computer al 62% della larghezza, sul telefono al 45%
+  const fuoco = parseFloat(fronte.dataset.fuoco || "0.5"), dove = mob ? 0.45 : 0.62;
+  let w = hw * (mob ? 1.7 : 1.06), top = 0, h = 0, left = 0;
+  for (let giro = 0; giro < 14; giro++) {
+    h = (w * fronte.naturalHeight) / fronte.naturalWidth;
+    left = Math.min(0, Math.max(hw - w, hw * dove - fuoco * w));
+    top = -Infinity; // la foto deve stare almeno così in basso per ogni lettera: vale la lettera più esigente
+    for (const s of scatole) {
+      const inset = (s.r - s.l) * 0.12;
+      const a = Math.floor(((s.l + inset - left) / w) * profilo.length);
+      const b = Math.ceil(((s.r - inset - left) / w) * profilo.length);
+      for (let i = Math.max(0, a); i <= Math.min(profilo.length - 1, b); i++) {
+        top = Math.max(top, s.b - quota + gioco - profilo[i] * h);
+      }
+    }
+    if (!isFinite(top)) top = hh * 0.45;
+    if (top + h >= hh + 2) break;
+    w *= 1.06; // non arriva al fondo: più grande e si rifà il conto
+  }
+  Object.assign(fronte.style, { left: left.toFixed(1) + "px", width: w.toFixed(1) + "px", top: top.toFixed(1) + "px", bottom: "auto" });
+}
+if (fronte) {
+  const via = () => requestAnimationFrame(sovrapponi);
+  if (fronte.complete) via(); else fronte.addEventListener("load", via, { once: true });
+  document.fonts?.ready.then(via);
+  new ResizeObserver(via).observe(hero);
+  addEventListener("orientationchange", () => setTimeout(via, 300));
 }
 
 // ------------------------------------------------------------------ dall'alto: il riquadro si apre a tutto schermo
@@ -709,6 +795,7 @@ function ore(h: any) {
   cols.querySelectorAll(".co-col").forEach((e) => e.remove());
   const n = h.time.length;
   cols.style.setProperty("--n", String(n));
+  cols.style.setProperty("--n1", String(Math.max(0, n - 1)));
   const T = h.temperature_2m as number[];
   const lo = Math.min(...T), hi = Math.max(...T), span = Math.max(1, hi - lo);
   const yOf = (t: number) => 112 + (1 - (t - lo) / span) * 52;
