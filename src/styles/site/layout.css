@@ -132,3 +132,31 @@ main:has(> section:last-of-type.s-dark) + .ft { border-top: 1px solid color-mix(
   .ft-link a { justify-content: space-between; padding: 17px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
   .ft-link a:first-child { border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 }
+
+/* ==========================================================================
+   Testata: una barra piena in alto (non più pulsanti che galleggiano), con il nome del paese, e a destra il menu.
+   Scorrendo in giù si nasconde, risalendo torna. --hdh è la sua altezza (la usano anche gli indici che restano in alto)
+   ========================================================================== */
+:root { --hdh: 66px; }
+@media (max-width: 620px) { :root { --hdh: 58px; } }
+.hd { position: fixed; inset: 0 0 auto 0; z-index: 60; height: var(--hdh); padding: 0 var(--pad); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #fbf9f4; color: #14243a; border-bottom: 1px solid rgba(20, 36, 58, .1); transition: transform .5s var(--ease); pointer-events: auto; }
+.hd.hide { transform: translateY(-101%); }
+.hd .pill { background: transparent; box-shadow: none; }
+.hd-logo { display: inline-flex; align-items: baseline; gap: 9px; padding: 6px 0; color: inherit; text-decoration: none; }
+.hd-logo b { font: 900 22px/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; letter-spacing: .01em; }
+.hd-logo span { font: 600 11px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
+.hd-right { gap: 4px; }
+.hd-menu { height: 44px; padding: 0 0 0 14px; }
+@media (hover: hover) and (pointer: fine) { .hd .pill:hover { background: rgba(20, 36, 58, .06); } }
+@media (max-width: 620px) { .hd { inset: 0 0 auto 0; padding: 0 12px 0 16px; } .hd-logo b { font-size: 20px; } .hd-logo span { display: none; } }
+
+/* il menu aperto ha in alto la stessa barra: stesso nome a sinistra, e "Chiudi" col suo cerchio dove prima c'era "Menu" */
+.mn-top { height: var(--hdh); padding: 0 var(--pad); box-sizing: border-box; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.mn-top .pill { background: transparent; box-shadow: none; color: inherit; }
+.mn-top .hd-logo, .mn-top .mn-logo { padding: 6px 0; }
+.mn-close { height: 44px; padding: 0 0 0 14px; display: inline-flex; align-items: center; gap: 10px; }
+.mn-close::after { content: ""; width: 32px; height: 32px; border-radius: 50%; flex: none;
+  background: #fbf9f4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11 11l10 10M21 11L11 21' stroke='%2314243a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
+@media (max-width: 620px) { .mn-top { padding: 0 12px 0 16px; } .mn-top .hd-logo span, .mn-top .mn-logo span { display: none; } .mn-top .hd-logo b, .mn-top .mn-logo b { font-size: 20px; } }

@@ -133,7 +133,7 @@ if (!reduce && heroWord) {
 
   // il cursore sposta i livelli: la chiesa davanti si muove più della scritta dietro
   if (finePointer) {
-    const layers: [HTMLElement | null, number][] = [[heroInner, 16], [chiesa, -40], [chiesaNeve, -40], [insegna, -26], [insegnaNeve, -26], [badge, 52], [card, 64]];
+    const layers: [HTMLElement | null, number][] = [[$("#hero-lontano"), 8], [heroInner, 16], [$("#hero-monti"), -14], [chiesa, -40], [chiesaNeve, -40], [insegna, -26], [insegnaNeve, -26], [badge, 52], [card, 64]];
     const movers = layers
       .filter(([el]) => el)
       .map(([el, k]) => ({ k, x: gsap.quickTo(el!, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(el!, "y", { duration: 0.9, ease: "power3" }) }));

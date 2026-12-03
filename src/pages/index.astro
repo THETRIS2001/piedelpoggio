@@ -93,9 +93,6 @@ const storia = [
       if (q === "natale") natale = true;
       if (q === "estate") natale = false;
       if (natale) h.classList.add("natale");
-      // prove dell'apertura (solo per scegliere): ?hero=a, b, c, d
-      var hv = new URLSearchParams(location.search).get("hero");
-      if (hv && /^[a-d]$/.test(hv)) h.setAttribute("data-hero", hv);
       // alba e tramonto medi del mese a Piedelpoggio (ore locali), corretti poi dai dati veri
       var t = [[7.6, 16.9], [7.2, 17.6], [6.5, 18.2], [6.7, 19.8], [6.0, 20.3], [5.6, 20.8], [5.8, 20.7], [6.3, 20.2], [6.9, 19.3], [7.3, 18.4], [6.9, 16.8], [7.4, 16.6]][m];
       var hr = d.getHours() + d.getMinutes() / 60;
@@ -103,9 +100,9 @@ const storia = [
     })();
   </script>
 
-  <!-- ================================================================ testata: casa, lampadina del Natale, menu -->
+  <!-- ================================================================ testata: barra con il nome, la pallina del Natale, il menu -->
   <header class="hd" id="hd">
-    <a href="/" class="pill hd-home" aria-label="Home, Pro Loco Piedelpoggio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 10.6 12 3.8l8.4 6.8" /><path d="M5.8 9.2V20h4.6v-5.6h3.2V20h4.6V9.2" /></svg></a>
+    <a href="/" class="hd-logo" aria-label="Piedelpoggio, torna all'inizio"><b>Piedelpoggio</b><span>Pro Loco</span></a>
     <div class="hd-right">
       <button class="pill hd-xmas solo-natale" type="button" data-xmas aria-pressed="false" aria-label="Accendi o spegni il Natale sul sito" title="Accendi il Natale"><span class="xb2" aria-hidden="true"><i class="xb2-filo"></i><i class="xb2-cap"></i><img src="/home/pallina-natale.png" alt="" width="64" height="64" /></span></button>
       <button class="pill hd-menu" id="menu-open" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button>
@@ -154,34 +151,10 @@ const storia = [
       <img class="hero-insegna hero-insegna-neve solo-natale" id="hero-insegna-neve" data-src="/home/cut-insegna-neve-s.webp" data-srcset="/home/cut-insegna-neve-s.webp 415w, /home/cut-insegna-neve.webp 692w" sizes="(max-width:760px) 30vw, 22vw" alt="" aria-hidden="true" />
 
 
-      <!-- prove dell'apertura: A monti, B video, C album, D appuntamento -->
-      <img class="hv hv-a hv-a-neve" src="/home/monti-neve.webp" alt="" aria-hidden="true" loading="lazy" />
-      <img class="hv hv-a hv-a-monti" src="/home/monti.webp" alt="" aria-hidden="true" loading="lazy" />
-      <p class="hv hv-a hv-a-info">927 m &middot; ai piedi del Monte di Cambio &middot; Leonessa (RI)</p>
-      <video class="hv hv-b hv-b-video" id="hv-video" muted loop playsinline preload="none" poster="/video/hero_poster.jpg" aria-hidden="true"></video>
-      <div class="hv hv-b hv-b-velo" aria-hidden="true"></div>
-      <p class="hv hv-b hv-b-info">Benvenuti a Piedelpoggio, 927 metri ai piedi del Monte di Cambio</p>
-      <figure class="hv hv-c hv-c1"><img src="/home/st-cartolina-s.webp" alt="" loading="lazy" /></figure>
-      <figure class="hv hv-c hv-c2"><img src="/home/nat-presepe4-s.webp" alt="" loading="lazy" /></figure>
-      <figure class="hv hv-c hv-c3"><img src="/home/intro-vicolo-s.webp" alt="" loading="lazy" /></figure>
-      <figure class="hv hv-c hv-c4"><img src="/home/ev-cena-s.webp" alt="" loading="lazy" /></figure>
-      <div class="hv hv-d hv-d-app">
-        <p class="hv-d-k">Il prossimo appuntamento</p>
-        <p class="hv-d-t"><b>6</b><span>dic</span></p>
-        <p class="hv-d-n">Si accende il Natale</p>
-        <p class="hv-d-s">Domenica alle 17:30: l'albero e il presepe diffuso in tutto il borgo</p>
-      </div>
-      <div class="hv hv-d hv-d-nastro" aria-hidden="true"><div class="hv-d-giro"><span>Domenica 6 dicembre &middot; Accensione dell'albero</span><span>Presepe diffuso nel borgo</span><span>Rinfresco per gli auguri</span><span>Domenica 6 dicembre &middot; Accensione dell'albero</span><span>Presepe diffuso nel borgo</span><span>Rinfresco per gli auguri</span></div></div>
-      <script is:inline>
-        (function () {
-          if (document.documentElement.getAttribute("data-hero") !== "b") return;
-          var v = document.getElementById("hv-video");
-          v.src = innerWidth <= 900 ? "/video/hero_720.mp4" : "/video/hero_1080.mp4";
-          v.play().catch(function () {});
-        })();
-      </script>
-
-      <div class="hero-bordo" aria-hidden="true"></div>
+      <!-- i monti: dietro la scritta il Terminillo innevato, davanti i monti verdi; casetta e chiesa stanno davanti a tutto -->
+      <img class="hero-lontano" id="hero-lontano" src="/home/monti-neve.webp" srcset="/home/monti-neve-s.webp 768w, /home/monti-neve.webp 1536w" sizes="(max-width:760px) 180vw, 112vw" alt="" aria-hidden="true" />
+      <img class="hero-monti" id="hero-monti" src="/home/monti.webp" srcset="/home/monti-s.webp 768w, /home/monti.webp 1536w" sizes="(max-width:760px) 190vw, 106vw" alt="" aria-hidden="true" />
+      <p class="hero-info">927 m &middot; ai piedi del Monte di Cambio &middot; Leonessa (RI)</p>
     </section>
 
     <!-- ================================================================ adesso a piedelpoggio: il cielo vero, in diretta -->

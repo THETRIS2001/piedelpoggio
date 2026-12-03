@@ -739,10 +739,6 @@ html.xmas-on { --calce: #f8eee0; --calce-2: #ecdbc1; --monte: #2a1d19; --monte-2
 .alto.mask-on .alto-mask { display: block; }
 .alto.mask-on .alto-frame { -webkit-clip-path: none; clip-path: none; }
 
-/* l'apertura sfuma nel cielo del meteo: niente bordo, la chiesa si dissolve in basso */
-.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0), var(--cielo-top) 92%); }
-/* sopra scritta e chiesa: quando scendono scorrendo si dissolvono nel cielo, senza taglio */
-.hero-bordo { position: absolute; left: 0; right: 0; bottom: 0; height: 11vh; z-index: 3; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, color-mix(in srgb, var(--cielo-top) 18%, transparent) 45%, color-mix(in srgb, var(--cielo-top) 65%, transparent) 78%, var(--cielo-top) 100%); }
 
 /* ==========================================================================
    Movimento fatto dal browser: fluido anche su iPhone
@@ -1136,8 +1132,6 @@ body.pdp { overscroll-behavior-x: none; }
 
 
 
-/* apertura: chiesa e insegna restano nitide fino al bordo; la sfumatura in basso passa solo sotto di loro (sulla scritta) */
-.hero-bordo { z-index: 1; }
 
 /* ==========================================================================
    Più profondità: ritagli e foto si muovono a velocità diverse e si accendono entrando
@@ -1232,73 +1226,59 @@ body.pdp { overscroll-behavior-x: none; }
 @media (max-width: 760px) { .xt-t { font-size: 34px; } .xt-s { font-size: 15px; } }
 
 /* ==========================================================================
-   PROVE DELL'APERTURA (solo con ?hero=a|b|c|d): si tiene quella scelta, le altre si tolgono
+   Apertura tra i monti: dietro la scritta il Terminillo innevato, davanti i monti verdi, poi casetta e chiesa.
+   L'apertura finisce con un bordo netto, senza sfumature
    ========================================================================== */
-.hv { display: none; }
-[data-hero="a"] .hv-a, [data-hero="b"] .hv-b, [data-hero="c"] .hv-c, [data-hero="d"] .hv-d { display: block; }
-
-/* A: il paese tra i monti. Dietro la scritta il Terminillo innevato, davanti i monti verdi, poi casetta e chiesa */
-.hv-a-neve, .hv-a-monti { position: absolute; max-width: none; height: auto; pointer-events: none; }
-.hv-a-neve { z-index: 0; left: -6%; width: 112%; top: 16%; opacity: .92; filter: saturate(.85) brightness(1.04); }
-.hv-a-monti { z-index: 1; left: -3%; width: 106%; top: 45%; filter: drop-shadow(0 -10px 30px rgba(20, 50, 90, .18)); }
-.hv-a-info { position: absolute; z-index: 4; left: var(--pad); bottom: 5vh; margin: 0; color: #fff; font: 700 13px/1.3 var(--f-text); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 12px rgba(0, 30, 10, .45); }
+.hero-lontano, .hero-monti { position: absolute; max-width: none; height: auto; pointer-events: none; transition: filter 1.6s var(--ease); }
+.hero-lontano { z-index: 0; left: -6%; width: 112%; top: 16%; opacity: .92; filter: saturate(.85) brightness(1.04); }
+.hero-monti { z-index: 1; left: -3%; width: 106%; top: 45%; filter: drop-shadow(0 -10px 30px rgba(20, 50, 90, .18)); }
+.hero-info { position: absolute; z-index: 4; left: var(--pad); bottom: 5vh; margin: 0; color: #fff; font: 700 13px/1.3 var(--f-text); letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 12px rgba(0, 30, 10, .45); }
 @media (max-width: 760px) {
-  .hv-a-neve { left: -40%; width: 180%; top: 24%; }
-  .hv-a-monti { left: -45%; width: 190%; top: 50%; }
-  .hv-a-info { bottom: auto; top: 86px; font-size: 11px; }
+  .hero-lontano { left: -40%; width: 180%; top: 24%; }
+  /* sul telefono i monti verdi partono dal fondo dell'apertura (così non resta una striscia di cielo sotto) e salgono fino a coprire il piede di POGGIO */
+  .hero-monti { left: -62%; width: 230%; top: auto; bottom: -40px; }
+  .hero-info { bottom: auto; top: 74px; font-size: 11px; }
+  /* col Natale acceso le luci appese occupano quella fascia: la riga sparisce per non accavallarsi */
+  .hero-info { transition: opacity .5s ease; }
+  .xmas-on .hero-info { opacity: 0; }
 }
-
-/* B: il paese dal drone, la ripresa vera a tutto schermo e la scritta in basso */
-.hv-b-video { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
-.hv-b-velo { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(8, 22, 40, .5) 0%, rgba(8, 22, 40, 0) 28%, rgba(8, 22, 40, 0) 50%, rgba(8, 22, 40, .6) 100%); }
-[data-hero="b"] :is(.hero-chiesa, .hero-insegna) { display: none; }
-[data-hero="b"] .hero::after, [data-hero="b"] .hero-bordo { opacity: .55; }
-.hv-b-info { position: absolute; z-index: 4; margin: 0; color: #fff; font: 600 clamp(15px, 1.3vw, 19px)/1.35 var(--f-text); text-shadow: 0 1px 14px rgba(0, 0, 0, .4); }
-@media (min-width: 761px) {
-  [data-hero="b"] .hero-word { top: auto; bottom: 7vh; }
-  .hv-b-info { left: var(--pad); bottom: calc(7vh + var(--hwh, 24vh) + 10px); }
-}
-@media (max-width: 760px) {
-  [data-hero="b"] .hero { min-height: 92svh; justify-content: flex-end; padding-bottom: 9svh; }
-  .hv-b-info { position: relative; order: 1; margin: 0 var(--pad) 14px; font-size: 15px; }
+/* a Natale la sera scende anche sui monti */
+.xmas-on .hero-lontano { filter: saturate(.6) brightness(.62); }
+.xmas-on .hero-monti { filter: saturate(.55) brightness(.42) drop-shadow(0 -10px 30px rgba(0, 0, 0, .25)); }
+/* scorrendo: i monti lontani scendono piano con la scritta, quelli vicini salgono un po' */
+@supports (animation-timeline: view()) {
+  .sda .hero-lontano { animation: lontano-giu linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
+  .sda .hero-monti { animation: monti-su linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
+  @keyframes lontano-giu { to { translate: 0 14%; } }
+  @keyframes monti-su { to { translate: 0 -6%; } }
 }
 
-/* C: l'album del paese. Foto vere stampate e appoggiate attorno alla scritta */
-.hv-c { position: absolute; margin: 0; padding: 7px 7px 24px; background: #fffdf8; box-shadow: 0 18px 34px -8px rgba(10, 30, 60, .35); pointer-events: none; }
-.hv-c img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.hv-c1 { z-index: 0; left: 4%; top: 12%; width: 16vw; rotate: -7deg; }
-.hv-c2 { z-index: 0; right: 5%; top: 10%; width: 16vw; rotate: 6deg; }
-.hv-c3 { z-index: 3; left: 6%; bottom: 7%; width: 20vw; rotate: 4deg; }
-.hv-c4 { z-index: 3; right: 5%; bottom: 9%; width: 19vw; rotate: -5deg; }
-@media (max-width: 760px) {
-  .hv-c { padding: 5px 5px 16px; }
-  .hv-c1 { left: auto; right: -4vw; top: 96px; width: 40vw; rotate: 8deg; }
-  .hv-c2 { right: auto; left: 30vw; top: auto; bottom: 3svh; width: 36vw; rotate: -6deg; z-index: 3; }
-  .hv-c3, .hv-c4 { display: none !important; }
-}
+/* ==========================================================================
+   Testata: una barra piena in alto (non più pulsanti che galleggiano), con il nome del paese, e a destra il menu.
+   Scorrendo in giù si nasconde, risalendo torna. --hdh è la sua altezza (la usano anche gli indici che restano in alto)
+   ========================================================================== */
+:root { --hdh: 66px; }
+@media (max-width: 620px) { :root { --hdh: 58px; } }
+.hd { position: fixed; inset: 0 0 auto 0; z-index: 60; height: var(--hdh); padding: 0 var(--pad); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: #fbf9f4; color: #14243a; border-bottom: 1px solid rgba(20, 36, 58, .1); transition: transform .5s var(--ease); pointer-events: auto; }
+.hd.hide { transform: translateY(-101%); }
+.hd .pill { background: transparent; box-shadow: none; }
+.hd-logo { display: inline-flex; align-items: baseline; gap: 9px; padding: 6px 0; color: inherit; text-decoration: none; }
+.hd-logo b { font: 900 22px/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; letter-spacing: .01em; }
+.hd-logo span { font: 600 11px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
+.hd-right { gap: 4px; }
+.hd-menu { height: 44px; padding: 0 0 0 14px; }
+@media (hover: hover) and (pointer: fine) { .hd .pill:hover { background: rgba(20, 36, 58, .06); } }
+@media (max-width: 620px) { .hd { inset: 0 0 auto 0; padding: 0 12px 0 16px; } .hd-logo b { font-size: 20px; } .hd-logo span { display: none; } }
+.hd-xmas { width: 44px; height: 44px; }
+.xmas-on .hd { background: #fffaf2; }
 
-/* D: il prossimo appuntamento in primo piano, e un nastro che scorre con le cose da sapere */
-@media (min-width: 761px) {
-  [data-hero="d"] .hero-word { top: calc(31% - var(--hwh, 24vh) / 2); }
-  [data-hero="d"] .hero-chiesa { left: 76%; }
-  [data-hero="d"] .hero-insegna { left: 63%; }
-}
-.hv-d-app { position: absolute; z-index: 4; left: var(--pad); bottom: calc(46px + 7vh); max-width: 420px; color: #fff; text-shadow: 0 1px 14px rgba(10, 30, 60, .3); }
-.hv-d-app p { margin: 0; }
-.hv-d-k { font: 700 12.5px/1 var(--f-text); letter-spacing: .16em; text-transform: uppercase; opacity: .9; }
-.hv-d-t { display: flex; align-items: baseline; gap: 10px; margin-top: 10px !important; }
-.hv-d-t b { font: 900 clamp(84px, 8vw, 132px)/.8 var(--f-display); font-stretch: 62%; }
-.hv-d-t span { font: 900 clamp(30px, 2.6vw, 44px)/1 var(--f-display); font-stretch: 66%; text-transform: uppercase; }
-.hv-d-n { margin-top: 12px !important; font: 900 clamp(30px, 2.6vw, 44px)/.95 var(--f-display); font-stretch: 66%; text-transform: uppercase; }
-.hv-d-s { margin-top: 8px !important; font: 500 16px/1.4 var(--f-text); max-width: 34ch; }
-.hv-d-nastro { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: 46px; overflow: hidden; background: var(--monte); color: #fff; }
-.hv-d-giro { display: flex; width: max-content; height: 100%; align-items: center; animation: hv-giro 32s linear infinite; }
-.hv-d-giro span { display: inline-flex; align-items: center; gap: 26px; padding-right: 26px; font: 700 13px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
-.hv-d-giro span::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cielo-2); }
-@keyframes hv-giro { to { translate: -50% 0; } }
-@media (max-width: 760px) {
-  .hv-d-app { position: relative; order: 3; inset: auto; margin: 22px var(--pad) 0; color: #fff; }
-  [data-hero="d"] .hero-insegna { display: none; }
-  [data-hero="d"] .hero { padding-bottom: calc(33svh + 46px); }
-  [data-hero="d"] .hero-chiesa { bottom: 46px; }
-}
+/* il menu aperto ha in alto la stessa barra: stesso nome a sinistra, e "Chiudi" col suo cerchio dove prima c'era "Menu" */
+.mn-top { height: var(--hdh); padding: 0 var(--pad); box-sizing: border-box; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.mn-top .pill { background: transparent; box-shadow: none; color: inherit; }
+.mn-top .hd-logo, .mn-top .mn-logo { padding: 6px 0; }
+.mn-close { height: 44px; padding: 0 0 0 14px; display: inline-flex; align-items: center; gap: 10px; }
+.mn-close::after { content: ""; width: 32px; height: 32px; border-radius: 50%; flex: none;
+  background: #fbf9f4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11 11l10 10M21 11L11 21' stroke='%2314243a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
+@media (max-width: 620px) { .mn-top { padding: 0 12px 0 16px; } .mn-top .hd-logo span, .mn-top .mn-logo span { display: none; } .mn-top .hd-logo b, .mn-top .mn-logo b { font-size: 20px; } }

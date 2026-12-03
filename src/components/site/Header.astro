@@ -1,12 +1,10 @@
 ---
-// Testata fissa (casa e menu) e menu a tutto schermo. Uguale alla home, senza il Natale.
+// Testata fissa: una barra in alto con il nome del paese (porta alla home) e il menu. Uguale alla home, senza il Natale.
 import { MENU, SOCIAL, EMAIL } from "../../data/site";
 const qui = Astro.url.pathname.replace(/\/$/, "") || "/";
 ---
 <header class="hd" id="hd">
-  <a href="/" class="pill hd-home" aria-label="Home, Pro Loco Piedelpoggio">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 10.6 12 3.8l8.4 6.8" /><path d="M5.8 9.2V20h4.6v-5.6h3.2V20h4.6V9.2" /></svg>
-  </a>
+  <a href="/" class="hd-logo" aria-label="Piedelpoggio, torna alla home"><b>Piedelpoggio</b><span>Pro Loco</span></a>
   <div class="hd-right">
     <button class="pill hd-menu" id="menu-open" type="button" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button>
   </div>
