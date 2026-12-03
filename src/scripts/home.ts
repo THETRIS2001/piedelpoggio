@@ -486,6 +486,8 @@ if (tl) {
   };
   place();
   ScrollTrigger.addEventListener("refreshInit", place);
+  // le foto della storia arrivano dopo (caricamento pigro) e allungano la colonna: la linea si rimisura ogni volta
+  if ("ResizeObserver" in window) new ResizeObserver(() => place()).observe(tl);
   if (reduce) {
     fill.style.transform = "scaleY(1)";
     items.forEach((i) => i.classList.add("on"));
