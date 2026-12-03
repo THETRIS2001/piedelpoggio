@@ -1122,6 +1122,9 @@ body.pdp { overscroll-behavior-x: none; }
   /* la barra si riempie facendo scorrere il colore da sinistra (translate, come foto e carriola): uno scaleX che parte da 0
      Safari non lo aggiorna in tempo reale */
   .sda .est-pin.corre .est-bar i { transform: none; animation-name: est-riempi; }
+  /* "overflow: hidden" farebbe della barra un contenitore che scorre: Safari a volte legge lo scorrimento di quello
+     (sempre 0) invece di quello della pagina e il colore torna all'inizio. "clip" taglia allo stesso modo ma non scorre */
+  .sda .est-pin.corre .est-bar { overflow: clip; }
   .sda .est-pin.corre .cut-carriola { animation-name: est-spingi; }
   /* valori fissi, senza variabili: così Safari (da iOS 26.4) muove foto, carriola e barra nel processo che fa
      scorrere la pagina, in sincronia col dito, e la fascia ferma non trema. 100% = la larghezza dell'elemento stesso */
