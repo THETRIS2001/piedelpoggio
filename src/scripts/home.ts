@@ -265,6 +265,15 @@ if (fronte) {
   if (dietro && !dietro.complete) dietro.addEventListener("load", via, { once: true });
   document.fonts?.ready.then(via);
   new ResizeObserver(via).observe(hero);
+  // col Natale acceso sul telefono la scritta scende per fare posto alle lucine: le montagne si rimettono a posto
+  let prima = html.classList.contains("xmas-on");
+  new MutationObserver(() => {
+    const ora = html.classList.contains("xmas-on");
+    if (ora === prima) return;
+    prima = ora;
+    via();
+    setTimeout(via, 450);
+  }).observe(html, { attributes: true, attributeFilter: ["class"] });
   addEventListener("orientationchange", () => setTimeout(via, 300));
 }
 
