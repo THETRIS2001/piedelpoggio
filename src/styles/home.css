@@ -1047,3 +1047,11 @@ body.pdp { overscroll-behavior-x: none; }
   .pdp .btn:hover::after { transform: translateX(4px); }
 }
 .pdp .btn:active { transform: none; opacity: .7; }
+
+/* apertura senza il meteo (sta già nella sezione sotto): sul telefono la scritta sale sotto la testata,
+   a Natale lascia il posto alle lucine */
+@media (max-width: 760px) {
+  .hero { padding-top: 108px; }
+  .xmas-on .hero { padding-top: 150px; }
+}
+.cielo-upd:empty, .cielo-upd-w:has(.cielo-upd:empty) { display: none; }

@@ -820,7 +820,8 @@ async function meteo() {
   $("#c-sr")!.textContent = hm(d.sunrise[0]);
   $("#c-ss")!.textContent = hm(d.sunset[0]);
   $("#c-facts")!.hidden = false;
-  $("#c-upd")!.textContent = datiVecchi ? `Ultimi dati disponibili: ore ${hm(c.time)} · Open-Meteo` : `Aggiornato alle ${hm(c.time)} · dati Open-Meteo`;
+  // l'ora dell'aggiornamento non si mostra; resta solo l'avviso se i dati sono vecchi (la fonte è citata nelle Note tecniche)
+  $("#c-upd")!.textContent = datiVecchi ? `Ultimi dati disponibili: ore ${hm(c.time)}` : "";
 
   ore(paese.hourly);
   const fmt = new Intl.DateTimeFormat("it-IT", { weekday: "short" });
