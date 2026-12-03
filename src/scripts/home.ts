@@ -315,7 +315,7 @@ if (!reduce) {
   $$("[data-par]").forEach((el) => {
     const d = parseFloat(el.dataset.par || "0") * k;
     el.style.setProperty("--par", d.toFixed(1));
-    if (jsScroll) gsap.fromTo(el, { y: -d / 2 }, { y: d / 2, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
+    if (jsScroll) gsap.fromTo(el, { y: -d * 0.9 }, { y: d * 0.9, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
   });
 }
 

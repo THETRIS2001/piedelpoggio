@@ -737,7 +737,6 @@ html.xmas-on { --calce: #f8eee0; --calce-2: #ecdbc1; --monte: #2a1d19; --monte-2
 .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0), var(--cielo-top) 92%); }
 /* sopra scritta e chiesa: quando scendono scorrendo si dissolvono nel cielo, senza taglio */
 .hero-bordo { position: absolute; left: 0; right: 0; bottom: 0; height: 11vh; z-index: 3; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, color-mix(in srgb, var(--cielo-top) 18%, transparent) 45%, color-mix(in srgb, var(--cielo-top) 65%, transparent) 78%, var(--cielo-top) 100%); }
-.hero-chiesa { -webkit-mask-image: linear-gradient(180deg, #000 80%, rgba(0,0,0,0) 99%); mask-image: linear-gradient(180deg, #000 80%, rgba(0,0,0,0) 99%); }
 
 /* ==========================================================================
    Movimento fatto dal browser: fluido anche su iPhone
@@ -883,7 +882,6 @@ body.pdp { overscroll-behavior-x: none; }
 .hero-insegna {
   position: absolute; z-index: 2; bottom: .6vh; left: 49.5%; height: 41vh; width: auto; max-width: none; aspect-ratio: 692 / 1000;
   --tx: -50%; translate: var(--tx) 0; will-change: transform; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 88%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(180deg, #000 88%, rgba(0,0,0,0) 100%);
 }
 .hero-insegna-neve { opacity: 0; transition: opacity 6s ease 1.6s, filter 1.6s var(--ease); }
 .xmas-on .hero-insegna-neve { opacity: 1; }
@@ -1103,4 +1101,34 @@ body.pdp { overscroll-behavior-x: none; }
   .est-via .est-bar { margin-top: 74px; }
   .cut-carriola { width: 96px; }
   .cut-vallezza { left: 0; width: 31vw; }
+}
+
+/* apertura: chiesa e insegna restano nitide fino al bordo; la sfumatura in basso passa solo sotto di loro (sulla scritta) */
+.hero-bordo { z-index: 1; }
+
+/* ==========================================================================
+   Più profondità: ritagli e foto si muovono a velocità diverse e si accendono entrando
+   ========================================================================== */
+@supports (animation-timeline: view()) {
+  @keyframes ritaglio-par { from { translate: 0 calc(var(--par, 0) * -0.9px); } to { translate: 0 calc(var(--par, 0) * 0.9px); } }
+  @keyframes cresce { from { scale: .84; } to { scale: 1; } }
+  @keyframes cornice-in { from { scale: .84; } to { scale: 1; } }
+  @keyframes foto-zoom { from { scale: 1.55; } to { scale: 1.28; } }
+  @keyframes foto-par { from { translate: 0 -11%; } to { translate: 0 11%; } }
+  @keyframes targa-oscilla { from { rotate: var(--r0); } to { rotate: var(--r1); } }
+  @keyframes dondola { from { rotate: -4deg; } to { rotate: 3deg; } }
+
+  /* ritagli: salgono più veloci della pagina e crescono entrando, appoggiati alla base */
+  .sda [data-par] { transform-origin: 50% 100%; animation: ritaglio-par linear both, cresce linear both; animation-timeline: view(), view(); animation-range: cover 0% cover 100%, entry 0% cover 45%; }
+  /* la fioriera appesa dondola dal gancio */
+  .sda .hang .cut-gerani { transform-origin: 50% 0; animation: ritaglio-par linear both, dondola linear both; animation-timeline: view(), view(); animation-range: cover 0% cover 100%, cover 0% cover 100%; }
+  /* le targhe delle piazzette oscillano appese al muro */
+  .t-rosa { --r0: -11deg; --r1: 0deg; }
+  .t-caduti { --r0: 10deg; --r1: -3deg; }
+  .sda .intro-photos .targa { transform-origin: 50% 0; animation: ritaglio-par linear both, targa-oscilla linear both; animation-timeline: view(), view(); animation-range: cover 0% cover 100%, cover 0% cover 100%; }
+
+  /* foto nelle cornici: la cornice si apre entrando, la foto dentro si allontana e poi scorre */
+  .sda :is(.arch, .pillv, .tl-ph):not([data-par]) { animation: cornice-in linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  .sda :is(.arch, .pillv, .tl-ph) > img { scale: 1.28; animation: foto-par linear both, foto-zoom linear both; animation-timeline: --ph, --ph; animation-range: cover 0% cover 100%, entry 0% entry 100%; }
+  .sda .tl-ph { transform-origin: 0 50%; }
 }
