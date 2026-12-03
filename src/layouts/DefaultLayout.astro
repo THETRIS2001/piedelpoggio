@@ -88,6 +88,14 @@ const fullTitle =
     <link rel="canonical" href={Astro.url} />
   </head>
   <body class="pdp">
+    <script is:inline>
+      // l'anello attorno a pulsanti e link si vede solo a chi naviga col tasto Tab: al tocco o al clic mai
+      (function () {
+        var h = document.documentElement;
+        addEventListener("keydown", function (e) { if (e.key === "Tab") h.classList.add("kbd"); }, true);
+        addEventListener("pointerdown", function () { h.classList.remove("kbd"); }, true);
+      })();
+    </script>
     <slot />
   </body>
 </html>

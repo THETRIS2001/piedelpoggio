@@ -86,7 +86,7 @@ import BookingCalendar from "../components/BookingCalendar.tsx";
   .bk-g.scelto .bk-ora { color: #fff; }
   .bk-g.scelto.pieno::after { background: #fff; }
   @media (hover: hover) and (pointer: fine) { .bk-g:not(.vuoto):not(.passato):not(.scelto):hover { background: color-mix(in srgb, var(--acc2) 40%, transparent); } }
-  .bk-g:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
+  html.kbd .bk-g:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
   .bk-leg { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 13px; opacity: .8; }
   .bk-leg span { display: inline-flex; align-items: center; gap: 8px; }
   .bk-leg span::before { content: ""; width: 12px; height: 12px; border-radius: 2px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }

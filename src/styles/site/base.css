@@ -70,8 +70,11 @@ body.pdp {
 @media (max-width: 640px) {
   .pdp :is(a, button):not(.btn):not(.field *) { min-height: 0; }
 }
-/* focus visibile solo con la tastiera */
-.pdp :focus-visible:not(input, textarea, select) { outline: 3px solid var(--acc) !important; outline-offset: 3px; border-radius: 6px; }
+/* niente lampo grigio di iOS quando si tocca un pulsante o un link */
+.pdp { -webkit-tap-highlight-color: transparent; }
+/* focus visibile solo navigando con il tasto Tab (classe kbd su <html>, vedi DefaultLayout): al tocco e al clic nessun anello.
+   Non cambia mai la forma dell'elemento: un pulsante tondo resta tondo */
+html.kbd .pdp :focus-visible:not(input, textarea, select) { outline: 2px solid var(--acc) !important; outline-offset: 3px; }
 /* i campi in cui si scrive hanno il loro segno, più quieto: solo il bordo che cambia colore */
 .pdp :is(input, textarea, select):focus, .pdp :is(input, textarea, select):focus-visible { outline: none !important; }
 
