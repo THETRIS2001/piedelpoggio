@@ -95,7 +95,7 @@ const feste = ["ev-palio", "ev-cena", "ev-pallavolo", "ev-sarabanda", "ev-spritz
           <h2 class="display h-l" data-split>Programma {currentProgramYear}</h2>
         </div>
         <a class="pg-poster" href={currentProgramPath} data-zoom data-cap={`Programma Estivo ${currentProgramYear}`} data-up>
-          <img src={currentProgramPath} alt={`Programma Estivo ${currentProgramYear}`} id="programma-img" />
+          <img src={currentProgramPath} alt={`Programma Estivo ${currentProgramYear}`} id="programma-img" onerror="var a=this.parentElement;a.classList.add('rotto');a.removeAttribute('href');a.removeAttribute('data-zoom')" />
           <span class="pg-lente" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" /></svg></span>
         </a>
       </div>
@@ -144,6 +144,9 @@ const feste = ["ev-palio", "ev-cena", "ev-pallavolo", "ev-sarabanda", "ev-spritz
   .pg-lente { position: absolute; right: 16px; bottom: 16px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--acc2); color: var(--ink); transition: scale .35s cubic-bezier(.16, 1, .3, 1); }
   .pg-lente svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   @media (hover: hover) and (pointer: fine) { .pg-poster:hover img { scale: 1.03; } .pg-poster:hover .pg-lente { scale: 1.12; } }
+  .pg-poster.rotto { display: grid; place-items: center; width: min(100%, 520px); aspect-ratio: 3 / 4; cursor: default; box-shadow: none; border: 2px dashed color-mix(in srgb, currentColor 25%, transparent); }
+  .pg-poster.rotto img, .pg-poster.rotto .pg-lente { display: none; }
+  .pg-poster.rotto::after { content: attr(data-cap); font: 900 24px/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; opacity: .45; }
   .pg-prec { position: sticky; top: 100px; }
   .pg-anni { border-top: 2px solid currentColor; }
   .pg-anni a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 22px; align-items: baseline; padding: 20px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); cursor: zoom-in; transition: color .25s; }

@@ -186,7 +186,18 @@ function adatta() {
     el.style.fontSize = "100px";
     const w = inner.getBoundingClientRect().width;
     const maxVh = parseFloat(el.dataset.fit || "30");
-    const size = Math.min((100 * avail) / w, (innerHeight * maxVh) / 100);
+    let size = Math.min((100 * avail) / w, (innerHeight * maxVh) / 100);
+    // titolo della testata sul computer: deve stare tutto nella prima schermata, sotto i testi in alto
+    const ph = el.classList.contains("ph-t") && innerWidth > 900 ? el.closest<HTMLElement>(".ph") : null;
+    const top = ph?.querySelector<HTMLElement>(".ph-top");
+    const bottom = el.closest<HTMLElement>(".ph-bottom");
+    if (ph && top && bottom) {
+      const bcs = getComputedStyle(bottom);
+      const sopra = top.getBoundingClientRect().bottom - ph.getBoundingClientRect().top;
+      const spazio = Math.min(innerHeight, 1060) - sopra - parseFloat(bcs.paddingTop) - parseFloat(bcs.paddingBottom) - 8;
+      const righe = Math.max(1, el.querySelectorAll(".ln").length);
+      size = Math.min(size, Math.max(64, spazio / (righe * 0.86)));
+    }
     el.style.fontSize = size.toFixed(2) + "px";
   });
 }
