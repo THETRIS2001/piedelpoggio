@@ -1,0 +1,29 @@
+---
+// Piede comune: chi siamo, mail, tutte le pagine, la parola enorme che sale lettera per lettera.
+import { MENU, EMAIL } from "../../data/site";
+---
+<footer class="ft">
+  <div class="wrap">
+    <div class="ft-top">
+      <p class="ft-lead">La Pro Loco di Piedelpoggio, frazione di Leonessa (RI).</p>
+      <a class="ft-mail" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+    </div>
+    <nav class="ft-links" aria-label="Tutte le pagine">
+      {MENU.map((g) => (
+        <div>
+          <h4 class="kicker">{g.t}</h4>
+          {g.l.map(([t, h]) => <a href={h}>{t}</a>)}
+        </div>
+      ))}
+    </nav>
+    <p class="ft-word" id="ft-word" aria-hidden="true">Piedelpoggio</p>
+    <div class="ft-bot">
+      <span>© {new Date().getFullYear()} Pro Loco Piedelpoggio</span>
+      <span>
+        <a href="https://it.wikipedia.org/wiki/Piedelpoggio" target="_blank" rel="noopener">Wikipedia</a> ·
+        <a href="http://www.piedelpoggio.it/" target="_blank" rel="noopener">Sito storico</a> ·
+        <a href="/info/note-tecniche">Note tecniche</a>
+      </span>
+    </div>
+  </div>
+</footer>

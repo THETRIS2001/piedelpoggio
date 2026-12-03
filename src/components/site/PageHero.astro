@@ -1,0 +1,68 @@
+---
+// Testata di pagina, come l'apertura della home: blocco di colore pieno, in alto la briciola e il testo
+// d'apertura, in basso il titolo enorme che riempie la larghezza e davanti un ritaglio vero del paese.
+import { gruppoDi } from "../../data/site";
+
+interface Cut {
+  /** nome del file in /public/home senza estensione, es. "cut-torre" (deve esistere anche la versione -s) */
+  src: string;
+  alt?: string;
+  /** larghezze in pixel della versione piccola e di quella grande */
+  ws?: [number, number];
+  /** altezza sul computer (es. "64vh") e larghezza sul telefono (es. "70vw") */
+  h?: string;
+  w?: string;
+  /** spostamento a destra sul computer, es. "6vw" (negativo = esce dal bordo) */
+  right?: string;
+}
+interface Props {
+  title: string;
+  lead?: string;
+  crumb?: string | null;
+  cut?: Cut;
+  /** numero o parola enorme in trasparenza dietro (es. "1703") */
+  num?: string;
+  /** testata scura (fondo del tema scuro al posto del colore della testata) */
+  dark?: boolean;
+  /** altezza massima delle righe del titolo, in % dell'altezza dello schermo */
+  maxVh?: number;
+  /** quanta larghezza occupa il titolo sul computer (il resto è del ritaglio), es. "72%" */
+  fitw?: string;
+}
+const { title, lead, cut, num, dark = false, maxVh = 30, fitw } = Astro.props;
+const crumb = Astro.props.crumb === undefined ? gruppoDi(Astro.url.pathname) : Astro.props.crumb;
+const righe = title.split("\n");
+const ws = cut?.ws ?? [520, 900];
+---
+<header class:list={["ph", { "no-cut": !cut, "ph-dark": dark }]}>
+  {num && <span class="ph-num" aria-hidden="true">{num}</span>}
+  <div class="wrap ph-top">
+    <nav class="ph-crumb kicker" aria-label="Sei qui">
+      <a href="/">Home</a>{crumb && <><span aria-hidden="true">/</span><span>{crumb}</span></>}
+    </nav>
+    {(lead || Astro.slots.has("default")) && (
+      <div class="ph-intro">
+        {lead && <p class="lead ph-lead" data-up>{lead}</p>}
+        <slot />
+      </div>
+    )}
+  </div>
+  <div class="wrap ph-bottom">
+    <h1 class="display ph-t" data-split="pre" data-fit={maxVh} aria-label={righe.join(" ")} style={fitw ? `--fitw:${fitw}` : undefined}>
+      <span class="ph-fit" aria-hidden="true">{righe.map((r, i) => <span class="ln-mask"><span class="ln" style={`--i:${i}`}>{r}</span></span>)}</span>
+    </h1>
+  </div>
+  <slot name="art" />
+  {cut && (
+    <img
+      class="ph-cut"
+      src={`/home/${cut.src}.webp`}
+      srcset={`/home/${cut.src}-s.webp ${ws[0]}w, /home/${cut.src}.webp ${ws[1]}w`}
+      sizes={`(max-width:900px) ${cut.w ?? "70vw"}, 40vw`}
+      alt={cut.alt ?? ""}
+      aria-hidden={cut.alt ? undefined : "true"}
+      style={`--ch:${cut.h ?? "62vh"};--cw:${cut.w ?? "70vw"};${cut.right ? `--cr:${cut.right};` : ""}`}
+      fetchpriority="high"
+    />
+  )}
+</header>

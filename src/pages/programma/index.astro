@@ -1,8 +1,10 @@
 ---
 export const prerender = false;
 
-import DefaultLayout from "../../layouts/DefaultLayout.astro";
-import Lightbox from "../../components/Lightbox";
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import Next from "../../components/site/Next.astro";
+import Zoom from "../../components/site/Zoom.astro";
 import {
   parseProgrammaPrecedente,
   sortProgrammiByYear,
@@ -61,327 +63,99 @@ const currentProgramYear = currentProgram ? currentProgram.anno : 2026;
 const currentProgramPath = currentProgram
   ? currentProgram.path
   : "/documents/Programmi%20estivi/Programma%20estivo%20corrente.png";
+const prec = previousPrograms;
+// le feste dell'estate, per il nastro di foto sotto la testata
+const feste = ["ev-palio", "ev-cena", "ev-pallavolo", "ev-sarabanda", "ev-spritziamo", "ev-giochi", "ev-tressette", "ev-fettuccine", "ev-pingpong", "ev-briscola"];
 ---
+<PageLayout title="Programma estivo" description="Tutti gli eventi e le manifestazioni di Piedelpoggio, borgo montano nel cuore del Lazio." theme="sole">
+  <PageHero
+    title={"Programma\nestivo"}
+    lead="Scopri il programma estivo"
+    fitw="61%"
+    cut={{ src: "cut-gerani", alt: "Una fioriera di gerani rossi e fucsia", ws: [520, 1200], h: "44vh", w: "62vw" }}
+  >
+    <div class="btns mt-m" data-up>
+      <a class="btn down" href="#programma">Programma {currentProgramYear}</a>
+      {prec.length > 0 && <a class="btn line down" href="#precedenti">Programmi Precedenti</a>}
+    </div>
+  </PageHero>
 
-<DefaultLayout
-  title="Programma - Piedelpoggio"
-  description="Tutti gli eventi e le manifestazioni di Piedelpoggio, borgo montano nel cuore del Lazio."
->
-  <main class="bg-white">
-    <!-- Hero Section -->
-    <section class="hero-section">
-      <!-- Background with gradient -->
-      <div
-        class="absolute inset-0 bg-gradient-to-b from-red-100/70 via-red-50/50 to-transparent"
-      >
-      </div>
-
-      <!-- Decorative elements -->
-
-      <div
-        class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-3xl opacity-40"
-        style="background: radial-gradient(circle, rgba(255, 36, 0, 0.12) 0%, rgba(255, 36, 0, 0.04) 60%, transparent 100%);"
-      >
-      </div>
-
-      <div class="relative z-10 container mx-auto px-4 text-center">
-        <div class="animate-fade-in">
-          <div class="flex items-center justify-center mb-8">
-            <div
-              class="hidden md:flex w-20 h-20 rounded-xl sm:rounded-2xl items-center justify-center shadow-xl mr-6"
-              style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-            >
-              <svg
-                class="w-10 h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                ></path>
-              </svg>
-            </div>
-            <h1
-              class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight"
-            >
-              <span
-                class="bg-gradient-to-r from-red-700 via-red-600 to-red-500 bg-clip-text text-transparent"
-              >
-                PROGRAMMA ESTIVO
-              </span>
-            </h1>
-          </div>
-          <div
-            class="w-32 h-1.5 rounded-full mx-auto mb-8"
-            style="background: linear-gradient(to right, #FF2400, #E01E00, #CC1A00);"
-          >
-          </div>
-          <p
-            class="text-lg md:text-xl lg:text-2xl text-gray-600 max-w-6xl mx-auto leading-relaxed font-medium mb-6 md:mb-16"
-          >
-            Scopri il programma estivo
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Contenuto principale -->
-    <section class="pt-4 pb-16">
-      <div class="container mx-auto px-4">
-        <!-- Sezione Programma Estivo -->
-        <!-- Contenuto senza riquadro esterno: i programmi precedenti si
-             estendono verso il basso quanto serve, scorrendo con la pagina. -->
-        <div class="max-w-6xl mx-auto mb-12">
-          <div class="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-8">
-              <!-- Colonna sinistra: Programma Corrente -->
-              <div class="">
-                <div class="flex items-center gap-4 mb-6">
-                  <div
-                    class="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
-                    style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-                  >
-                    <svg
-                      class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                      ></path>
-                    </svg>
-                  </div>
-                  <div>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">
-                      Programma {currentProgramYear}
-                    </h2>
-                  </div>
-                </div>
-
-                <div
-                  class="inline-block rounded-lg overflow-hidden border border-gray-200 bg-white cursor-pointer shadow-lg hover:shadow-xl transition-shadow"
-                  id="programma-container"
-                >
-                  <img
-                    src={currentProgramPath}
-                    alt={`Programma Estivo ${currentProgramYear}`}
-                    class="max-h-[70vh] h-auto w-auto max-w-full rounded-lg"
-                    id="programma-img"
-                  />
-                </div>
-              </div>
-
-              <!-- Colonna destra: Programmi Precedenti -->
-              <div class="">
-                <div class="flex items-center gap-4 mb-6">
-                  <div
-                    class="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg bg-gray-100"
-                  >
-                    <svg
-                      class="w-6 h-6 sm:w-8 sm:h-8 text-gray-600"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                      ></path>
-                    </svg>
-                  </div>
-                  <h3 class="text-2xl sm:text-3xl font-bold text-gray-900">
-                    Programmi Precedenti
-                  </h3>
-                </div>
-
-                <div class="space-y-4">
-                  {
-                    previousPrograms.map((programma, index) => (
-                      <div class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 hover:shadow-2xl transition-all duration-300">
-                        <div class="flex items-center space-x-4 mb-6">
-                          <div class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-r from-red-300 to-red-400 rounded-lg flex items-center justify-center">
-                            <span class="text-white font-bold text-sm md:text-lg">
-                              {programma.anno}
-                            </span>
-                          </div>
-                          <h4 class="text-xl font-bold text-gray-900">
-                            Programma {programma.anno}
-                          </h4>
-                        </div>
-                        <p class="text-gray-600 text-sm mb-6">
-                          Programma completo delle attività estive dell'anno{" "}
-                          {programma.anno}
-                        </p>
-                        <a
-                          href={programma.path}
-                          class="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-100/50 py-2.5 px-4 rounded-lg transition-colors duration-300 block text-center font-medium inline-flex items-center justify-center gap-2"
-                          id={`btn-programma-${programma.anno}`}
-                        >
-                          <svg
-                            class="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                            />
-                          </svg>
-                          Visualizza
-                        </a>
-                      </div>
-                    ))
-                  }
-                </div>
-              </div>
-            </div>
-          </div>
-
-      </div>
-    </section>
-  </main>
-
-  <!-- Lightbox per immagine programma -->
-  <div id="programma-lightbox" class="lightbox-overlay" style="display: none;">
-    <div class="lightbox-container">
-      <img
-        id="lightbox-img"
-        src=""
-        alt="Programma Estivo"
-        class="lightbox-image"
-      />
+  <!-- le feste dell'estate scorrono sotto la testata -->
+  <div class="pg-nastro" aria-hidden="true">
+    <div class="pg-nastro-in">
+      {[...feste, ...feste].map((f, i) => <img src={`/home/${f}-s.webp`} alt="" loading={i < 6 ? "eager" : "lazy"} decoding="async" class:list={{ alt: i % 2 }} />)}
     </div>
   </div>
-</DefaultLayout>
 
-<script>
-  import { attachPhotoZoom } from "../../lib/photoZoom";
+  <section class="sec s-bg" id="programma" data-zoom-group>
+    <div class="wrap pg-grid">
+      <div class="pg-corrente">
+        <div class="pg-h">
+          <p class="kicker k-acc" data-up>L'estate a Piedelpoggio</p>
+          <h2 class="display h-l" data-split>Programma {currentProgramYear}</h2>
+        </div>
+        <a class="pg-poster" href={currentProgramPath} data-zoom data-cap={`Programma Estivo ${currentProgramYear}`} data-up>
+          <img src={currentProgramPath} alt={`Programma Estivo ${currentProgramYear}`} id="programma-img" />
+          <span class="pg-lente" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" /></svg></span>
+        </a>
+      </div>
 
-  document.addEventListener("DOMContentLoaded", () => {
-    const programmaImg = document.getElementById(
-      "programma-img",
-    ) as HTMLImageElement;
-    const programmaContainer = document.getElementById("programma-container");
-    const lightbox = document.getElementById("programma-lightbox");
-    const lightboxImg = document.getElementById(
-      "lightbox-img",
-    ) as HTMLImageElement;
+      <div class="pg-prec" id="precedenti">
+        <div class="pg-h">
+          <p class="kicker k-acc" data-up>Archivio</p>
+          <h3 class="display h-m" data-split>Programmi Precedenti</h3>
+        </div>
+        {prec.length === 0 ? (
+          <p data-up>Nessun programma precedente.</p>
+        ) : (
+          <div class="pg-anni" data-stagger>
+            {prec.map((p) => (
+              <a href={p.path} data-zoom data-cap={`Programma Estivo ${p.anno}`} id={`btn-programma-${p.anno}`}>
+                <b>{p.anno}</b>
+                <span><strong>Programma {p.anno}</strong>Programma completo delle attività estive dell'anno {p.anno}</span>
+                <em>Visualizza<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></em>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
 
-    if (programmaContainer && lightbox && lightboxImg && programmaImg) {
-      // Stesso zoom della galleria: pinch sulla sola immagine, la pagina non
-      // scala, così il programma si può leggere ingrandendolo.
-      const photoZoom = attachPhotoZoom(lightboxImg, lightbox);
+  <Next href="/media" title="Le foto" theme="notte" dark />
+  <Zoom />
+</PageLayout>
 
-      const openLightbox = (imgSrc: string) => {
-        photoZoom.reset();
-        lightboxImg.src = imgSrc;
+<style is:global>
+  /* nastro di foto delle feste */
+  .pg-nastro { overflow: hidden; background: var(--ph); padding: 0 0 clamp(26px, 4vh, 44px); }
+  .pg-nastro-in { display: flex; gap: 14px; width: max-content; animation: pg-scorri 70s linear infinite; }
+  .pg-nastro img { height: clamp(120px, 17vw, 230px); width: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; rotate: -1.5deg; }
+  .pg-nastro img.alt { rotate: 1.5deg; translate: 0 10px; }
+  @keyframes pg-scorri { to { transform: translateX(-50%); } }
+  .reduce .pg-nastro-in { animation: none; }
+  @media (hover: hover) and (pointer: fine) { .pg-nastro:hover .pg-nastro-in { animation-play-state: paused; } }
 
-        const img = new Image();
-        img.onload = () => {
-          const maxWidth = window.innerWidth * 0.9;
-          const maxHeight = window.innerHeight * 0.9;
-          const scaleWidth = maxWidth / img.naturalWidth;
-          const scaleHeight = maxHeight / img.naturalHeight;
-          const scale = Math.min(scaleWidth, scaleHeight);
-
-          lightboxImg.style.width = `${img.naturalWidth * scale}px`;
-          lightboxImg.style.height = `${img.naturalHeight * scale}px`;
-        };
-        img.src = imgSrc;
-
-        lightbox.style.display = "flex";
-        document.body.style.overflow = "hidden";
-      };
-
-      // Apri lightbox per programma principale
-      programmaContainer.addEventListener("click", () =>
-        openLightbox(programmaImg.src),
-      );
-
-      // Apri lightbox per tutti i programmi precedenti
-      const programmaBtns = document.querySelectorAll('[id^="btn-programma-"]');
-      programmaBtns.forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.preventDefault();
-          const href = (btn as HTMLAnchorElement).href;
-          openLightbox(href);
-        });
-      });
-
-      // Si chiude cliccando fuori dall'immagine: un tap sull'immagine no,
-      // altrimenti si chiuderebbe proprio mentre la si sta guardando da vicino.
-      lightbox.addEventListener("click", (e) => {
-        if ((e.target as HTMLElement | null)?.closest("#lightbox-img")) return;
-        lightbox.style.display = "none";
-        document.body.style.overflow = "unset";
-        photoZoom.reset();
-      });
-
-      // Chiudi con ESC
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && lightbox.style.display === "flex") {
-          photoZoom.reset();
-          lightbox.style.display = "none";
-          document.body.style.overflow = "unset";
-        }
-      });
-    }
-  });
-</script>
-
-<style>
-  .lightbox-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    cursor: pointer;
-  }
-
-  .lightbox-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .lightbox-image {
-    max-width: 90vw;
-    max-height: 90vh;
-    object-fit: contain;
-    border-radius: 8px;
-  }
-
-  /* Hide scrollbar utility for previous programs container */
-  .scrollbar-hidden::-webkit-scrollbar {
-    display: none; /* Safari and Chrome */
-  }
-  .scrollbar-hidden {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+  .pg-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(40px, 6vw, 110px); align-items: start; }
+  .pg-h { margin-bottom: clamp(26px, 4vh, 44px); }
+  .pg-h .kicker { margin-bottom: 14px; }
+  .pg-poster { position: relative; display: inline-block; max-width: 100%; border-radius: 4px; overflow: hidden; cursor: zoom-in; box-shadow: 0 40px 80px -40px rgba(29, 43, 83, .55); background: var(--bg2); }
+  .pg-poster img { display: block; max-width: 100%; max-height: 82vh; width: auto; height: auto; transition: scale .9s cubic-bezier(.16, 1, .3, 1); }
+  .pg-lente { position: absolute; right: 16px; bottom: 16px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--acc2); color: var(--ink); transition: scale .35s cubic-bezier(.16, 1, .3, 1); }
+  .pg-lente svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  @media (hover: hover) and (pointer: fine) { .pg-poster:hover img { scale: 1.03; } .pg-poster:hover .pg-lente { scale: 1.12; } }
+  .pg-prec { position: sticky; top: 100px; }
+  .pg-anni { border-top: 2px solid currentColor; }
+  .pg-anni a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 22px; align-items: baseline; padding: 20px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); cursor: zoom-in; transition: color .25s; }
+  .pg-anni b { grid-row: span 2; font: 900 clamp(52px, 5vw, 92px)/.8 var(--f-display); font-stretch: 62%; color: var(--acc); }
+  .pg-anni span { font-size: 15px; opacity: .8; }
+  .pg-anni strong { display: block; margin-bottom: 4px; font: 900 clamp(20px, 1.6vw, 26px)/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; opacity: 1; }
+  .pg-anni em { grid-column: 2; display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font: 700 12.5px/1 var(--f-text); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+  .pg-anni em svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: translate .3s; }
+  @media (hover: hover) and (pointer: fine) { .pg-anni a:hover { color: var(--acc); } .pg-anni a:hover em svg { translate: 4px 0; } }
+  @media (max-width: 900px) {
+    .pg-grid { grid-template-columns: minmax(0, 1fr); }
+    .pg-prec { position: static; }
+    .pg-poster img { max-height: none; width: 100%; }
   }
 </style>

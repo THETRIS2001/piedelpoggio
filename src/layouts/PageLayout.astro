@@ -1,0 +1,38 @@
+---
+// Layout di tutte le pagine tranne la home: testata e menu, contenuto, piede.
+// Il tema colore (classi .th-* in styles/site/base.css) vale per tutta la pagina.
+import DefaultLayout from "./DefaultLayout.astro";
+import Header from "../components/site/Header.astro";
+import Footer from "../components/site/Footer.astro";
+import type { Theme } from "../data/site";
+import "../styles/site/index.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  theme?: Theme;
+  image?: string;
+  noindex?: boolean;
+}
+const { title, description, theme = "cielo", image, noindex = false } = Astro.props;
+---
+<DefaultLayout title={title} description={description} image={image} noindex={noindex} bare={true}>
+  <script is:inline>
+    // prima che si veda qualcosa: JavaScript attivo (le comparse partono nascoste).
+    // Se lo script delle animazioni non parte entro 3 secondi, si mostra tutto subito.
+    (function () {
+      var h = document.documentElement;
+      h.classList.add("js");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) h.classList.add("reduce");
+      setTimeout(function () { if (!window.__pdpOk) h.classList.add("reduce"); }, 3000);
+    })();
+  </script>
+  <div class={`pg th-${theme}`}>
+    <Header />
+    <main id="main"><slot /></main>
+    <Footer />
+  </div>
+  <script>
+    import "../scripts/site/core";
+  </script>
+</DefaultLayout>

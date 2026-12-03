@@ -1,40 +1,20 @@
 ---
-import DefaultLayout from '../layouts/DefaultLayout.astro';
+import PageLayout from "../layouts/PageLayout.astro";
+import PageHero from "../components/site/PageHero.astro";
 ---
-
-<DefaultLayout
-  title="Pagina non trovata - Piedelpoggio"
-  description="La pagina che stai cercando non è stata trovata."
->
-  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-secondary-50"> 
-    <div class="text-center px-4">
-      <div class="mb-8">
-        <h1 class="text-9xl font-bold text-primary-600 mb-4">404</h1>
-        <h2 class="text-3xl font-semibold text-gray-800 mb-4">
-          Pagina non trovata
-        </h2>
-        <p class="text-sm md:text-lg text-gray-600 mb-8 max-w-md mx-auto">
-          La pagina che stai cercando non esiste o è stata spostata.
-        </p>
-      </div>
-      
-      <div class="space-y-4">
-        <a 
-          href="/" 
-          class="inline-block bg-primary-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-primary-700 transition-colors duration-300"
-        >
-          Torna alla Home
-        </a>
-        
-        <div class="flex flex-wrap justify-center gap-4 mt-6">
-          <a href="/programma" class="text-primary-600 hover:text-primary-800 underline">
-            Programma
-          </a>
-          <a href="/info/contatti" class="text-primary-600 hover:text-primary-800 underline">
-            Contatti
-          </a>
-        </div>
-      </div>
+<PageLayout title="Pagina non trovata" description="La pagina che stai cercando non è stata trovata." theme="cielo" noindex>
+  <PageHero
+    title={"Pagina\nnon trovata"}
+    lead="La pagina che stai cercando non esiste o è stata spostata."
+    crumb={null}
+    num="404"
+    cut={{ src: "cut-insegna", ws: [415, 692], alt: "L'insegna in legno all'ingresso del paese: Benvenuti a Piedelpoggio", h: "62vh", w: "56vw" }}
+    fitw="70%"
+  >
+    <div class="btns mt-m" data-up>
+      <a class="btn" href="/">Torna alla Home</a>
+      <a class="btn line" href="/programma">Programma</a>
+      <a class="btn line" href="/info/contatti">Contatti</a>
     </div>
-  </div>
-</DefaultLayout>
+  </PageHero>
+</PageLayout>

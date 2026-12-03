@@ -1,0 +1,115 @@
+---
+// Visore di foto a tutto schermo. Va messo una volta nella pagina: si apre cliccando qualsiasi
+// elemento con data-zoom (valore = indirizzo dell'immagine grande; vuoto = href o src dell'elemento).
+// Le foto dello stesso [data-zoom-group] scorrono con le frecce (anche da tastiera).
+// data-cap sull'elemento dà la didascalia. Sul telefono la foto si ingrandisce col pinch
+// (solo la foto, non la pagina: vedi src/lib/photoZoom.ts), così anche un programma si legge.
+---
+<div class="zm" id="zoom" role="dialog" aria-modal="true" aria-label="Foto" aria-hidden="true" data-lenis-prevent>
+  <div class="zm-stage"><img class="zm-img" alt="" decoding="async" /></div>
+  <div class="zm-bar">
+    <span class="zm-n" aria-live="polite"></span>
+    <span class="zm-cap"></span>
+  </div>
+  <button class="zm-b zm-x" type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+  <button class="zm-b zm-prev" type="button" aria-label="Foto precedente"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></button>
+  <button class="zm-b zm-next" type="button" aria-label="Foto successiva"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+</div>
+
+<script>
+  import { attachPhotoZoom } from "../../lib/photoZoom";
+  const box = document.getElementById("zoom")!;
+  const img = box.querySelector<HTMLImageElement>(".zm-img")!;
+  const pz = attachPhotoZoom(img, box);
+  const num = box.querySelector<HTMLElement>(".zm-n")!;
+  const cap = box.querySelector<HTMLElement>(".zm-cap")!;
+  let voci: HTMLElement[] = [];
+  let i = 0;
+  let prima: HTMLElement | null = null;
+
+  const url = (el: HTMLElement) => el.dataset.zoom || el.getAttribute("href") || (el as HTMLImageElement).currentSrc || el.getAttribute("src") || "";
+  const testo = (el: HTMLElement) => el.dataset.cap || el.querySelector("img")?.getAttribute("alt") || el.getAttribute("alt") || "";
+
+  const mostra = (k: number) => {
+    i = (k + voci.length) % voci.length;
+    const el = voci[i];
+    pz.reset();
+    img.classList.remove("on");
+    const nuovo = url(el);
+    const fatto = () => img.classList.add("on");
+    img.onload = fatto;
+    img.src = nuovo;
+    if (img.complete) fatto();
+    img.alt = testo(el);
+    cap.textContent = testo(el);
+    num.textContent = voci.length > 1 ? `${String(i + 1).padStart(2, "0")} / ${String(voci.length).padStart(2, "0")}` : "";
+    box.classList.toggle("solo", voci.length < 2);
+    // carica in anticipo le vicine
+    [i + 1, i - 1].forEach((j) => {
+      const v = voci[(j + voci.length) % voci.length];
+      if (v) new Image().src = url(v);
+    });
+  };
+  const apri = (el: HTMLElement) => {
+    const g = el.closest<HTMLElement>("[data-zoom-group]");
+    voci = g ? Array.from(g.querySelectorAll<HTMLElement>("[data-zoom]")).filter((v) => v.offsetParent !== null) : [el];
+    if (!voci.includes(el)) voci = [el];
+    prima = document.activeElement as HTMLElement;
+    box.classList.add("open");
+    box.setAttribute("aria-hidden", "false");
+    window.pdp?.lock(true);
+    mostra(voci.indexOf(el));
+    box.querySelector<HTMLElement>(".zm-x")!.focus({ preventScroll: true });
+  };
+  const chiudi = () => {
+    if (!box.classList.contains("open")) return;
+    box.classList.remove("open");
+    box.setAttribute("aria-hidden", "true");
+    pz.reset();
+    window.pdp?.lock(false);
+    prima?.focus({ preventScroll: true });
+  };
+
+  document.addEventListener("click", (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-zoom]");
+    if (!el || box.contains(el)) return;
+    e.preventDefault();
+    apri(el);
+  });
+  box.querySelector(".zm-x")!.addEventListener("click", chiudi);
+  box.querySelector(".zm-prev")!.addEventListener("click", () => mostra(i - 1));
+  box.querySelector(".zm-next")!.addEventListener("click", () => mostra(i + 1));
+  box.querySelector(".zm-stage")!.addEventListener("click", (e) => e.target === e.currentTarget && chiudi());
+  addEventListener("keydown", (e) => {
+    if (!box.classList.contains("open")) return;
+    if (e.key === "Escape") chiudi();
+    if (e.key === "ArrowRight") mostra(i + 1);
+    if (e.key === "ArrowLeft") mostra(i - 1);
+  });
+  // nessun cambio di foto trascinando: si cambia con le frecce, così il dito resta libero per ingrandire e spostare
+</script>
+
+<style is:global>
+  .zm { position: fixed; inset: 0; z-index: 95; touch-action: none; background: #0b0b0c; color: #f3f1ec; visibility: hidden; opacity: 0; transition: opacity .35s ease, visibility 0s .35s; }
+  .zm.open { visibility: visible; opacity: 1; transition: opacity .35s ease; }
+  .zm-stage { position: absolute; inset: 70px 90px 84px; display: grid; place-items: center; }
+  .zm-img { max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; scale: .96; transition: opacity .4s ease, scale .6s cubic-bezier(.16, 1, .3, 1); user-select: none; -webkit-user-drag: none; transform-origin: center; }
+  .zm-img.on { opacity: 1; scale: 1; }
+  .zm-bar { position: absolute; left: var(--pad); right: var(--pad); bottom: 24px; display: flex; gap: 20px; align-items: baseline; }
+  .zm-n { font: 900 22px/1 var(--f-display); font-stretch: 70%; letter-spacing: .02em; color: var(--acc2, #ff6b8b); }
+  .zm-cap { font-size: 15px; opacity: .8; }
+  .zm-b { position: absolute; width: 52px; height: 52px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: #f3f1ec; color: #0b0b0c; transition: scale .25s; }
+  .zm-b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .zm-b:active { scale: .92; }
+  .zm-x { top: 14px; right: 14px; }
+  .zm-prev { left: 20px; top: 50%; translate: 0 -50%; }
+  .zm-next { right: 20px; top: 50%; translate: 0 -50%; }
+  .zm.solo .zm-prev, .zm.solo .zm-next { display: none; }
+  @media (max-width: 700px) {
+    .zm-stage { inset: 70px 0 120px; }
+    .zm-prev, .zm-next { top: auto; bottom: 18px; translate: none; }
+    .zm-prev { left: auto; right: 82px; }
+    .zm-next { right: 18px; }
+    .zm-bar { bottom: 34px; right: 160px; flex-direction: column; gap: 6px; }
+  }
+</style>

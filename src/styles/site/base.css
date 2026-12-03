@@ -1,0 +1,101 @@
+/* ==========================================================================
+   Piedelpoggio — base comune delle pagine (la home ha il suo home.css)
+   Font: Archivo stretto e nerissimo per i titoli, Instrument Sans per il testo.
+   Ogni pagina sceglie un tema colore: la classe .th-* sul contenitore .pg
+   imposta le stesse variabili, i componenti usano solo quelle.
+   ========================================================================== */
+@import "@fontsource-variable/archivo/standard.css";
+@import "@fontsource-variable/instrument-sans/standard.css";
+@import "@fontsource-variable/instrument-sans/standard-italic.css";
+
+:root {
+  --white: #fff;
+  --f-display: "Archivo Variable", "Archivo", "Arial Narrow", sans-serif;
+  --f-text: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  --pad: clamp(18px, 3.6vw, 64px);
+  --max: 1720px;
+  --r: clamp(18px, 1.6vw, 28px);
+  --r-s: 14px;
+  --sp: clamp(90px, 13vh, 160px);
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --ease-io: cubic-bezier(.77, 0, .175, 1);
+}
+
+/* ---------- temi: due colori quieti (un chiaro e uno scuro) e uno forte, come nei reel di riferimento ----------
+   --bg / --bg2      fondi chiari (pagina e superfici)
+   --ink            testo sui fondi chiari
+   --dark           fondo delle sezioni scure, --on-dark il testo sopra
+   --acc            versione leggibile del colore forte, per testo e numeri sui fondi chiari (--acc-ink: testo sopra)
+   --acc2           il colore forte pieno: fasce, evidenziatore, testo sui fondi scuri (--acc2-ink: testo sopra)
+   --ph / --ph-ink  fondo e testo della testata; --ph2 seconda tinta                                          */
+.th-cielo   { --bg: #f5f3ee; --bg2: #e6e1d6; --ink: #14243a; --dark: #1d3350; --on-dark: #f5f3ee; --acc: #1e88dc; --acc-ink: #fff; --acc2: #7cc6f4; --acc2-ink: #14243a; --ph: #1e88dc; --ph-ink: #fff; --ph2: #7cc6f4; }
+.th-pietra  { --bg: #efe8dc; --bg2: #e2d6c3; --ink: #2a1a12; --dark: #2b1a14; --on-dark: #f4ede2; --acc: #b8401a; --acc-ink: #fff; --acc2: #ff7a45; --acc2-ink: #2a1a12; --ph: #c8471d; --ph-ink: #fff3ea; --ph2: #ff9a6c; }
+.th-cenere  { --bg: #ecebe6; --bg2: #dddbd3; --ink: #151515; --dark: #151515; --on-dark: #ecebe6; --acc: #cf2e1b; --acc-ink: #fff; --acc2: #ff4a2e; --acc2-ink: #151515; --ph: #151515; --ph-ink: #ecebe6; --ph2: #ff4a2e; }
+.th-ginestra{ --bg: #e9e8e1; --bg2: #dcdbd2; --ink: #122219; --dark: #122219; --on-dark: #e9e8e1; --acc: #2b5a36; --acc-ink: #fff; --acc2: #ffcc00; --acc2-ink: #122219; --ph: #ffcc00; --ph-ink: #122219; --ph2: #ffe066; }
+.th-bosco   { --bg: #e9ece3; --bg2: #d9ded0; --ink: #13261b; --dark: #13261b; --on-dark: #e9ece3; --acc: #c8231b; --acc-ink: #fff; --acc2: #ff3b2f; --acc2-ink: #fff; --ph: #13261b; --ph-ink: #e9ece3; --ph2: #ff3b2f; }
+.th-prato   { --bg: #eef0e6; --bg2: #dfe4d2; --ink: #102417; --dark: #102417; --on-dark: #eef0e6; --acc: #1d7a3a; --acc-ink: #fff; --acc2: #7fe04a; --acc2-ink: #102417; --ph: #7fe04a; --ph-ink: #102417; --ph2: #b8f58f; }
+.th-vino    { --bg: #f6ece6; --bg2: #ecd8d0; --ink: #2e1019; --dark: #3a1424; --on-dark: #f6ece6; --acc: #b3264d; --acc-ink: #fff; --acc2: #ff6b8b; --acc2-ink: #2e1019; --ph: #3a1424; --ph-ink: #f6ece6; --ph2: #ff6b8b; }
+.th-carta   { --bg: #f1efe8; --bg2: #e1ded4; --ink: #10172a; --dark: #10172a; --on-dark: #f1efe8; --acc: #2f54d6; --acc-ink: #fff; --acc2: #5b7cff; --acc2-ink: #fff; --ph: #2f54d6; --ph-ink: #fff; --ph2: #a9bcff; }
+.th-sole    { --bg: #fbf4e4; --bg2: #f1e3c0; --ink: #1d2433; --dark: #1d2b53; --on-dark: #fbf4e4; --acc: #d4500a; --acc-ink: #fff; --acc2: #ffb000; --acc2-ink: #1d2433; --ph: #ff6b1a; --ph-ink: #1d2433; --ph2: #ffb000; }
+.th-notte   { --bg: #f1efea; --bg2: #e2ded5; --ink: #111722; --dark: #0e1116; --on-dark: #eef1f6; --acc: #c9371d; --acc-ink: #fff; --acc2: #ffd23f; --acc2-ink: #111; --ph: #0e1116; --ph-ink: #eef1f6; --ph2: #ffd23f; }
+
+/* lo sfondo dietro alla pagina (rimbalzo dello scorrimento) prende il colore del tema */
+html:has(.pg.th-cielo) { background: #f5f3ee; } html:has(.pg.th-pietra) { background: #efe8dc; }
+html:has(.pg.th-cenere) { background: #ecebe6; } html:has(.pg.th-ginestra) { background: #e9e8e1; }
+html:has(.pg.th-bosco) { background: #e9ece3; } html:has(.pg.th-prato) { background: #eef0e6; }
+html:has(.pg.th-vino) { background: #f6ece6; } html:has(.pg.th-carta) { background: #f1efe8; }
+html:has(.pg.th-sole) { background: #fbf4e4; } html:has(.pg.th-notte) { background: #f1efea; }
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+html { overflow-x: clip; overscroll-behavior-x: none; scroll-behavior: auto; }
+
+body.pdp {
+  margin: 0; background: transparent; color: inherit;
+  font-family: var(--f-text); font-size: 17px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  overflow-x: clip; min-height: 0;
+}
+.pg { background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; }
+.pg > main { flex: 1; }
+.pdp ::selection { background: var(--acc); color: var(--acc-ink); }
+:where(.pdp) a { color: inherit; text-decoration: none; }
+:where(.pdp) img { display: block; max-width: 100%; }
+:where(.pdp) :where(h1, h2, h3, h4, h5, p, ul, ol, figure, blockquote) { margin: 0; }
+:where(.pdp) :where(ul, ol) { padding: 0; }
+:where(.pdp) button { font: inherit; color: inherit; }
+.pdp [hidden] { display: none !important; }
+/* il foglio Tailwind dà altezza minima 44px a link e pulsanti sul telefono: dentro le pagine nuove decide il componente */
+@media (max-width: 640px) {
+  .pdp :is(a, button):not(.btn):not(.field *) { min-height: 0; }
+}
+/* focus visibile solo con la tastiera */
+.pdp :focus-visible { outline: 3px solid var(--acc) !important; outline-offset: 3px; border-radius: 6px; }
+
+.wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; }
+.wrap-s { max-width: 1180px; }
+.wrap-xs { max-width: 860px; }
+
+/* ---------- tipografia ---------- */
+.display {
+  font-family: var(--f-display); font-weight: 900; font-stretch: 66%;
+  text-transform: uppercase; letter-spacing: -.012em; line-height: .86; text-wrap: balance;
+}
+.h-xxl { font-size: clamp(64px, min(12.5vw, 20vh), 240px); }
+.h-xl { font-size: clamp(54px, min(10vw, 17vh), 196px); }
+.h-l  { font-size: clamp(36px, min(6.6vw, 12vh), 128px); }
+.h-m  { font-size: clamp(32px, min(3.8vw, 6.6vh), 66px); line-height: .9; }
+.h-s  { font-size: clamp(24px, 2.2vw, 36px); line-height: .95; font-stretch: 72%; }
+.kicker { font: 700 12.5px/1.25 var(--f-text); letter-spacing: .16em; text-transform: uppercase; }
+.k-acc { color: var(--acc); }
+.lead { font-size: clamp(19px, 1.45vw, 24px); line-height: 1.42; }
+.muted { opacity: .7; }
+.small { font-size: 14.5px; }
+.justify { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.num-tab { font-variant-numeric: tabular-nums; }
+/* evidenziatore: una passata di colore sotto le parole chiave */
+.hl { background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--acc2) 70%, transparent) 58%); padding: 0 .08em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.s-dark .hl, .s-acc .hl { background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--acc2) 38%, transparent) 58%); }
+.accent { color: var(--acc); }
+.s-dark .accent { color: var(--acc2); }

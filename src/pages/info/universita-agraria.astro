@@ -1,1404 +1,334 @@
 ---
-import DefaultLayout from "../../layouts/DefaultLayout.astro";
+// Università Agraria di Piedelpoggio: storia, territorio, usi civici, analisi economica. Tutto in vista, a capitoli.
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import Toc from "../../components/site/Toc.astro";
+import Next from "../../components/site/Next.astro";
+
+const SITO = "http://www.universitaagrariapiedelpoggio.it/";
+const capitoli = [
+  { id: "storia", t: "Storia e opere sociali" },
+  { id: "territorio", t: "Il territorio" },
+  { id: "usi-civici", t: "Usi civici e gestione" },
+  { id: "economia", t: "Analisi economica" },
+];
+const confini = [
+  { k: "N", t: "Confine NORD", p: "Fosso di S. Cristoforo, Strada vicinale Cannotella-Rocchetta fino al piccolo rio oltre strada di Macchia Poiana." },
+  { k: "E", t: "Confine EST", p: "Risalendo il rio fino alla Strada vicinale di Macchia Porana, Fonte di Macchia Porana (q. 1433)." },
+  { k: "S", t: "Confine SUD", p: "Prato Pecoraro, Prato Piccinino (q. 1632) fino alla località Laghetto." },
+  { k: "O", t: "Confine OVEST", p: "Colle della Croce (Eremo S. Giuseppe), discesa lungo la vecchia mulattiera fino al Fosso S. Cristoforo." },
+];
+const uba = [
+  ["Bovini > 2 anni", "137,5", "1,0", "137,5"],
+  ["Bovini giovani", "137,5", "0,6", "82,5"],
+  ["Equini", "240", "1,0", "240,0"],
+  ["Ovini (Pecore)", "2.450", "0,15", "367,5"],
+];
 ---
+<PageLayout title="Università Agraria" description="L'Università Agraria di Piedelpoggio: storia e opere sociali, territorio e domini collettivi, usi civici, analisi economica." theme="ginestra">
+  <PageHero
+    title={"Università\nAgraria"}
+    lead="Piedelpoggio: Custode delle tradizioni agricole e forestali del territorio montano"
+    cut={{ src: "cut-fontanile", alt: "Il fontanile del paese: acqua, abbeveratoi e acquedotto sono tra le opere dell'Università Agraria", h: "40vh", w: "78vw" }}
+    fitw="74%"
+  >
+    <div class="btns mt-m" data-up>
+      <a class="btn" href={SITO} target="_blank" rel="noopener">Vai al Sito Ufficiale</a>
+    </div>
+  </PageHero>
 
-<DefaultLayout
-    title="Università Agraria - Piedelpoggio | Analisi Completa"
-    description="Analisi dettagliata della storia, del territorio e della gestione dell'Università Agraria di Piedelpoggio"
->
-    <main class="bg-white min-h-screen">
-        <section class="hero-section relative overflow-hidden">
-            <div
-                class="absolute inset-0 bg-gradient-to-b from-purple-100/70 via-purple-50/50 to-transparent"
-            >
+  <!-- ============================================================ i quattro capitoli in un colpo d'occhio -->
+  <section class="sec tight s-dark" aria-label="Cosa trovi in questa pagina">
+    <div class="wrap">
+      <ol class="ua-indice" data-stagger>
+        <li><a href="#storia"><span>01</span><h3>Storia e Opere Sociali</h3><p>Dalla fondazione del 1929 allo sviluppo infrastrutturale</p></a></li>
+        <li><a href="#territorio"><span>02</span><h3>Il Territorio e i Domini Collettivi</h3><p>Inquadramento geografico e analisi catastale dei sesti</p></a></li>
+        <li><a href="#usi-civici"><span>03</span><h3>Usi Civici e Gestione</h3><p>Iter legale, sentenze e modelli associativi proposti</p></a></li>
+        <li><a href="#economia"><span>04</span><h3>Analisi Economica e Potenzialità</h3><p>Biomassa, zootecnia, sottobosco e turismo</p></a></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec s-bg">
+    <div class="wrap chap">
+      <Toc items={capitoli} />
+      <div>
+        <!-- 01 storia -->
+        <article class="chap-sec" id="storia">
+          <header class="chap-h"><span class="n">01</span><h2 class="display h-l" data-split>Storia e Opere Sociali</h2></header>
+          <p class="kicker k-acc" data-up>Dalla fondazione del 1929 allo sviluppo infrastrutturale</p>
+          <div class="grid-2 wide-l mid mt-m">
+            <div class="prose first" data-up>
+              <p>Costituita in Università Agraria nel <strong>1929</strong> insieme a quelle di S. Vito ed Albaneto, Piedelpoggio rappresenta una delle realtà frazionali più vitali del Comune di Leonessa. Nonostante la distruzione di gran parte dell'archivio durante il conflitto mondiale (l'unico registro sopravvissuto parte dal 1944), la storia dell'ente è segnata da interventi pubblici fondamentali.</p>
             </div>
-            <div class="relative z-10 container mx-auto px-4 text-center">
-                <div class="animate-fade-in">
-                    <div class="flex items-center justify-center mb-8">
-                        <div
-                            class="hidden md:flex w-20 h-20 bg-gradient-to-br from-purple-600 to-pink-600 rounded-xl sm:rounded-2xl items-center justify-center shadow-xl mr-6"
-                        >
-                            <svg
-                                class="w-10 h-10 text-white"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                                ></path>
-                            </svg>
-                        </div>
-                        <h1
-                            class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight"
-                        >
-                            <span
-                                class="bg-gradient-to-r from-purple-900 via-purple-700 to-pink-600 bg-clip-text text-transparent"
-                            >
-                                UNIVERSITÀ AGRARIA
-                            </span>
-                        </h1>
-                    </div>
-                    <div
-                        class="w-32 h-1.5 bg-gradient-to-r from-purple-500 via-purple-600 to-pink-500 rounded-full mx-auto mb-8"
-                    >
-                    </div>
-                    <p
-                        class="text-lg md:text-2xl text-gray-600 max-w-6xl mx-auto leading-relaxed font-medium"
-                    >
-                        Piedelpoggio: Custode delle tradizioni agricole e
-                        forestali del territorio montano
-                    </p>
+            <div class="fact" data-up><b>1929</b><p>la costituzione, insieme a S. Vito ed Albaneto</p></div>
+          </div>
+          <blockquote class="note big ua-civium mt-l" data-up>
+            <p>Il termine "Università" deriva da <strong>"universitas civium"</strong>, ovvero la totalità dei cittadini che costituiscono un corpo politico ideale per la gestione comune del territorio.</p>
+          </blockquote>
 
-                    <div class="mt-8 mb-8 md:mb-16 flex justify-center">
-                        <a
-                            href="http://www.universitaagrariapiedelpoggio.it/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="group inline-flex items-center space-x-2 bg-white/80 backdrop-blur border border-purple-200 text-purple-700 px-8 py-3 rounded-full font-medium text-base shadow-sm hover:shadow-md transition-all duration-200"
-                        >
-                            <span>Vai al Sito Ufficiale</span>
-                            <svg
-                                class="w-5 h-5 transform group-hover:translate-x-1 transition-transform"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                                ><path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg
-                            >
-                        </a>
-                    </div>
-                </div>
+          <h3 class="kicker k-acc mt-l" data-up>Cronologia delle Opere Pubbliche</h3>
+          <div class="tl ua-tl mt-m">
+            <div class="tl-line"></div><div class="tl-fill"></div>
+            <div class="tl-it">
+              <div class="y"><small>1947 - 1950</small>1947</div><i class="dot"></i>
+              <div class="tx"><h3>L'Acquedotto</h3><p>Opera motivata dall'estrema necessità per uomini e animali. Inizialmente affidata al Comune, nel 1950 l'Università decise di procedere in <strong>economia diretta</strong>, captando le sorgenti "Fonte Monna". Un esempio di autonomia gestionale.</p></div>
             </div>
-        </section>
-
-        <section class="pt-4 pb-16 px-4 sm:px-6 lg:px-8">
-            <div class="max-w-6xl mx-auto space-y-10 md:space-y-14">
-                <div
-                    class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden collapsible-content"
-                >
-                    <div
-                        class="bg-white p-6 md:p-8 cursor-pointer hover:bg-gray-50 transition-all duration-300 collapsible-header"
-                        onclick="toggleContent(this)"
-                    >
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center">
-                                <div
-                                    class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl sm:rounded-2xl flex items-center justify-center mr-6 shadow-lg flex-shrink-0"
-                                >
-                                    <svg
-                                        class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                                        ></path>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3
-                                        class="text-1xl sm:text-3xl font-bold text-gray-900"
-                                    >
-                                        Storia e Opere Sociali
-                                    </h3>
-                                    <p class="text-sm text-gray-500">
-                                        Dalla fondazione del 1929 allo sviluppo
-                                        infrastrutturale
-                                    </p>
-                                </div>
-                            </div>
-                            <div
-                                class="expand-icon transform transition-transform duration-300"
-                            >
-                                <svg
-                                    class="w-6 h-6 text-gray-400"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                    ><path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M19 9l-7 7-7-7"></path></svg
-                                >
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        class="collapsible-body border-t border-gray-100 p-6 md:p-10 bg-gray-50/50"
-                        style="display: none;"
-                    >
-                        <div class="space-y-8">
-                            <div
-                                class="prose max-w-none text-gray-700 text-justify"
-                            >
-                                <p
-                                    class="text-base md:text-lg leading-relaxed mb-4"
-                                >
-                                    Costituita in Università Agraria nel <strong
-                                        >1929</strong
-                                    > insieme a quelle di S. Vito ed Albaneto, Piedelpoggio
-                                    rappresenta una delle realtà frazionali più vitali
-                                    del Comune di Leonessa. Nonostante la distruzione
-                                    di gran parte dell'archivio durante il conflitto
-                                    mondiale (l'unico registro sopravvissuto parte
-                                    dal 1944), la storia dell'ente è segnata da interventi
-                                    pubblici fondamentali.
-                                </p>
-                                <div
-                                    class="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl p-6 shadow-md border border-gray-200"
-                                >
-                                    <p
-                                        class="text-base md:text-lg italic text-gray-900 my-0"
-                                    >
-                                        Il termine "Università" deriva da
-                                        "universitas civium", ovvero la totalità
-                                        dei cittadini che costituiscono un corpo
-                                        politico ideale per la gestione comune
-                                        del territorio.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <hr class="border-gray-200" />
-
-                            <div>
-                                <h4
-                                    class="text-xl font-bold text-gray-800 mb-6"
-                                >
-                                    Cronologia delle Opere Pubbliche
-                                </h4>
-                                <div class="space-y-6">
-                                    <div
-                                        class="bg-white p-6 rounded-xl border border-gray-200 shadow-md relative overflow-hidden"
-                                    >
-                                        <div
-                                            class="absolute top-0 left-0 w-1 h-full bg-blue-500"
-                                        >
-                                        </div>
-                                        <div class="flex flex-col">
-                                            <span
-                                                class="text-blue-600 font-bold text-base md:text-lg mb-2"
-                                                >1947 - 1950: L'Acquedotto</span
-                                            >
-                                            <p
-                                                class="text-base md:text-lg text-gray-700 text-justify"
-                                            >
-                                                Opera motivata dall'estrema
-                                                necessità per uomini e animali.
-                                                Inizialmente affidata al Comune,
-                                                nel 1950 l'Università decise di
-                                                procedere in <strong
-                                                    >economia diretta</strong
-                                                >, captando le sorgenti "Fonte
-                                                Monna". Un esempio di autonomia
-                                                gestionale.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div
-                                        class="bg-white p-6 rounded-xl border border-gray-200 shadow-md relative overflow-hidden"
-                                    >
-                                        <div
-                                            class="absolute top-0 left-0 w-1 h-full bg-green-500"
-                                        >
-                                        </div>
-                                        <div class="flex flex-col">
-                                            <span
-                                                class="text-green-600 font-bold text-base md:text-lg mb-2"
-                                                >1948 - 1955: Sviluppo Sociale</span
-                                            >
-                                            <ul
-                                                class="list-disc list-inside text-base md:text-lg text-gray-700 space-y-2"
-                                            >
-                                                <li>
-                                                    <strong
-                                                        >Manutenzione Strade
-                                                        (1948):</strong
-                                                    > Lavoro svolto dai cittadini
-                                                    per combattere la disoccupazione
-                                                    locale.
-                                                </li>
-                                                <li>
-                                                    <strong
-                                                        >Scuola e Posta
-                                                        (1949-1950):</strong
-                                                    > Acquisto di uno stabile per
-                                                    scuola, ufficio dell'Università
-                                                    e ricevitoria postale.
-                                                </li>
-                                                <li>
-                                                    <strong>Altre opere:</strong
-                                                    > Impianto fonotelegrafico, riparazione
-                                                    fontana del 1660, abbeveratoio
-                                                    "Strada Riovalle", pavimentazione
-                                                    interna.
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </div>
-
-                                    <div
-                                        class="bg-white p-6 rounded-xl border border-gray-200 shadow-md relative overflow-hidden"
-                                    >
-                                        <div
-                                            class="absolute top-0 left-0 w-1 h-full bg-purple-500"
-                                        >
-                                        </div>
-                                        <div class="flex flex-col">
-                                            <span
-                                                class="text-purple-600 font-bold text-base md:text-lg mb-2"
-                                                >1999 - 2003: Progetto "Macchia
-                                                Grande"</span
-                                            >
-                                            <p
-                                                class="text-base md:text-lg text-gray-700 text-justify mb-3"
-                                            >
-                                                Progetto ambizioso (Obiettivo
-                                                5/b) per l'avviamento ad alto
-                                                fusto del bosco. Dopo anni di
-                                                impegno e contrasti interni,
-                                                l'appalto fu assegnato alla
-                                                ditta "Palma Verde" nel 1999 e i
-                                                lavori conclusi nel 2003.
-                                            </p>
-                                            <p
-                                                class="text-sm bg-purple-50 p-3 rounded border border-gray-200 text-gray-900 italic"
-                                            >
-                                                "Si spera possa dare quanto
-                                                prima i suoi frutti sia in
-                                                termine di legnatico, quanto
-                                                nello sfruttamento dei prodotti
-                                                del sottobosco."
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div
-                    class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden collapsible-content"
-                >
-                    <div
-                        class="bg-white p-6 md:p-8 cursor-pointer hover:bg-gray-50 transition-all duration-300 collapsible-header"
-                        onclick="toggleContent(this)"
-                    >
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center">
-                                <div
-                                    class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-teal-500 to-cyan-600 rounded-xl sm:rounded-2xl flex items-center justify-center mr-6 shadow-lg flex-shrink-0"
-                                >
-                                    <svg
-                                        class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-                                        ></path>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3
-                                        class="text-1xl sm:text-3xl font-bold text-gray-900"
-                                    >
-                                        Il Territorio e i Domini Collettivi
-                                    </h3>
-                                    <p class="text-sm text-gray-500">
-                                        Inquadramento geografico e analisi
-                                        catastale dei sesti
-                                    </p>
-                                </div>
-                            </div>
-                            <div
-                                class="expand-icon transform transition-transform duration-300"
-                            >
-                                <svg
-                                    class="w-6 h-6 text-gray-400"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                    ><path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M19 9l-7 7-7-7"></path></svg
-                                >
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        class="collapsible-body border-t border-gray-100 p-6 md:p-10 bg-gray-50/50"
-                        style="display: none;"
-                    >
-                        <div class="space-y-8">
-                            <div
-                                class="bg-gradient-to-br from-cyan-50 to-blue-50 rounded-xl p-6 shadow-md border border-gray-200"
-                            >
-                                <h4
-                                    class="text-xl font-bold text-cyan-900 mb-4"
-                                >
-                                    Caratteristiche Morfologiche
-                                </h4>
-                                <ul
-                                    class="space-y-3 text-base md:text-lg text-gray-700"
-                                >
-                                    <li class="flex items-start">
-                                        <span
-                                            class="font-bold text-cyan-700 w-32 flex-shrink-0"
-                                            >Posizione:</span
-                                        >
-                                        <span
-                                            >Versante Settentrionale del Monte
-                                            di Cambio.</span
-                                        >
-                                    </li>
-                                    <li class="flex items-start">
-                                        <span
-                                            class="font-bold text-cyan-700 w-32 flex-shrink-0"
-                                            >Altimetria:</span
-                                        >
-                                        <span
-                                            >Quota min: 1.071 m — Quota max:
-                                            2.084 m.</span
-                                        >
-                                    </li>
-                                    <li class="flex items-start">
-                                        <span
-                                            class="font-bold text-cyan-700 w-32 flex-shrink-0"
-                                            >Paesaggio:</span
-                                        >
-                                        <span
-                                            >Prettamente forestale con aspetto
-                                            selvaggio e alta naturalità
-                                            (differente dai pascoli aperti di
-                                            Terzone).</span
-                                        >
-                                    </li>
-                                    <li class="flex items-start">
-                                        <span
-                                            class="font-bold text-cyan-700 w-32 flex-shrink-0"
-                                            >Vincoli:</span
-                                        >
-                                        <span
-                                            >Sottoposto a vincolo paesaggistico
-                                            (Legge 1497/39 e Legge Galasso
-                                            431/85 sul Colle S. Venanzio).</span
-                                        >
-                                    </li>
-                                </ul>
-                            </div>
-
-                            <div
-                                class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden"
-                            >
-                                <div
-                                    class="bg-gray-100 px-6 py-4 border-b border-gray-200"
-                                >
-                                    <h4 class="text-xl font-bold text-gray-800">
-                                        Delimitazione del Territorio
-                                    </h4>
-                                </div>
-                                <div class="p-6">
-                                    <div class="grid gap-4">
-                                        <div
-                                            class="pb-4 border-b border-gray-100"
-                                        >
-                                            <span
-                                                class="block font-bold text-gray-900 mb-1 text-base md:text-lg"
-                                                >Confine NORD</span
-                                            >
-                                            <span
-                                                class="text-gray-600 text-base md:text-lg"
-                                                >Fosso di S. Cristoforo, Strada
-                                                vicinale Cannotella-Rocchetta
-                                                fino al piccolo rio oltre strada
-                                                di Macchia Poiana.</span
-                                            >
-                                        </div>
-                                        <div
-                                            class="pb-4 border-b border-gray-100"
-                                        >
-                                            <span
-                                                class="block font-bold text-gray-900 mb-1 text-base md:text-lg"
-                                                >Confine EST</span
-                                            >
-                                            <span
-                                                class="text-gray-600 text-base md:text-lg"
-                                                >Risalendo il rio fino alla
-                                                Strada vicinale di Macchia
-                                                Porana, Fonte di Macchia Porana
-                                                (q. 1433).</span
-                                            >
-                                        </div>
-                                        <div
-                                            class="pb-4 border-b border-gray-100"
-                                        >
-                                            <span
-                                                class="block font-bold text-gray-900 mb-1 text-base md:text-lg"
-                                                >Confine SUD</span
-                                            >
-                                            <span
-                                                class="text-gray-600 text-base md:text-lg"
-                                                >Prato Pecoraro, Prato Piccinino
-                                                (q. 1632) fino alla località
-                                                Laghetto.</span
-                                            >
-                                        </div>
-                                        <div>
-                                            <span
-                                                class="block font-bold text-gray-900 mb-1 text-base md:text-lg"
-                                                >Confine OVEST</span
-                                            >
-                                            <span
-                                                class="text-gray-600 text-base md:text-lg"
-                                                >Colle della Croce (Eremo S.
-                                                Giuseppe), discesa lungo la
-                                                vecchia mulattiera fino al Fosso
-                                                S. Cristoforo.</span
-                                            >
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <h4
-                                    class="text-xl font-bold text-gray-800 mb-4"
-                                >
-                                    Domini Collettivi in Godimento Promiscuo
-                                </h4>
-                                <p
-                                    class="text-base md:text-lg text-gray-700 mb-6 text-justify"
-                                >
-                                    Esistono territori gestiti promiscuamente
-                                    con altre frazioni (S. Clemente, Vallimpuni,
-                                    Corno). Le perizie storiche (Fedi,
-                                    Schiavone) attribuiscono quote specifiche a
-                                    Piedelpoggio.
-                                </p>
-
-                                <div
-                                    class="overflow-x-auto rounded-xl border border-gray-200 shadow-md"
-                                >
-                                    <table
-                                        class="w-full text-base md:text-lg text-left text-gray-600"
-                                    >
-                                        <thead
-                                            class="bg-blue-600 text-white uppercase text-sm md:text-base"
-                                        >
-                                            <tr>
-                                                <th class="px-6 py-4"
-                                                    >Territorio (Sesto)</th
-                                                >
-                                                <th
-                                                    class="px-6 py-4 text-center"
-                                                    >Sup. Totale</th
-                                                >
-                                                <th
-                                                    class="px-6 py-4 text-center"
-                                                    >Attrib. Piedelpoggio</th
-                                                >
-                                                <th class="px-6 py-4">Note</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody
-                                            class="divide-y divide-gray-200 bg-white"
-                                        >
-                                            <tr>
-                                                <td
-                                                    class="px-6 py-4 font-bold text-gray-900"
-                                                    >Macchia Porana</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-center"
-                                                    >312.95.00 ha</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-center font-bold text-blue-600"
-                                                    >50.03.10 ha</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-base md:text-lg"
-                                                    >Prevalenza Faggio Alto
-                                                    Fusto (91%)</td
-                                                >
-                                            </tr>
-                                            <tr>
-                                                <td
-                                                    class="px-6 py-4 font-bold text-gray-900"
-                                                    >Prato Piccinino</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-center"
-                                                    >164.59.80 ha</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-center font-bold text-blue-600"
-                                                    >39.35.10 ha</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-base md:text-lg"
-                                                    >Bosco alto fusto (80%)</td
-                                                >
-                                            </tr>
-                                            <tr class="bg-gray-50">
-                                                <td
-                                                    class="px-6 py-4 font-bold text-gray-900"
-                                                    >TOTALE Attribuito</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-center"
-                                                    >-</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-center font-bold text-gray-900 text-lg"
-                                                    >89.38.20 ha</td
-                                                >
-                                                <td
-                                                    class="px-6 py-4 text-base md:text-lg italic"
-                                                    >Secondo perizia Fedi (1971)</td
-                                                >
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            <div
-                                class="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl p-6 shadow-md border border-gray-200"
-                            >
-                                <h5
-                                    class="font-bold text-gray-900 text-base md:text-lg mb-2"
-                                >
-                                    Nota sulle Discrepanze Catastali
-                                </h5>
-                                <p
-                                    class="text-base md:text-lg text-gray-900 leading-relaxed text-justify"
-                                >
-                                    Esiste una differenza tra i dati Catastali
-                                    (441 ha boschivi) e quelli della Carta
-                                    Tecnica Regionale (433 ha). Questo è dovuto
-                                    alla mancata suddivisione precisa tra bosco
-                                    e pascolo nei grandi mappali in prossimità
-                                    di Prato Pecoraro. Inoltre, le attuali
-                                    intestazioni catastali al Comune di Leonessa
-                                    sono spesso oggetto di rivendicazione
-                                    storica da parte dell'Università Agraria.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div
-                    class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden collapsible-content"
-                >
-                    <div
-                        class="bg-white p-6 md:p-8 cursor-pointer hover:bg-gray-50 transition-all duration-300 collapsible-header"
-                        onclick="toggleContent(this)"
-                    >
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center">
-                                <div
-                                    class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl sm:rounded-2xl flex items-center justify-center mr-6 shadow-lg flex-shrink-0"
-                                >
-                                    <svg
-                                        class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"
-                                        ></path>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3
-                                        class="text-1xl sm:text-3xl font-bold text-gray-900"
-                                    >
-                                        Usi Civici e Gestione
-                                    </h3>
-                                    <p class="text-sm text-gray-500">
-                                        Iter legale, sentenze e modelli
-                                        associativi proposti
-                                    </p>
-                                </div>
-                            </div>
-                            <div
-                                class="expand-icon transform transition-transform duration-300"
-                            >
-                                <svg
-                                    class="w-6 h-6 text-gray-400"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                    ><path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M19 9l-7 7-7-7"></path></svg
-                                >
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        class="collapsible-body border-t border-gray-100 p-6 md:p-10 bg-gray-50/50"
-                        style="display: none;"
-                    >
-                        <div class="space-y-8">
-                            <div>
-                                <h4
-                                    class="text-xl font-bold text-gray-800 mb-4"
-                                >
-                                    Il Contenzioso e il Commissariato
-                                </h4>
-                                <div
-                                    class="bg-white rounded-xl shadow-md border border-gray-200 p-6"
-                                >
-                                    <ul
-                                        class="space-y-6 border-l-2 border-indigo-200 pl-6 relative"
-                                    >
-                                        <li class="relative">
-                                            <div
-                                                class="absolute -left-[33px] top-1 w-4 h-4 rounded-full bg-indigo-500 border-2 border-white"
-                                            >
-                                            </div>
-                                            <h5
-                                                class="font-bold text-gray-900 text-base md:text-lg"
-                                            >
-                                                2 Marzo 1995: Ordinanza
-                                                Commissariale
-                                            </h5>
-                                            <p
-                                                class="text-base md:text-lg text-gray-600 mt-1 text-justify"
-                                            >
-                                                Il Commissario Dr. Franco
-                                                Carletti nomina il Dr. Agr.
-                                                Zanzucchi per tentare la
-                                                conciliazione nella vertenza tra
-                                                Comune e Frazioni.
-                                            </p>
-                                        </li>
-                                        <li class="relative">
-                                            <div
-                                                class="absolute -left-[33px] top-1 w-4 h-4 rounded-full bg-indigo-500 border-2 border-white"
-                                            >
-                                            </div>
-                                            <h5
-                                                class="font-bold text-gray-900 text-base md:text-lg"
-                                            >
-                                                16 Maggio 1997: Incarico
-                                                Ufficiale
-                                            </h5>
-                                            <p
-                                                class="text-base md:text-lg text-gray-600 mt-1 text-justify"
-                                            >
-                                                Obiettivo: "Rilevare i problemi
-                                                economici e gestionali e
-                                                illustrare la proposta di
-                                                associazione consortile".
-                                            </p>
-                                        </li>
-                                        <li class="relative">
-                                            <div
-                                                class="absolute -left-[33px] top-1 w-4 h-4 rounded-full bg-indigo-500 border-2 border-white"
-                                            >
-                                            </div>
-                                            <h5
-                                                class="font-bold text-gray-900 text-base md:text-lg"
-                                            >
-                                                Obiettivi Finali
-                                            </h5>
-                                            <p
-                                                class="text-base md:text-lg text-gray-600 mt-1 text-justify"
-                                            >
-                                                Stabilire appartenenza e confini
-                                                certi per permettere una
-                                                gestione separata futura senza
-                                                ulteriori controversie legali.
-                                            </p>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <hr class="border-gray-200" />
-
-                            <div>
-                                <h4
-                                    class="text-xl font-bold text-gray-800 mb-4"
-                                >
-                                    Proposta Gestionale: Il Consorzio Forestale
-                                </h4>
-                                <p
-                                    class="text-base md:text-lg text-gray-700 mb-4 text-justify"
-                                >
-                                    Considerando le 6 Università coinvolte
-                                    (Piedelpoggio, Terzone S.Paolo, Terzone
-                                    S.Pietro, S.Vito, S.Angelo, Albaneto), il
-                                    modello giuridico preferibile è risultato
-                                    essere il <strong
-                                        >Consorzio Forestale</strong
-                                    > (rispetto all'Azienda Speciale).
-                                </p>
-
-                                <div
-                                    class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-6 shadow-md border border-gray-200"
-                                >
-                                    <h5
-                                        class="font-bold text-green-900 mb-3 text-base md:text-lg"
-                                    >
-                                        Perché il Consorzio Forestale?
-                                    </h5>
-                                    <ul
-                                        class="space-y-3 text-base md:text-lg text-green-800 text-justify"
-                                    >
-                                        <li class="flex items-start">
-                                            <svg
-                                                class="w-5 h-5 mr-3 mt-1 flex-shrink-0"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                                ><path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M5 13l4 4L19 7"
-                                                ></path></svg
-                                            >
-                                            <span
-                                                ><strong>Autonomia:</strong> Ogni
-                                                Università mantiene la propria autonomia
-                                                amministrativa su entrate e uscite.</span
-                                            >
-                                        </li>
-                                        <li class="flex items-start">
-                                            <svg
-                                                class="w-5 h-5 mr-3 mt-1 flex-shrink-0"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                                ><path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M5 13l4 4L19 7"
-                                                ></path></svg
-                                            >
-                                            <span
-                                                ><strong
-                                                    >Economia di Scala:</strong
-                                                > Condivisione della Direzione Tecnica
-                                                e dei servizi di custodia (costi ridotti).</span
-                                            >
-                                        </li>
-                                        <li class="flex items-start">
-                                            <svg
-                                                class="w-5 h-5 mr-3 mt-1 flex-shrink-0"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                                ><path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M5 13l4 4L19 7"
-                                                ></path></svg
-                                            >
-                                            <span
-                                                ><strong
-                                                    >Gestione Diretta:</strong
-                                                > Le utilizzazioni boschive rimangono
-                                                gestite dai singoli enti proprietari,
-                                                col solo supporto tecnico del consorzio.</span
-                                            >
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <div
-                                class="bg-gray-50 rounded-lg p-5 shadow-sm border border-gray-200"
-                            >
-                                <span
-                                    class="font-bold text-gray-700 text-sm block mb-2"
-                                    >Riferimenti Normativi Principali:</span
-                                >
-                                <p class="text-sm text-gray-600">
-                                    R.D. 3267/1923 (Legge Serpieri) • L.
-                                    1766/1927 (Usi Civici) • L. 991/1952 (Legge
-                                    della Montagna) • L. 97/1994 (Zone Montane).
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div
-                    class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden collapsible-content"
-                >
-                    <div
-                        class="bg-white p-6 md:p-8 cursor-pointer hover:bg-gray-50 transition-all duration-300 collapsible-header"
-                        onclick="toggleContent(this)"
-                    >
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center">
-                                <div
-                                    class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl sm:rounded-2xl flex items-center justify-center mr-6 shadow-lg flex-shrink-0"
-                                >
-                                    <svg
-                                        class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                        ></path>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3
-                                        class="text-1xl sm:text-3xl font-bold text-gray-900"
-                                    >
-                                        Analisi Economica e Potenzialità
-                                    </h3>
-                                    <p class="text-sm text-gray-500">
-                                        Biomassa, zootecnia, sottobosco e
-                                        turismo
-                                    </p>
-                                </div>
-                            </div>
-                            <div
-                                class="expand-icon transform transition-transform duration-300"
-                            >
-                                <svg
-                                    class="w-6 h-6 text-gray-400"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                    ><path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M19 9l-7 7-7-7"></path></svg
-                                >
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        class="collapsible-body border-t border-gray-100 p-6 md:p-10 bg-gray-50/50"
-                        style="display: none;"
-                    >
-                        <div class="space-y-10">
-                            <div>
-                                <h4
-                                    class="flex items-center text-xl font-bold text-green-800 mb-4"
-                                >
-                                    <span
-                                        class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mr-3 text-green-600 flex-shrink-0"
-                                        >A</span
-                                    >
-                                    Risorse Forestali e Biomassa
-                                </h4>
-                                <div
-                                    class="bg-white rounded-xl shadow-md border border-gray-200 p-6"
-                                >
-                                    <p
-                                        class="text-base md:text-lg text-gray-700 mb-6 text-justify"
-                                    >
-                                        L'analisi evidenzia un utilizzo attuale
-                                        nettamente inferiore alla capacità
-                                        produttiva. C'è un enorme potenziale di
-                                        recupero della biomassa accumulata in
-                                        decenni di scarso utilizzo.
-                                    </p>
-
-                                    <div class="grid gap-4">
-                                        <div
-                                            class="bg-green-50 p-4 rounded-lg flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm border border-gray-200"
-                                        >
-                                            <div
-                                                class="text-center md:text-left"
-                                            >
-                                                <span
-                                                    class="block text-base md:text-lg text-green-700 font-semibold uppercase"
-                                                    >Utenti Legnatico</span
-                                                >
-                                                <span
-                                                    class="text-xl md:text-2xl font-bold text-green-900"
-                                                    >170</span
-                                                >
-                                            </div>
-                                            <div
-                                                class="text-center md:text-left"
-                                            >
-                                                <span
-                                                    class="block text-base md:text-lg text-green-700 font-semibold uppercase"
-                                                    >Prelievo Medio</span
-                                                >
-                                                <span
-                                                    class="text-xl md:text-2xl font-bold text-green-900"
-                                                    >60 q.li</span
-                                                >
-                                                <span
-                                                    class="text-sm text-green-600"
-                                                    >per utente/anno</span
-                                                >
-                                            </div>
-                                            <div
-                                                class="text-center md:text-left"
-                                            >
-                                                <span
-                                                    class="block text-base md:text-lg text-green-700 font-semibold uppercase"
-                                                    >Totale Prelievo</span
-                                                >
-                                                <span
-                                                    class="text-xl md:text-2xl font-bold text-green-900"
-                                                    >10.200 q.li</span
-                                                >
-                                            </div>
-                                        </div>
-
-                                        <div
-                                            class="border-t border-green-100 pt-6 mt-4"
-                                        >
-                                            <div
-                                                class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4"
-                                            >
-                                                <!-- Potenziale -->
-                                                <div
-                                                    class="bg-green-50 p-4 rounded-lg border border-gray-200 text-center"
-                                                >
-                                                    <span
-                                                        class="block text-base md:text-lg text-green-700 font-medium mb-1"
-                                                        >Incremento Annuo
-                                                        Possibile</span
-                                                    >
-                                                    <span
-                                                        class="block text-xl md:text-2xl font-bold text-green-900"
-                                                        >64.201 q.li</span
-                                                    >
-                                                    <span
-                                                        class="block text-sm text-green-600 mt-1"
-                                                        >(stima 30 qli/ha)</span
-                                                    >
-                                                </div>
-
-                                                <!-- Attuale -->
-                                                <div
-                                                    class="bg-amber-50 p-4 rounded-lg border border-gray-200 text-center"
-                                                >
-                                                    <span
-                                                        class="block text-base md:text-lg text-amber-700 font-medium mb-1"
-                                                        >Prelievo Attuale</span
-                                                    >
-                                                    <span
-                                                        class="block text-xl md:text-2xl font-bold text-amber-900"
-                                                        >10.200 q.li</span
-                                                    >
-                                                    <span
-                                                        class="block text-sm text-amber-600 mt-1"
-                                                        >solo il 16% del
-                                                        potenziale</span
-                                                    >
-                                                </div>
-                                            </div>
-
-                                            <!-- Progress Bar Section -->
-                                            <div
-                                                class="bg-blue-50 p-4 rounded-lg shadow-sm border border-gray-200"
-                                            >
-                                                <div
-                                                    class="flex justify-between items-end mb-2"
-                                                >
-                                                    <span
-                                                        class="text-blue-800 font-medium text-lg"
-                                                        >Sfruttamento Risorse</span
-                                                    >
-                                                    <span
-                                                        class="text-blue-900 font-bold text-lg"
-                                                        >16%</span
-                                                    >
-                                                </div>
-                                                <div
-                                                    class="w-full bg-blue-200 rounded-full h-1.5 md:h-3"
-                                                >
-                                                    <div
-                                                        class="bg-blue-600 h-1.5 md:h-3 rounded-full"
-                                                        style="width: 16%"
-                                                    >
-                                                    </div>
-                                                </div>
-                                                <p
-                                                    class="text-sm text-blue-700 mt-2 text-center"
-                                                >
-                                                    Ampio margine di
-                                                    miglioramento gestionale ed
-                                                    economico.
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <h4
-                                    class="flex items-center text-xl font-bold text-blue-800 mb-4"
-                                >
-                                    <span
-                                        class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mr-3 text-blue-600 flex-shrink-0"
-                                        >B</span
-                                    >
-                                    Risorse Zootecniche (Pascoli)
-                                </h4>
-                                <div
-                                    class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden"
-                                >
-                                    <div class="p-6">
-                                        <p
-                                            class="text-base md:text-lg text-gray-700 mb-4"
-                                        >
-                                            I pascoli (1.187 ha totali) sono
-                                            attualmente <strong
-                                                >sottosfruttati</strong
-                                            >. Analisi del carico zootecnico
-                                            (UBA):
-                                        </p>
-
-                                        <div
-                                            class="overflow-x-auto mb-6 rounded-lg shadow-sm border border-gray-200"
-                                        >
-                                            <table
-                                                class="w-full text-base md:text-lg text-left text-gray-600"
-                                            >
-                                                <thead
-                                                    class="bg-blue-600 text-white uppercase text-sm md:text-base"
-                                                >
-                                                    <tr>
-                                                        <th class="px-6 py-4"
-                                                            >Categoria</th
-                                                        >
-                                                        <th
-                                                            class="px-6 py-4 text-right"
-                                                            >Capi</th
-                                                        >
-                                                        <th
-                                                            class="px-6 py-4 text-right"
-                                                            >Coefficiente</th
-                                                        >
-                                                        <th
-                                                            class="px-6 py-4 text-right"
-                                                            >UBA Totali</th
-                                                        >
-                                                    </tr>
-                                                </thead>
-                                                <tbody
-                                                    class="divide-y divide-gray-200 bg-white"
-                                                >
-                                                    <tr>
-                                                        <td
-                                                            class="px-6 py-4 font-bold text-gray-900"
-                                                            >Bovini > 2 anni</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >137,5</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >1,0</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right font-bold text-blue-600"
-                                                            >137,5</td
-                                                        >
-                                                    </tr>
-                                                    <tr>
-                                                        <td
-                                                            class="px-6 py-4 font-bold text-gray-900"
-                                                            >Bovini giovani</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >137,5</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >0,6</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right font-bold text-blue-600"
-                                                            >82,5</td
-                                                        >
-                                                    </tr>
-                                                    <tr>
-                                                        <td
-                                                            class="px-6 py-4 font-bold text-gray-900"
-                                                            >Equini</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >240</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >1,0</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right font-bold text-blue-600"
-                                                            >240,0</td
-                                                        >
-                                                    </tr>
-                                                    <tr>
-                                                        <td
-                                                            class="px-6 py-4 font-bold text-gray-900"
-                                                            >Ovini (Pecore)</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >2.450</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >0,15</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right font-bold text-blue-600"
-                                                            >367,5</td
-                                                        >
-                                                    </tr>
-                                                    <tr class="bg-gray-50">
-                                                        <td
-                                                            class="px-6 py-4 font-bold text-gray-900"
-                                                            >TOTALE</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >-</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right"
-                                                            >-</td
-                                                        >
-                                                        <td
-                                                            class="px-6 py-4 text-right font-bold text-gray-900 text-lg"
-                                                            >827,5</td
-                                                        >
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-                                        </div>
-
-                                        <div
-                                            class="flex flex-col sm:flex-row justify-between items-center gap-4 bg-gray-50 p-4 rounded-lg shadow-sm border border-gray-200"
-                                        >
-                                            <div class="text-center w-full">
-                                                <span
-                                                    class="block text-base md:text-lg text-gray-500"
-                                                    >Carico Attuale</span
-                                                >
-                                                <span
-                                                    class="text-lg md:text-xl font-bold text-gray-800"
-                                                    >0,83 UBA/ha</span
-                                                >
-                                            </div>
-                                            <div
-                                                class="hidden sm:block text-gray-300"
-                                            >
-                                                |
-                                            </div>
-                                            <div class="text-center w-full">
-                                                <span
-                                                    class="block text-base md:text-lg text-gray-500"
-                                                    >Limite Sostenibile UE</span
-                                                >
-                                                <span
-                                                    class="text-lg md:text-xl font-bold text-green-600"
-                                                    >1,40 UBA/ha</span
-                                                >
-                                            </div>
-                                            <div
-                                                class="hidden sm:block text-gray-300"
-                                            >
-                                                |
-                                            </div>
-                                            <div class="text-center w-full">
-                                                <span
-                                                    class="block text-base md:text-lg text-gray-500"
-                                                    >Potenziale</span
-                                                >
-                                                <span
-                                                    class="text-lg md:text-xl font-bold text-blue-600"
-                                                    >Possibile Raddoppio</span
-                                                >
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <h4
-                                    class="flex items-center text-xl font-bold text-amber-800 mb-4"
-                                >
-                                    <span
-                                        class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mr-3 text-amber-600 flex-shrink-0"
-                                        >C</span
-                                    >
-                                    Sottobosco e Turismo
-                                </h4>
-                                <div
-                                    class="bg-white rounded-xl shadow-md border border-gray-200 p-6"
-                                >
-                                    <div class="space-y-6">
-                                        <div>
-                                            <h5
-                                                class="font-bold text-gray-800 mb-2 text-base md:text-lg"
-                                            >
-                                                Tartufi e Sottobosco
-                                            </h5>
-                                            <p
-                                                class="text-base md:text-lg text-gray-700 text-justify"
-                                            >
-                                                Attualmente l'unica risorsa
-                                                organizzata è il <strong
-                                                    >tartufo</strong
-                                                > (concessioni e associazioni nei
-                                                boschi di quercia). Esiste un forte
-                                                potenziale inespresso per funghi epigei,
-                                                bacche di ginepro, rosa canina e la
-                                                coltivazione di <em
-                                                    >Gentiana Lutea</em
-                                                > nei pascoli.
-                                            </p>
-                                        </div>
-                                        <hr class="border-gray-100" />
-                                        <div>
-                                            <h5
-                                                class="font-bold text-gray-800 mb-2 text-base md:text-lg"
-                                            >
-                                                Turismo e Ambiente
-                                            </h5>
-                                            <p
-                                                class="text-base md:text-lg text-gray-700 text-justify mb-3"
-                                            >
-                                                Nonostante la presenza di circa <strong
-                                                    >1.000 turisti estivi</strong
-                                                > e 200 invernali, le risorse ambientali
-                                                non sono sfruttate commercialmente.
-                                            </p>
-                                            <div
-                                                class="bg-amber-50 rounded-lg p-4 shadow-sm border border-gray-200"
-                                            >
-                                                <span
-                                                    class="font-semibold text-amber-900 text-lg block mb-1"
-                                                    >Opportunità di sviluppo:</span
-                                                >
-                                                <p
-                                                    class="text-sm text-amber-800"
-                                                >
-                                                    Creazione di sentieri
-                                                    didattici, percorsi vita,
-                                                    ippoturismo e orienteering,
-                                                    valorizzando l'alto pregio
-                                                    paesaggistico del Monte di
-                                                    Cambio.
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="tl-it">
+              <div class="y"><small>1948 - 1955</small>1948</div><i class="dot"></i>
+              <div class="tx"><h3>Sviluppo Sociale</h3>
+                <ul class="ua-li">
+                  <li><strong>Manutenzione Strade (1948):</strong> Lavoro svolto dai cittadini per combattere la disoccupazione locale.</li>
+                  <li><strong>Scuola e Posta (1949-1950):</strong> Acquisto di uno stabile per scuola, ufficio dell'Università e ricevitoria postale.</li>
+                  <li><strong>Altre opere:</strong> Impianto fonotelegrafico, riparazione fontana del 1660, abbeveratoio "Strada Riovalle", pavimentazione interna.</li>
+                </ul>
+              </div>
             </div>
-        </section>
-    </main>
-</DefaultLayout>
+            <div class="tl-it">
+              <div class="y"><small>1999 - 2003</small>1999</div><i class="dot"></i>
+              <div class="tx"><h3>Progetto "Macchia Grande"</h3><p>Progetto ambizioso (Obiettivo 5/b) per l'avviamento ad alto fusto del bosco. Dopo anni di impegno e contrasti interni, l'appalto fu assegnato alla ditta "Palma Verde" nel 1999 e i lavori conclusi nel 2003.</p>
+                <p class="ua-cit">"Si spera possa dare quanto prima i suoi frutti sia in termine di legnatico, quanto nello sfruttamento dei prodotti del sottobosco."</p>
+              </div>
+            </div>
+          </div>
+        </article>
 
-<script is:inline>
-    function toggleContent(header) {
-        const contentWrapper = header.parentElement;
-        const body = contentWrapper.querySelector(".collapsible-body");
-        const icon = header.querySelector(".expand-icon svg");
+        <!-- 02 territorio -->
+        <article class="chap-sec" id="territorio">
+          <header class="chap-h"><span class="n">02</span><h2 class="display h-l" data-split>Il Territorio e i Domini Collettivi</h2></header>
+          <p class="kicker k-acc" data-up>Inquadramento geografico e analisi catastale dei sesti</p>
 
-        const isClosed =
-            body.style.display === "none" || body.style.display === "";
+          <h3 class="kicker mt-m" data-up>Caratteristiche Morfologiche</h3>
+          <div class="facts ua-quote mt-s" style="--n:2" data-up>
+            <div class="fact"><b>1.071<small>m</small></b><p>Quota min</p></div>
+            <div class="fact"><b>2.084<small>m</small></b><p>Quota max</p></div>
+          </div>
+          <dl class="ua-dl mt-m" data-stagger>
+            <div><dt>Posizione</dt><dd>Versante Settentrionale del Monte di Cambio.</dd></div>
+            <div><dt>Altimetria</dt><dd>Quota min: 1.071 m — Quota max: 2.084 m.</dd></div>
+            <div><dt>Paesaggio</dt><dd>Prettamente forestale con aspetto selvaggio e alta naturalità (differente dai pascoli aperti di Terzone).</dd></div>
+            <div><dt>Vincoli</dt><dd>Sottoposto a vincolo paesaggistico (Legge 1497/39 e Legge Galasso 431/85 sul Colle S. Venanzio).</dd></div>
+          </dl>
 
-        if (isClosed) {
-            // Apertura
-            body.style.display = "block";
-            // Reset iniziale per animazione
-            body.style.opacity = "0";
-            body.style.transform = "translateY(-10px)";
+          <h3 class="kicker mt-l" data-up>Delimitazione del Territorio</h3>
+          <div class="ua-rosa mt-m" data-stagger>
+            {confini.map((c) => (
+              <div class={`ua-c ua-${c.k}`}><b aria-hidden="true">{c.k}</b><h4>{c.t}</h4><p>{c.p}</p></div>
+            ))}
+            <svg class="ua-bussola" viewBox="0 0 200 200" aria-hidden="true">
+              <circle cx="100" cy="100" r="92" /><circle cx="100" cy="100" r="58" />
+              <path d="M100 4v192M4 100h192" />
+              <path class="ago" d="M100 18 112 100 100 182 88 100Z" />
+              <path class="ago2" d="M18 100 100 90 182 100 100 110Z" />
+            </svg>
+          </div>
 
-            // Force reflow
-            void body.offsetWidth;
+          <h3 class="kicker mt-l" data-up>Domini Collettivi in Godimento Promiscuo</h3>
+          <div class="prose mt-s" data-up>
+            <p>Esistono territori gestiti promiscuamente con altre frazioni (S. Clemente, Vallimpuni, Corno). Le perizie storiche (Fedi, Schiavone) attribuiscono quote specifiche a Piedelpoggio.</p>
+          </div>
+          <div class="tbl-wrap mt-m" data-up>
+            <table class="tbl">
+              <thead><tr><th>Territorio (Sesto)</th><th class="n">Sup. Totale</th><th class="n">Attrib. Piedelpoggio</th><th>Note</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Macchia Porana</strong></td><td class="n">312.95.00 ha</td><td class="n">50.03.10 ha</td><td>Prevalenza Faggio Alto Fusto (91%)</td></tr>
+                <tr><td><strong>Prato Piccinino</strong></td><td class="n">164.59.80 ha</td><td class="n">39.35.10 ha</td><td>Bosco alto fusto (80%)</td></tr>
+              </tbody>
+              <tfoot><tr><td>TOTALE Attribuito</td><td class="n">-</td><td class="n">89.38.20 ha</td><td>Secondo perizia Fedi (1971)</td></tr></tfoot>
+            </table>
+          </div>
+          <div class="note ua-nota mt-m" data-up>
+            <p class="kicker">Nota sulle Discrepanze Catastali</p>
+            <p>Esiste una differenza tra i dati Catastali (441 ha boschivi) e quelli della Carta Tecnica Regionale (433 ha). Questo è dovuto alla mancata suddivisione precisa tra bosco e pascolo nei grandi mappali in prossimità di Prato Pecoraro. Inoltre, le attuali intestazioni catastali al Comune di Leonessa sono spesso oggetto di rivendicazione storica da parte dell'Università Agraria.</p>
+          </div>
+        </article>
 
-            // Applica transizione
-            body.style.transition = "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)";
-            icon.style.transition = "transform 0.4s ease";
+        <!-- 03 usi civici -->
+        <article class="chap-sec" id="usi-civici">
+          <header class="chap-h"><span class="n">03</span><h2 class="display h-l" data-split>Usi Civici e Gestione</h2></header>
+          <p class="kicker k-acc" data-up>Iter legale, sentenze e modelli associativi proposti</p>
 
-            body.style.opacity = "1";
-            body.style.transform = "translateY(0)";
-            icon.style.transform = "rotate(180deg)";
-        } else {
-            // Chiusura
-            body.style.opacity = "0";
-            body.style.transform = "translateY(-10px)";
-            icon.style.transform = "rotate(0deg)";
+          <h3 class="kicker mt-m" data-up>Il Contenzioso e il Commissariato</h3>
+          <ol class="ua-iter mt-s" data-stagger>
+            <li><span class="ua-when">2 Marzo 1995</span><h4>Ordinanza Commissariale</h4><p>Il Commissario Dr. Franco Carletti nomina il Dr. Agr. Zanzucchi per tentare la conciliazione nella vertenza tra Comune e Frazioni.</p></li>
+            <li><span class="ua-when">16 Maggio 1997</span><h4>Incarico Ufficiale</h4><p>Obiettivo: "Rilevare i problemi economici e gestionali e illustrare la proposta di associazione consortile".</p></li>
+            <li class="fine"><span class="ua-when">Obiettivi Finali</span><p>Stabilire appartenenza e confini certi per permettere una gestione separata futura senza ulteriori controversie legali.</p></li>
+          </ol>
 
-            setTimeout(() => {
-                body.style.display = "none";
-            }, 400); // Attende la fine della transizione
-        }
-    }
+          <h3 class="kicker mt-l" data-up>Proposta Gestionale: Il Consorzio Forestale</h3>
+          <div class="prose mt-s" data-up>
+            <p>Considerando le 6 Università coinvolte (Piedelpoggio, Terzone S.Paolo, Terzone S.Pietro, S.Vito, S.Angelo, Albaneto), il modello giuridico preferibile è risultato essere il <strong class="hl">Consorzio Forestale</strong> (rispetto all'Azienda Speciale).</p>
+          </div>
+          <h4 class="ua-h4 mt-m" data-up>Perché il Consorzio Forestale?</h4>
+          <div class="cols-rule mt-s" style="--n:3" data-stagger>
+            <div><h3>Autonomia</h3><p>Ogni Università mantiene la propria autonomia amministrativa su entrate e uscite.</p></div>
+            <div><h3>Economia di Scala</h3><p>Condivisione della Direzione Tecnica e dei servizi di custodia (costi ridotti).</p></div>
+            <div><h3>Gestione Diretta</h3><p>Le utilizzazioni boschive rimangono gestite dai singoli enti proprietari, col solo supporto tecnico del consorzio.</p></div>
+          </div>
+          <div class="ua-leggi mt-m" data-up>
+            <p class="kicker">Riferimenti Normativi Principali:</p>
+            <ul class="ua-leggi-l mt-s">
+              <li>R.D. 3267/1923 <span>(Legge Serpieri)</span></li>
+              <li>L. 1766/1927 <span>(Usi Civici)</span></li>
+              <li>L. 991/1952 <span>(Legge della Montagna)</span></li>
+              <li>L. 97/1994 <span>(Zone Montane)</span></li>
+            </ul>
+          </div>
+        </article>
 
-    // Inizializzazione allo stato chiuso
-    document.addEventListener("DOMContentLoaded", function () {
-        const allBodies = document.querySelectorAll(".collapsible-body");
-        const allIcons = document.querySelectorAll(".expand-icon svg");
+        <!-- 04 economia -->
+        <article class="chap-sec" id="economia">
+          <header class="chap-h"><span class="n">04</span><h2 class="display h-l" data-split>Analisi Economica e Potenzialità</h2></header>
+          <p class="kicker k-acc" data-up>Biomassa, zootecnia, sottobosco e turismo</p>
 
-        allBodies.forEach((body) => {
-            body.style.display = "none";
-        });
+          <!-- A -->
+          <div class="ua-blocco mt-m">
+            <h3 class="ua-lettera" data-up><span>A</span>Risorse Forestali e Biomassa</h3>
+            <div class="prose mt-s" data-up><p>L'analisi evidenzia un utilizzo attuale nettamente inferiore alla capacità produttiva. C'è un enorme potenziale di recupero della biomassa accumulata in decenni di scarso utilizzo.</p></div>
+            <div class="facts ua-legna mt-m" style="--n:3" data-stagger>
+              <div class="fact"><b>170</b><p>Utenti Legnatico</p></div>
+              <div class="fact"><b>60<small>q.li</small></b><p>Prelievo Medio, per utente/anno</p></div>
+              <div class="fact"><b>10.200<small>q.li</small></b><p>Totale Prelievo</p></div>
+            </div>
+            <div class="ua-conf mt-l" data-up>
+              <div class="ua-bar-row">
+                <div class="ua-bar-lbl"><span class="kicker">Potenziale</span><b>Incremento Annuo Possibile</b><span>64.201 q.li <em>(stima 30 qli/ha)</em></span></div>
+                <div class="ua-bar"><i style="--v:100%"></i></div>
+              </div>
+              <div class="ua-bar-row">
+                <div class="ua-bar-lbl"><span class="kicker">Attuale</span><b>Prelievo Attuale</b><span>10.200 q.li, solo il 16% del potenziale</span></div>
+                <div class="ua-bar now"><i style="--v:16%"></i></div>
+              </div>
+              <div class="ua-sfrutta">
+                <span class="kicker">Sfruttamento Risorse</span>
+                <b>16%</b>
+                <p>Ampio margine di miglioramento gestionale ed economico.</p>
+              </div>
+            </div>
+          </div>
 
-        allIcons.forEach((icon) => {
-            icon.style.transform = "rotate(0deg)";
-        });
-    });
-</script>
+          <!-- B -->
+          <div class="ua-blocco mt-l">
+            <h3 class="ua-lettera" data-up><span>B</span>Risorse Zootecniche (Pascoli)</h3>
+            <div class="prose mt-s" data-up><p>I pascoli (1.187 ha totali) sono attualmente <strong>sottosfruttati</strong>. Analisi del carico zootecnico (UBA):</p></div>
+            <div class="tbl-wrap mt-m" data-up>
+              <table class="tbl">
+                <thead><tr><th>Categoria</th><th class="n">Capi</th><th class="n">Coefficiente</th><th class="n">UBA Totali</th></tr></thead>
+                <tbody>{uba.map((r) => <tr><td>{r[0]}</td><td class="n">{r[1]}</td><td class="n">{r[2]}</td><td class="n">{r[3]}</td></tr>)}</tbody>
+                <tfoot><tr><td>TOTALE</td><td class="n">-</td><td class="n">-</td><td class="n">827,5</td></tr></tfoot>
+              </table>
+            </div>
+            <div class="ua-uba mt-m" data-up>
+              <div class="ua-bar-row">
+                <div class="ua-bar-lbl"><span class="kicker">Carico Attuale</span><b>0,83 UBA/ha</b></div>
+                <div class="ua-bar now"><i style="--v:59.3%"></i></div>
+              </div>
+              <div class="ua-bar-row">
+                <div class="ua-bar-lbl"><span class="kicker">Limite Sostenibile UE</span><b>1,40 UBA/ha</b></div>
+                <div class="ua-bar"><i style="--v:100%"></i></div>
+              </div>
+              <p class="ua-pot"><span class="kicker">Potenziale</span> <b>Possibile Raddoppio</b></p>
+            </div>
+          </div>
+
+          <!-- C -->
+          <div class="ua-blocco mt-l">
+            <h3 class="ua-lettera" data-up><span>C</span>Sottobosco e Turismo</h3>
+            <div class="cols-rule mt-m" style="--n:2" data-stagger>
+              <div>
+                <h3>Tartufi e Sottobosco</h3>
+                <p>Attualmente l'unica risorsa organizzata è il <strong>tartufo</strong> (concessioni e associazioni nei boschi di quercia). Esiste un forte potenziale inespresso per funghi epigei, bacche di ginepro, rosa canina e la coltivazione di <em>Gentiana Lutea</em> nei pascoli.</p>
+              </div>
+              <div>
+                <h3>Turismo e Ambiente</h3>
+                <p>Nonostante la presenza di circa <strong>1.000 turisti estivi</strong> e 200 invernali, le risorse ambientali non sono sfruttate commercialmente.</p>
+                <p class="ua-opp"><span class="kicker">Opportunità di sviluppo:</span> Creazione di sentieri didattici, percorsi vita, ippoturismo e orienteering, valorizzando l'alto pregio paesaggistico del Monte di Cambio.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <Next href="/info/montagna-sentieri" title="Sentieri e territorio" theme="bosco" />
+</PageLayout>
+
+<style is:global>
+  /* indice iniziale: quattro blocchi numerati */
+  .ua-indice { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .ua-indice a { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 26px clamp(14px, 1.6vw, 26px) 26px 0; border-top: 3px solid color-mix(in srgb, var(--on-dark) 24%, transparent); transition: border-color .3s var(--ease), color .3s; }
+  .ua-indice span { font: 900 clamp(46px, 4.6vw, 80px)/.8 var(--f-display); font-stretch: 62%; color: var(--acc2); }
+  .ua-indice h3 { font: 900 clamp(22px, 1.8vw, 30px)/.96 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
+  .ua-indice p { font-size: 15px; opacity: .75; }
+  @media (hover: hover) and (pointer: fine) { .ua-indice a:hover { border-top-color: var(--acc2); color: var(--acc2); } }
+  @media (max-width: 900px) { .ua-indice { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .ua-indice { grid-template-columns: minmax(0, 1fr); } .ua-indice a { flex-direction: row; flex-wrap: wrap; align-items: baseline; padding: 18px 0; } .ua-indice span { font-size: 40px; min-width: 56px; } .ua-indice h3 { flex: 1; } .ua-indice p { flex-basis: 100%; padding-left: 68px; } }
+
+
+  .ua-tl { --x: 150px; }
+  .ua-li { list-style: none; display: grid; gap: 12px; margin-top: 14px; }
+  .ua-li li { padding-left: 18px; border-left: 3px solid var(--acc); opacity: .9; }
+  .ua-cit { margin-top: 16px !important; font: italic 600 clamp(18px, 1.3vw, 21px)/1.45 var(--f-text); color: var(--acc); opacity: 1 !important; }
+
+  .ua-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(20px, 3vw, 50px); }
+  .ua-dl > div { padding: 18px 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  .ua-dl dt { font: 700 12.5px/1.2 var(--f-text); letter-spacing: .14em; text-transform: uppercase; color: var(--acc); margin-bottom: 6px; }
+  .ua-dl dd { margin: 0; }
+  @media (max-width: 700px) { .ua-dl { grid-template-columns: minmax(0, 1fr); } }
+
+  /* i quattro confini disposti attorno a una bussola, ognuno dal suo lato */
+  .ua-rosa { display: grid; grid-template-columns: minmax(0, 1fr) clamp(150px, 15vw, 230px) minmax(0, 1fr); grid-template-areas: ". n ." "o c e" ". s ."; gap: clamp(14px, 2vw, 30px); align-items: center; }
+  .ua-c b { display: block; font: 900 clamp(60px, 5.6vw, 100px)/.8 var(--f-display); font-stretch: 62%; color: var(--acc); }
+  .ua-c h4 { font: 700 12.5px/1.2 var(--f-text); letter-spacing: .14em; text-transform: uppercase; margin: 10px 0 6px; }
+  .ua-c p { font-size: 15.5px; opacity: .85; }
+  .ua-N { grid-area: n; text-align: center; } .ua-S { grid-area: s; text-align: center; }
+  .ua-O { grid-area: o; text-align: right; } .ua-E { grid-area: e; }
+  .ua-bussola { grid-area: c; width: 100%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.2; opacity: .9; }
+  .ua-bussola .ago { fill: var(--acc); stroke: none; }
+  .ua-bussola .ago2 { fill: color-mix(in srgb, currentColor 30%, transparent); stroke: none; }
+  .js .ua-bussola { rotate: -90deg; opacity: 0; transition: rotate 1.6s cubic-bezier(.16, 1, .3, 1) .3s, opacity .8s; }
+  .js .ua-rosa.in .ua-bussola { rotate: 0deg; opacity: .9; }
+  @media (max-width: 760px) {
+    .ua-rosa { grid-template-columns: minmax(0, 1fr); grid-template-areas: "c" "n" "e" "s" "o"; }
+    .ua-bussola { width: 140px; justify-self: center; }
+    .ua-N, .ua-S, .ua-O { text-align: left; }
+    .ua-c { display: grid; grid-template-columns: 70px 1fr; column-gap: 12px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+    .ua-c b { grid-row: span 2; font-size: 64px; }
+    .ua-c h4 { margin-top: 2px; }
+  }
+  .ua-leggi-l { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+  .ua-leggi-l li { padding: 14px 16px 0 0; font: 800 17px/1.25 var(--f-text); }
+  .ua-leggi-l span { display: block; font-weight: 500; font-size: 14.5px; opacity: .7; }
+  @media (max-width: 760px) { .ua-leggi-l { grid-template-columns: 1fr 1fr; row-gap: 12px; } }
+  .ua-iter { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 22px); }
+  .ua-iter li { padding: 24px 0 0; border-top: 3px solid var(--ink); }
+  .ua-iter li.fine { border-top-color: var(--acc); }
+  .ua-when { display: block; font: 900 clamp(26px, 2.4vw, 40px)/.9 var(--f-display); font-stretch: 66%; text-transform: uppercase; color: var(--acc); margin-bottom: 10px; }
+  .ua-iter h4 { font: 800 17px/1.2 var(--f-text); margin-bottom: 6px; }
+  @media (max-width: 800px) { .ua-iter { grid-template-columns: minmax(0, 1fr); } }
+  .ua-h4 { font: 900 clamp(24px, 2vw, 34px)/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
+
+  /* analisi economica: lettere grandi e barre che si riempiono */
+  .ua-lettera { display: flex; align-items: center; gap: 18px; font: 900 clamp(26px, 2.4vw, 40px)/.95 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
+  .ua-lettera span { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--acc); color: var(--acc-ink); font-size: .9em; }
+  .ua-conf, .ua-uba { display: grid; gap: 26px; }
+  .ua-bar-row { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 20px 30px; align-items: center; }
+  .ua-bar-lbl { display: flex; flex-direction: column; gap: 4px; }
+  .ua-bar-lbl b { font: 900 clamp(24px, 2vw, 32px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+  .ua-bar-lbl em { font-style: normal; opacity: .7; }
+  .ua-bar { height: clamp(26px, 3vw, 44px); border-radius: 999px; background: var(--bg2); overflow: hidden; }
+  .ua-bar i { display: block; height: 100%; width: var(--v); border-radius: inherit; background: var(--dark); transform-origin: left; }
+  .ua-bar.now i { background: var(--acc); }
+  .js .ua-bar i { transform: scaleX(0); }
+  .js .in .ua-bar i, .js .ua-bar.in i { transform: none; transition: transform 1.6s cubic-bezier(.22, 1, .36, 1) .2s; }
+  .ua-sfrutta { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 6px 26px; padding-top: 24px; border-top: 2px solid currentColor; }
+  .ua-sfrutta .kicker { grid-column: 1 / -1; }
+  .ua-sfrutta b { font: 900 clamp(90px, 10vw, 170px)/.8 var(--f-display); font-stretch: 62%; color: var(--acc); }
+  .ua-sfrutta p { max-width: 26ch; font-size: 18px; }
+  .ua-pot { display: flex; align-items: baseline; gap: 14px; }
+  .ua-pot b { font: 900 clamp(28px, 2.6vw, 44px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; color: var(--acc); }
+  @media (max-width: 700px) { .ua-bar-row { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+  .ua-opp { margin-top: 8px; }
+  .ua-opp .kicker { display: block; margin-bottom: 6px; color: var(--acc); }
+</style>

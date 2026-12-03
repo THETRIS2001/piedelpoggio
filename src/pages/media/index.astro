@@ -1,692 +1,161 @@
 ---
-import DefaultLayout from "../../layouts/DefaultLayout.astro";
+// Galleria: gli eventi con le loro foto (caricati dall'API, con ricerca, date e ordinamento) e il modulo
+// per caricare foto e video. Il codice del caricamento a parti, del download zip e del visore è nello script qui sotto.
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import Next from "../../components/site/Next.astro";
+const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" /></svg>`;
 ---
+<PageLayout title="Galleria foto" description="Galleria e caricamenti di immagini per eventi a Piedelpoggio" theme="notte">
+  <PageHero title={"Galleria\nfoto"} lead="Immagini organizzate per evento, con ricerca e filtri" dark fitw="60%">
+    <div class="btns mt-m" data-up>
+      <a class="btn down" href="#eventi">Sfoglia gli eventi</a>
+      <a class="btn line down" href="#carica">Carica contenuti</a>
+    </div>
+    <div slot="art" class="mazzo" aria-hidden="true">
+      <img src="/home/ev-palio-s.webp" alt="" class="f1" />
+      <img src="/home/ev-cena-s.webp" alt="" class="f2" />
+      <img src="/home/ev-sarabanda-s.webp" alt="" class="f3" />
+    </div>
+  </PageHero>
 
-<DefaultLayout
-  title="GALLERIA FOTO"
-  description="Galleria e caricamenti di immagini per eventi a Piedelpoggio"
->
-  <main class="bg-white">
-    <section class="hero-section">
-      <div
-        class="absolute inset-0 bg-gradient-to-b from-red-100/70 via-red-50/50 to-transparent"
-      >
-      </div>
-      <div
-        class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-3xl opacity-40"
-        style="background: radial-gradient(circle, rgba(255, 36, 0, 0.12) 0%, rgba(255, 36, 0, 0.04) 60%, transparent 100%);"
-      >
-      </div>
-      <div class="relative z-10 container mx-auto px-4 text-center">
-        <div class="animate-fade-in">
-          <div class="flex items-center justify-center mb-8">
-            <div
-              class="hidden md:flex w-20 h-20 rounded-xl sm:rounded-2xl items-center justify-center shadow-xl mr-6"
-              style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-            >
-              <svg
-                class="w-10 h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                stroke-width="1.75"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                ></path>
-              </svg>
-            </div>
-            <h1
-              class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight"
-            >
-              <span
-                class="bg-gradient-to-r from-red-700 via-red-600 to-red-500 bg-clip-text text-transparent"
-                >GALLERIA FOTO</span
-              >
-            </h1>
-          </div>
-          <div
-            class="w-32 h-1.5 rounded-full mx-auto mb-8"
-            style="background: linear-gradient(to right, #FF2400, #E01E00, #CC1A00);"
-          >
-          </div>
-          <p
-            class="text-lg md:text-xl lg:text-2xl text-gray-600 max-w-6xl mx-auto leading-relaxed font-medium mb-6 md:mb-16"
-          >
-            Immagini organizzate per evento, con ricerca e filtri
-          </p>
+  <!-- ============================================================ gli eventi -->
+  <section class="sec s-bg md-page" id="eventi">
+    <div id="eventsTop" tabindex="-1"></div>
+    <div class="wrap">
+      <div class="sh solo">
+        <div>
+          <p class="kicker k-acc" data-up>Archivio</p>
+          <h2 class="display h-l" data-split>Gli eventi</h2>
         </div>
       </div>
-    </section>
-    <section class="pt-4 pb-16">
-      <!-- Anchor invisibile per scroll paginazione -->
-      <div
-        id="eventsTop"
-        tabindex="-1"
-        style="scroll-margin-top: 100px; outline: none;"
-      >
-      </div>
-      <div class="container mx-auto px-4">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div
-            id="eventsListSection"
-            class="order-2 lg:order-1 lg:col-span-2 bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl border border-gray-200 p-4 md:p-6"
-            style="scroll-margin-top: 100px;"
-          >
-            <div
-              class="bg-[#E01E00] rounded-xl border border-gray-200 shadow-md p-3 md:p-4 mb-6"
-            >
-              <!-- Filtri -->
-              <div
-                class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end max-w-full"
-              >
-                <div class="min-w-0 overflow-hidden">
-                  <div class="text-xs font-semibold text-white mb-1">
-                    Cerca Evento
-                  </div>
-                  <input
-                    id="searchEvents"
-                    type="text"
-                    placeholder="Es. Crocetta"
-                    class="w-full px-3 py-2 border border-gray-200 !rounded-xl focus:outline-none focus:ring-0 focus:border-red-500 transition-colors duration-300 appearance-none bg-white"
-                  />
-                </div>
-                <!-- Su mobile i filtri per data sono nascosti: resta il solo
-                     nome, con ordinamenti e reset sotto. -->
-                <div class="min-w-0 overflow-hidden hidden sm:block">
-                  <div class="text-xs font-semibold text-white mb-1">
-                    Data Inizio
-                  </div>
-                  <input
-                    id="dateFrom"
-                    type="date"
-                    class="w-full max-w-full px-3 py-2 border border-gray-200 !rounded-xl focus:outline-none focus:ring-0 focus:border-red-500 transition-colors duration-300 appearance-none bg-white"
-                  />
-                </div>
-                <!-- Su mobile i filtri per data sono nascosti: resta il solo
-                     nome, con ordinamenti e reset sotto. -->
-                <div class="min-w-0 overflow-hidden hidden sm:block">
-                  <div class="text-xs font-semibold text-white mb-1">
-                    Data Fine
-                  </div>
-                  <input
-                    id="dateTo"
-                    type="date"
-                    class="w-full max-w-full px-3 py-2 border border-gray-200 !rounded-xl focus:outline-none focus:ring-0 focus:border-red-500 transition-colors duration-300 appearance-none bg-white"
-                  />
-                </div>
-                <div
-                  class="flex items-end justify-between min-w-0 overflow-hidden self-end sm:col-span-2 w-full no-min-h"
-                >
-                  <div class="flex items-center justify-start no-min-h">
-                    <input id="sortField" type="hidden" value="date" />
-                    <input id="sortOrder" type="hidden" value="desc" />
-                    <div
-                      id="sortSwitch"
-                      class="relative w-24 h-8 rounded-full border border-white shadow-sm overflow-hidden no-min-h"
-                      style="background: linear-gradient(180deg, #fafafa 0%, #e9e9e9 100%); box-shadow: inset 0 2px 6px rgba(0,0,0,0.08), 0 1px 0 rgba(255,255,255,0.6);"
-                    >
-                      <div
-                        id="sortKnob"
-                        class="absolute top-0 left-0 w-12 h-8 text-white flex items-center justify-center rounded-full transition-all duration-200 no-min-h"
-                        style="background: linear-gradient(180deg, #ff5533 0%, #c31a00 100%); box-shadow: 0 2px 6px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.6);"
-                      >
-                      </div>
-                      <button
-                        id="sortNameBtn"
-                        type="button"
-                        class="absolute inset-y-0 left-0 w-12 text-xs font-semibold leading-none text-[#E01E00] focus:outline-none no-min-h"
-                        >A–Z</button
-                      >
-                      <button
-                        id="sortDateBtn"
-                        type="button"
-                        class="absolute inset-y-0 right-0 w-12 leading-none text-[#E01E00] focus:outline-none no-min-h"
-                      >
-                        <svg
-                          class="w-4 h-4 mx-auto"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          ><path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                          ></path></svg
-                        >
-                      </button>
-                    </div>
-                    <button
-                      id="sortDirBtn"
-                      type="button"
-                      class="ml-2 h-8 w-8 flex items-center justify-center rounded-full text-xs font-semibold bg-white text-[#E01E00] border border-white focus:outline-none no-min-h"
-                      title="Direzione"
-                    >
-                      <svg
-                        id="sortDirIcon"
-                        class="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        ><path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M19 9l-7 7-7-7"></path></svg
-                      >
-                    </button>
-                  </div>
-                  <div
-                    class="flex items-center justify-end min-w-0 overflow-hidden"
-                  >
-                    <button
-                      id="clearFilter"
-                      type="button"
-                      class="px-4 py-2 !rounded-xl bg-white text-[#E01E00] border border-white hover:bg-white/90 focus:outline-none focus:ring-0"
-                      >Reset</button
-                    >
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            <!-- Barra Paginazione Superiore -->
-            <div
-              class="flex items-center justify-between mt-2 mb-4 bg-red-50/50 p-2 rounded-xl border border-red-100 shadow-sm transition-all duration-300"
-              id="eventsPaginationBarTop"
-            >
-              <button
-                id="pagePrevTop"
-                type="button"
-                class="pagination-prev inline-flex items-center justify-center px-4 py-2 rounded-lg border border-red-400 text-red-700 bg-white hover:bg-red-600 hover:text-white transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed group shadow-sm gap-1"
-                aria-label="Pagina precedente"
-              >
-                <svg
-                  class="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                    d="M15 19l-7-7 7-7"></path>
-                </svg>
-                <span class="text-sm font-bold hidden sm:inline"
-                  >Precedente</span
-                >
-              </button>
-
-              <div class="pagination-info flex flex-col items-center">
-                <div
-                  class="page-numbers-info text-sm font-black text-red-700 bg-white px-4 py-1 rounded-full border border-red-200 shadow-inner"
-                >
-                  Pagina 1 di 1
-                </div>
-              </div>
-
-              <button
-                id="pageNextTop"
-                type="button"
-                class="pagination-next inline-flex items-center justify-center px-4 py-2 rounded-lg border border-red-400 text-red-700 bg-white hover:bg-red-600 hover:text-white transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed group shadow-sm gap-1"
-                aria-label="Pagina successiva"
-              >
-                <span class="text-sm font-bold hidden sm:inline text-right"
-                  >Successiva</span
-                >
-                <svg
-                  class="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                    d="M9 5l7 7-7 7"></path>
-                </svg>
-              </button>
-            </div>
-
-            <div
-              id="eventsGrid"
-              class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mt-2"
-            >
-              <!-- Skeleton Loading State -->
-              <div
-                class="animate-pulse rounded-xl border border-gray-200 bg-white/70 overflow-hidden h-full flex flex-col skeleton-item"
-              >
-                <div class="grid grid-cols-3 gap-1 p-2 bg-gray-50">
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                </div>
-                <div class="p-3 flex flex-col flex-1 space-y-3">
-                  <div class="h-5 bg-gray-200 rounded w-3/4"></div>
-                  <div class="h-4 bg-gray-200 rounded w-1/3"></div>
-                  <div class="h-3 bg-gray-200 rounded w-full"></div>
-                  <div class="h-3 bg-gray-200 rounded w-5/6"></div>
-                </div>
-              </div>
-              <div
-                class="animate-pulse rounded-xl border border-gray-200 bg-white/70 overflow-hidden h-full flex flex-col skeleton-item hidden sm:flex"
-              >
-                <div class="grid grid-cols-3 gap-1 p-2 bg-gray-50">
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                </div>
-                <div class="p-3 flex flex-col flex-1 space-y-3">
-                  <div class="h-5 bg-gray-200 rounded w-3/4"></div>
-                  <div class="h-4 bg-gray-200 rounded w-1/3"></div>
-                  <div class="h-3 bg-gray-200 rounded w-full"></div>
-                  <div class="h-3 bg-gray-200 rounded w-5/6"></div>
-                </div>
-              </div>
-              <div
-                class="animate-pulse rounded-xl border border-gray-200 bg-white/70 overflow-hidden h-full flex flex-col skeleton-item hidden xl:flex"
-              >
-                <div class="grid grid-cols-3 gap-1 p-2 bg-gray-50">
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                  <div class="aspect-square rounded-lg bg-gray-200"></div>
-                </div>
-                <div class="p-3 flex flex-col flex-1 space-y-3">
-                  <div class="h-5 bg-gray-200 rounded w-3/4"></div>
-                  <div class="h-4 bg-gray-200 rounded w-1/3"></div>
-                  <div class="h-3 bg-gray-200 rounded w-full"></div>
-                  <div class="h-3 bg-gray-200 rounded w-5/6"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Barra Paginazione Inferiore -->
-            <div
-              class="flex items-center justify-between mt-8 bg-red-50/50 p-2 rounded-xl border border-red-100 shadow-sm transition-all duration-300"
-              id="eventsPaginationBarBottom"
-            >
-              <button
-                id="pagePrevBottom"
-                type="button"
-                class="pagination-prev inline-flex items-center justify-center px-4 py-2 rounded-lg border border-red-400 text-red-700 bg-white hover:bg-red-600 hover:text-white transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed group shadow-sm no-min-h gap-1"
-                aria-label="Pagina precedente"
-              >
-                <svg
-                  class="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                    d="M15 19l-7-7 7-7"></path>
-                </svg>
-                <span class="text-sm font-bold hidden sm:inline"
-                  >Precedente</span
-                >
-              </button>
-
-              <div class="pagination-info flex flex-col items-center">
-                <div
-                  class="page-numbers-info text-sm font-black text-red-700 bg-white px-4 py-1 rounded-full border border-red-200 shadow-inner"
-                >
-                  Pagina 1 di 1
-                </div>
-              </div>
-
-              <button
-                id="pageNextBottom"
-                type="button"
-                class="pagination-next inline-flex items-center justify-center px-4 py-2 rounded-lg border border-red-400 text-red-700 bg-white hover:bg-red-600 hover:text-white transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed group shadow-sm no-min-h gap-1"
-                aria-label="Pagina successiva"
-              >
-                <span class="text-sm font-bold hidden sm:inline text-right"
-                  >Successiva</span
-                >
-                <svg
-                  class="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                    d="M9 5l7 7-7 7"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div
-            class="order-1 lg:order-2 bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl border border-gray-200 p-4 md:p-6"
-          >
-            <h2 class="text-xl font-semibold text-gray-900 mb-4">
-              Carica contenuti
-            </h2>
-            <form
-              id="uploadForm"
-              class="flex flex-col gap-6"
-              autocomplete="off"
-            >
-              <!-- Sezione 0: Chi carica -->
-              <div>
-                <label
-                  for="uploader"
-                  class="block text-sm font-medium text-gray-700 mb-1"
-                  >Nome di chi carica <span class="text-red-600">*</span></label
-                >
-                <input
-                  name="uploader"
-                  id="uploader"
-                  type="text"
-                  placeholder="Nome e cognome"
-                  maxlength="60"
-                  autocomplete="name"
-                  class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-0 focus:border-red-500"
-                  required
-                />
-              </div>
-
-              <hr class="border-gray-200" />
-
-              <!-- Sezione 1: Selezione Modalità -->
-              <div class="flex items-center gap-2 flex-wrap">
-                <button
-                  id="modeExisting"
-                  type="button"
-                  class="px-3 py-1.5 rounded-full text-sm font-medium text-white no-min-h whitespace-nowrap"
-                  style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-                >
-                  <!-- Su mobile l'etichetta lunga va a capo e sforma il
-                       pulsante: sotto sm si accorcia. -->
-                  <span class="sm:hidden">Aggiungi a esistente</span>
-                  <span class="hidden sm:inline">Aggiungi a evento esistente</span>
-                </button>
-                <button
-                  id="modeNew"
-                  type="button"
-                  class="px-3 py-1.5 rounded-full text-sm font-medium text-gray-700 bg-white border border-gray-300 no-min-h whitespace-nowrap"
-                >
-                  <span class="sm:hidden">Crea nuovo</span>
-                  <span class="hidden sm:inline">Crea nuovo evento</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="Info"
-                  class="ml-auto flex-shrink-0 w-8 aspect-square !rounded-full border border-red-300 text-red-700 hover:bg-red-50 flex items-center justify-center focus:outline-none focus:ring-0 no-min-h"
-                  data-info="event"
-                >
-                  <span class="text-sm font-bold">i</span>
-                </button>
-              </div>
-
-              <hr class="border-gray-200" />
-
-              <!-- Sezione 2: Campi Evento -->
-              <div class="block">
-                <div id="existingBox" class="space-y-3">
-                  <label
-                    for="comboInput"
-                    class="block text-sm font-medium text-gray-700 mb-1"
-                    >Evento esistente <span class="text-red-600">*</span></label
-                  >
-                  <div class="flex items-center gap-2">
-                    <div class="relative flex-1">
-                      <input
-                        id="comboInput"
-                        type="text"
-                        placeholder="Seleziona evento esistente"
-                        autocomplete="off"
-                        autocapitalize="off"
-                        spellcheck="false"
-                        class="w-full px-3 py-2 border border-gray-200 !rounded-xl focus:outline-none focus:ring-0 focus:border-red-500 appearance-none"
-                      />
-                      <input
-                        id="existingFolderHidden"
-                        name="existingFolder"
-                        type="hidden"
-                        value=""
-                      />
-                      <div
-                        id="comboSuggestions"
-                        class="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-48 overflow-auto hidden z-50"
-                      >
-                      </div>
-                    </div>
-                    <button
-                      id="changeExisting"
-                      type="button"
-                      class="hidden px-3 py-1.5 rounded-xl text-sm font-semibold text-white shadow-md hover:shadow-lg transition-all duration-300 no-min-h"
-                      style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-                      >Cambia</button
-                    >
-                  </div>
-                </div>
-
-                <div id="newEventFields" class="hidden">
-                  <div>
-                    <label
-                      for="eventName"
-                      class="block text-sm font-medium text-gray-700 mb-1"
-                      >Evento <span class="text-red-600">*</span></label
-                    >
-                    <input
-                      name="eventName"
-                      id="eventName"
-                      type="text"
-                      placeholder="Nome evento"
-                      maxlength="60"
-                      autocomplete="off"
-                      autocapitalize="off"
-                      spellcheck="false"
-                      class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-0 focus:border-red-500"
-                      required
-                    />
-                    <div id="nameLimitMsg" class="text-xs text-red-600 mt-1">
-                    </div>
-                  </div>
-                  <div
-                    class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 max-w-full"
-                  >
-                    <div class="min-w-0 overflow-hidden">
-                      <label
-                        for="date"
-                        class="block text-sm font-medium text-gray-700 mb-1"
-                        >Data evento <span class="text-red-600">*</span></label
-                      >
-                      <input
-                        name="date"
-                        id="date"
-                        type="date"
-                        autocomplete="off"
-                        class="w-full max-w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-0 focus:border-red-500"
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div class="mt-4">
-                    <label
-                      for="description"
-                      class="block text-sm font-medium text-gray-700 mb-1"
-                      >Descrizione</label
-                    >
-                    <textarea
-                      name="description"
-                      id="description"
-                      rows="3"
-                      maxlength="200"
-                      autocomplete="off"
-                      autocapitalize="off"
-                      spellcheck="false"
-                      class="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-0 focus:border-red-500"
-                      placeholder="Descrizione dell'evento"></textarea>
-                    <div id="descLimitMsg" class="text-xs text-red-600 mt-1">
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <hr class="border-gray-200" />
-
-              <!-- Sezione 3: Upload File -->
-              <div class="space-y-3">
-                <input
-                  name="files"
-                  id="files"
-                  type="file"
-                  multiple
-                  accept="image/*,video/*,.bmp,.mp4,.webm,.ogg,.mov"
-                  autocomplete="off"
-                  class="sr-only"
-                />
-                <label
-                  for="files"
-                  class="block text-sm font-medium text-gray-700 !mt-0"
-                  >File <span class="text-red-600">*</span></label
-                >
-                <div
-                  id="dropzone"
-                  class="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-8 text-center hover:bg-red-50 shadow-md"
-                >
-                  <div class="flex flex-col items-center justify-center gap-3">
-                    <p class="text-sm text-gray-700">
-                      <span class="hidden sm:inline"
-                        >Trascina qui foto o video oppure
-                      </span>
-                      <button
-                        type="button"
-                        id="pickFiles"
-                        class="text-red-600 hover:text-red-700 underline no-min-h"
-                      >
-                        <span class="inline sm:hidden">Carica file</span>
-                        <span class="hidden sm:inline">carica file</span>
-                      </button>
-                    </p>
-                    <div id="filesSummary" class="text-sm text-gray-600"></div>
-                  </div>
-                </div>
-                <div
-                  id="sizeLimitMsg"
-                  class="text-xs text-gray-500 mt-2 text-center"
-                >
-                  Selezionati 0 B su 1GB (max) · video fino a 250MB l'uno
-                </div>
-                <div
-                  id="uploadStatus"
-                  class="hidden text-sm font-medium rounded-xl border px-3 py-2"
-                >
-                </div>
-                <div id="uploadProgress" class="hidden">
-                  <div class="text-xs text-gray-700 mb-1" id="uploadNote">
-                    Caricamento in corso — non chiudere la pagina
-                  </div>
-                  <div
-                    class="w-full bg-gray-200 rounded-full h-2 overflow-hidden"
-                  >
-                    <div
-                      id="uploadBar"
-                      class="bg-red-600 h-2 rounded-full"
-                      style="width:0%"
-                    >
-                    </div>
-                  </div>
-                  <div id="uploadPercent" class="text-xs text-gray-700 mt-1">
-                    0%
-                  </div>
-                </div>
-              </div>
-
-              <button
-                id="submitBtn"
-                type="submit"
-                class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-white shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-                style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-                disabled>Invia</button
-              >
-            </form>
-          </div>
+      <div class="md-filtri" role="search" data-up>
+        <label class="md-cerca"><span>Cerca Evento</span><input id="searchEvents" type="text" placeholder="Es. Crocetta" autocomplete="off" /></label>
+        <!-- sul telefono resta solo la ricerca per nome, con ordinamento e reset -->
+        <label class="md-data-f"><span>Data Inizio</span><input id="dateFrom" type="date" /></label>
+        <label class="md-data-f"><span>Data Fine</span><input id="dateTo" type="date" /></label>
+        <div class="md-ord" role="group" aria-label="Ordina">
+          <input id="sortField" type="hidden" value="date" />
+          <input id="sortOrder" type="hidden" value="desc" />
+          <button id="sortDateBtn" type="button" aria-pressed="true">Data</button>
+          <button id="sortNameBtn" type="button" aria-pressed="false">A–Z</button>
+          <button id="sortDirBtn" type="button" class="md-dir" title="Direzione" aria-label="Inverti l'ordine"><svg id="sortDirIcon" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" /></svg></button>
         </div>
+        <button id="clearFilter" type="button" class="md-reset">Reset</button>
       </div>
-    </section>
-    <div
-      id="infoModal"
-      class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50"
-    >
-      <div
-        class="bg-white rounded-2xl shadow-xl w-[92%] max-w-md p-5 border border-red-200"
-      >
-        <div class="flex items-center justify-between mb-3">
-          <div id="infoTitle" class="text-base font-semibold text-gray-900">
+
+      <div class="md-pag hidden" id="eventsPaginationBarTop">
+        <button id="pagePrevTop" type="button" class="md-pg" aria-label="Pagina precedente"><Fragment set:html={freccia("M19 12H5M11 6l-6 6 6 6")} /><span>Precedente</span></button>
+        <p class="page-numbers-info">Pagina 1 di 1</p>
+        <button id="pageNextTop" type="button" class="md-pg" aria-label="Pagina successiva"><span>Successiva</span><Fragment set:html={freccia("M5 12h14M13 6l6 6-6 6")} /></button>
+      </div>
+
+      <div id="eventsGrid" class="md-griglia" aria-live="polite">
+        {[0, 1, 2].map((i) => (
+          <div class:list={["md-ev", "md-skel", { solo2: i === 1, solo3: i === 2 }]} aria-hidden="true">
+            <div class="md-thumbs"><div class="md-slot carica"></div><div class="md-slot carica"></div><div class="md-slot carica"></div></div>
+            <div class="md-info"><i></i><i></i><i></i></div>
           </div>
-          <button
-            id="infoClose"
-            class="inline-flex items-center justify-center w-8 aspect-square rounded-full border border-red-300 text-red-700 hover:bg-red-50 no-min-h"
-            >✕</button
-          >
-        </div>
-        <div id="infoBody" class="text-sm text-gray-700 leading-relaxed"></div>
+        ))}
+      </div>
+
+      <div class="md-pag hidden" id="eventsPaginationBarBottom">
+        <button id="pagePrevBottom" type="button" class="md-pg" aria-label="Pagina precedente"><Fragment set:html={freccia("M19 12H5M11 6l-6 6 6 6")} /><span>Precedente</span></button>
+        <p class="page-numbers-info">Pagina 1 di 1</p>
+        <button id="pageNextBottom" type="button" class="md-pg" aria-label="Pagina successiva"><span>Successiva</span><Fragment set:html={freccia("M5 12h14M13 6l6 6-6 6")} /></button>
       </div>
     </div>
-  </main>
+  </section>
 
-  <div
-    id="lightbox"
-    class="fixed inset-0 bg-black/95 hidden z-[100] overflow-auto flex items-center justify-center touch-manipulation"
-  >
-    <button
-      id="prevBtn"
-      type="button"
-      class="fixed left-2 md:left-4 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-all z-[110]"
-      aria-label="Precedente"
-    >
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-        ><path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M15 19l-7-7 7-7"></path></svg
-      >
-    </button>
-    <button
-      id="nextBtn"
-      type="button"
-      class="fixed right-2 md:right-4 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-all z-[110]"
-      aria-label="Successiva"
-    >
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-        ><path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M9 5l7 7-7 7"></path></svg
-      >
-    </button>
-    <div
-      id="lightboxLoader"
-      class="absolute inset-0 flex items-center justify-center z-[105] pointer-events-none transition-opacity duration-300 opacity-0 w-full h-full"
-    >
-      <div
-        class="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin"
-      >
+  <!-- ============================================================ caricare foto e video -->
+  <section class="sec s-dark md-page" id="carica">
+    <div class="wrap md-up">
+      <div class="md-up-txt">
+        <p class="kicker k-acc" data-up>Le tue foto e i tuoi video</p>
+        <h2 class="display h-l" data-split>Carica contenuti</h2>
+        <h3 class="md-come" data-up>Come organizzare i caricamenti</h3>
+        <ol class="md-regole" data-stagger>
+          <li><span>01</span><p>Se l’evento è già presente, seleziona “Evento esistente”. In caso contrario crea un nuovo evento indicando nome e data.</p></li>
+          <li><span>02</span><p>Carica sempre foto di <strong>un solo evento alla volta</strong>. Se hai file relativi a eventi diversi, effettua caricamenti separati per mantenere ordine e coerenza.</p></li>
+        </ol>
       </div>
+
+      <form id="uploadForm" class="form md-form" autocomplete="off" data-up>
+        <div class="field">
+          <label for="uploader">Nome di chi carica <em>*</em></label>
+          <input name="uploader" id="uploader" type="text" placeholder="Nome e cognome" maxlength="60" autocomplete="name" required />
+        </div>
+
+        <div class="md-modo" role="group" aria-label="Dove caricare">
+          <button id="modeExisting" type="button" aria-pressed="true"><span class="corto">Aggiungi a esistente</span><span class="lungo">Aggiungi a evento esistente</span></button>
+          <button id="modeNew" type="button" aria-pressed="false"><span class="corto">Crea nuovo</span><span class="lungo">Crea nuovo evento</span></button>
+        </div>
+
+        <div id="existingBox" class="field">
+          <label for="comboInput">Evento esistente <em>*</em></label>
+          <div class="md-combo">
+            <div class="md-combo-in">
+              <input id="comboInput" type="text" placeholder="Seleziona evento esistente" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <input id="existingFolderHidden" name="existingFolder" type="hidden" value="" />
+              <div id="comboSuggestions" class="md-sugs hidden" data-lenis-prevent></div>
+            </div>
+            <button id="changeExisting" type="button" class="md-cambia hidden">Cambia</button>
+          </div>
+        </div>
+
+        <div id="newEventFields" class="md-nuovo hidden">
+          <div class="field">
+            <label for="eventName">Evento <em>*</em></label>
+            <input name="eventName" id="eventName" type="text" placeholder="Nome evento" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+            <div id="nameLimitMsg" class="err"></div>
+          </div>
+          <div class="field">
+            <label for="date">Data evento <em>*</em></label>
+            <input name="date" id="date" type="date" autocomplete="off" required />
+          </div>
+          <div class="field">
+            <label for="description">Descrizione</label>
+            <textarea name="description" id="description" rows="3" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Descrizione dell'evento"></textarea>
+            <div id="descLimitMsg" class="err"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <input name="files" id="files" type="file" multiple accept="image/*,video/*,.bmp,.mp4,.webm,.ogg,.mov" autocomplete="off" class="sr" />
+          <label for="files">File <em>*</em></label>
+          <div id="dropzone" class="md-drop">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M5 20h14" /></svg>
+            <p><span class="lungo">Trascina qui foto o video oppure </span><button type="button" id="pickFiles"><span class="corto">Carica file</span><span class="lungo">carica file</span></button></p>
+            <div id="filesSummary" class="md-sel"></div>
+          </div>
+          <div id="sizeLimitMsg" class="md-lim">Selezionati 0 B su 1GB (max) · video fino a 250MB l'uno</div>
+        </div>
+
+        <div id="uploadStatus" class="md-stato hidden" role="status"></div>
+        <div id="uploadProgress" class="md-prog hidden">
+          <div id="uploadNote" class="md-prog-t">Caricamento in corso — non chiudere la pagina</div>
+          <div class="md-barra"><div id="uploadBar" style="width:0%"></div></div>
+          <div id="uploadPercent" class="md-pct">0%</div>
+        </div>
+
+        <button id="submitBtn" type="submit" class="go wide" disabled>Invia</button>
+      </form>
     </div>
-    <img
-      id="lightboxImg"
-      src=""
-      alt=""
-      class="max-w-none max-h-none object-contain relative z-[106]"
-      style="max-width: 95vw; max-height: 90vh;"
-    />
+  </section>
+
+  <Next href="/prenotazione" title="Prenota il campo" theme="prato" />
+
+  <!-- visore delle foto -->
+  <div id="lightbox" class="md-lb hidden" role="dialog" aria-modal="true" aria-label="Foto" data-lenis-prevent>
+    <button id="lbClose" type="button" class="md-lb-b md-lb-x" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+    <button id="prevBtn" type="button" class="md-lb-b md-lb-p" aria-label="Precedente"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></button>
+    <button id="nextBtn" type="button" class="md-lb-b md-lb-n" aria-label="Successiva"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+    <div id="lightboxLoader" class="md-lb-load"><i></i></div>
+    <img id="lightboxImg" src="" alt="" />
+    <p id="lightboxNum" class="md-lb-num"></p>
   </div>
+</PageLayout>
 
   <script>
     import { attachPhotoZoom } from "../../lib/photoZoom";
@@ -711,6 +180,15 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
     }
 
     const PAGE_SIZE = 12;
+    const esc = (t: string) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+    // messaggio sotto il modulo: un segno, il titolo, una riga di spiegazione
+    const SEGNI: Record<string, string> = {
+      ok: '<path d="M5 13l4 4L19 7" />',
+      warn: '<path d="M12 8v5M12 16.5h.01" /><circle cx="12" cy="12" r="9" />',
+      err: '<path d="M7 7l10 10M17 7 7 17" />',
+    };
+    const statoHtml = (tipo: string, titolo: string, testo: string) =>
+      `<span class="md-segno" aria-hidden="true"><svg viewBox="0 0 24 24">${SEGNI[tipo]}</svg></span><span><b>${titolo}</b><span>${testo}</span></span>`;
     let currentPage = 1;
     let events: EventData[] = [];
     let externalFiles: File[] = [];
@@ -769,7 +247,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
           const grid = document.getElementById("eventsGrid");
           if (grid) {
             grid.innerHTML =
-              '<div class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">Errore nel caricamento degli eventi</div>';
+              '<p class="md-vuoto">Errore nel caricamento degli eventi</p>';
           }
           events = [];
           return;
@@ -782,7 +260,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
           const grid = document.getElementById("eventsGrid");
           if (grid) {
             grid.innerHTML =
-              '<div class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">Dati non validi ricevuti</div>';
+              '<p class="md-vuoto">Dati non validi ricevuti</p>';
           }
           events = [];
           return;
@@ -799,7 +277,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
         const grid = document.getElementById("eventsGrid");
         if (grid) {
           grid.innerHTML =
-            '<div class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">Impossibile contattare il server</div>';
+            '<p class="md-vuoto">Impossibile contattare il server</p>';
         }
         events = [];
       }
@@ -869,13 +347,13 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
     }
     function buildImagesGrid(files: MediaFile[], eventName: string) {
       const container = document.createElement("div");
-      container.className = "grid grid-cols-3 gap-1 p-2 bg-gray-50";
+      container.className = "md-thumbs";
 
       if (!files || files.length === 0) {
         // Render 3 gray placeholder boxes
         for (let i = 0; i < 3; i++) {
           const slot = document.createElement("div");
-          slot.className = "aspect-square rounded-lg bg-gray-200 animate-pulse";
+          slot.className = "md-slot carica";
           container.appendChild(slot);
         }
         return container;
@@ -908,23 +386,21 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
         // For now, if no photos selected, show empty gray boxes as well.
         for (let i = 0; i < 3; i++) {
           const slot = document.createElement("div");
-          slot.className = "aspect-square rounded-lg bg-gray-200";
+          slot.className = "md-slot";
           container.appendChild(slot);
         }
       } else {
         selected.forEach((item) => {
           const slot = document.createElement("div");
-          slot.className =
-            "aspect-square rounded-lg overflow-hidden bg-gray-200 relative group";
+          slot.className = "md-slot";
 
           const f = item.file;
           const img = document.createElement("img");
           img.alt = eventName || f.name;
           img.loading = "lazy";
-          img.className =
-            "w-full h-full object-cover transition-opacity duration-300 opacity-0 cursor-pointer hover:scale-105 transition-transform duration-500";
+          img.className = "md-img";
           img.onload = () => {
-            img.classList.remove("opacity-0");
+            img.classList.add("on");
           };
 
           const src = item.transformed ? cfLowRes(f.url) : f.url;
@@ -944,7 +420,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
           img.addEventListener("error", () => {
             try {
               slot.innerHTML = "";
-              slot.className = "aspect-square rounded-lg bg-gray-200";
+              slot.className = "md-slot";
             } catch {}
           });
 
@@ -962,8 +438,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       const photosCount = files.filter(
         (f) => !isVideoName(f.name),
       ).length;
-      badge.className =
-        "inline-flex text-xs font-semibold text-gray-700 bg-gray-100 border border-gray-200 rounded-full px-2 py-0.5";
+      badge.className = "md-count";
       badge.removeAttribute("aria-label");
       badge.textContent = `Foto: ${photosCount}`;
     }
@@ -976,7 +451,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       const card = document.querySelector(`div[data-folder="${folder}"]`);
       if (!card) return;
 
-      const oldContainer = card.querySelector(".grid.grid-cols-3");
+      const oldContainer = card.querySelector(".md-thumbs");
       if (oldContainer && oldContainer.parentNode) {
         const newContainer = buildImagesGrid(files, eventName);
         // Replace existing node safely without breaking flex/grid DOM order flow.
@@ -990,94 +465,62 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
     }
 
     function renderCard(grid: HTMLElement, ev: EventData) {
+      // un evento: tre foto a mosaico, la data, il titolo, quante foto, la descrizione, apri o scarica
       const card = document.createElement("div");
       card.dataset.folder = ev.folder;
-      card.className =
-        "rounded-xl border border-gray-200 shadow-md bg-white/70 overflow-hidden hover:shadow-lg transition h-full flex flex-col";
-      const cover = document.createElement("div");
-
+      card.className = "md-ev";
+      card.style.setProperty("--k", String(grid.children.length % 3));
       const filesArr = Array.isArray(ev.files) ? ev.files : [];
-      const container = buildImagesGrid(filesArr, ev.meta?.eventName || "");
-
-      cover.appendChild(container);
-      cover.className = "contents";
-
-      card.appendChild(cover);
+      card.appendChild(buildImagesGrid(filesArr, ev.meta?.eventName || ""));
       const info = document.createElement("div");
-      info.className = "p-3 flex flex-col flex-1";
-      const title = document.createElement("div");
-      title.className = "font-semibold text-gray-900 text-base md:text-lg";
-      title.textContent = clamp(capitalize(ev.meta?.eventName || ""), 60);
-      const badges = document.createElement("div");
-      badges.className = "flex items-center gap-2 mt-1 mb-2";
-
-      const date = document.createElement("div");
-      if (ev.meta?.date) {
-        date.className =
-          "inline-flex text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5";
-        date.textContent = formatDate(ev.meta.date);
-      } else {
-        date.className =
-          "inline-flex text-xs font-semibold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-2 py-0.5";
-        date.textContent = "Data Sconosciuta";
-      }
-      badges.appendChild(date);
-
+      info.className = "md-info";
+      const date = document.createElement("p");
+      date.className = ev.meta?.date ? "md-data" : "md-data ignota";
+      date.textContent = ev.meta?.date ? formatDate(ev.meta.date) : "Data Sconosciuta";
+      const title = document.createElement("h3");
+      title.className = "md-t";
+      const link = document.createElement("a");
+      link.href = `/media/${ev.folder}`;
+      link.textContent = clamp(capitalize(ev.meta?.eventName || ""), 60);
+      title.appendChild(link);
       const badgePhoto = document.createElement("span");
-      // Marcatore stabile: updateCardImages deve ritrovare questo badge anche
-      // mentre è uno scheletro e quindi non contiene ancora la scritta "Foto:".
+      // marcatore stabile: updateCardImages ritrova il conteggio anche mentre è ancora uno scheletro
       badgePhoto.dataset.role = "photo-count";
       if (filesArr.length > 0) {
         setPhotoCount(badgePhoto, filesArr);
       } else {
-        // L'elenco file non è ancora arrivato: "Foto: 0" sarebbe un numero
-        // falso, quindi si mostra un segnaposto che lampeggia.
-        badgePhoto.className =
-          "inline-flex h-[21px] w-16 rounded-full bg-gray-200 animate-pulse";
+        // l'elenco dei file non è ancora arrivato: "Foto: 0" sarebbe falso, quindi un segnaposto
+        badgePhoto.className = "md-count carica";
         badgePhoto.setAttribute("aria-label", "Conteggio foto in caricamento");
       }
-      badges.appendChild(badgePhoto);
-
+      date.appendChild(badgePhoto);
+      info.appendChild(date);
       info.appendChild(title);
-      info.appendChild(badges);
-
-      const desc = document.createElement("div");
-      desc.className = "text-xs md:text-sm text-gray-700 mb-2";
-      desc.textContent = ev.meta?.description ? ev.meta.description : "";
-      desc.style.textAlign = "justify";
-      (desc as any).style.textJustify = "inter-word";
-      info.appendChild(desc);
-
+      if (ev.meta?.description) {
+        const desc = document.createElement("p");
+        desc.className = "md-desc";
+        desc.textContent = ev.meta.description;
+        info.appendChild(desc);
+      }
       const actions = document.createElement("div");
-      actions.className = "mt-3 flex items-center gap-2 mt-auto";
+      actions.className = "md-azioni";
       const openLink = document.createElement("a");
-      openLink.className =
-        "inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-white flex-1 shadow-md hover:shadow-lg transition-all duration-300 no-min-h h-10";
-      openLink.textContent = "Apri galleria";
+      openLink.className = "md-apri";
       openLink.href = `/media/${ev.folder}`;
-      openLink.style.background = "#E01E00";
+      openLink.innerHTML = 'Apri galleria<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>';
       const dlIcon = document.createElement("button");
       dlIcon.type = "button";
-      dlIcon.className =
-        "inline-flex items-center justify-center w-10 h-10 rounded-xl border border-red-600 bg-white text-red-700 hover:bg-red-50 no-min-h";
+      dlIcon.className = "md-scarica";
       dlIcon.setAttribute("aria-label", "Scarica cartella");
       dlIcon.setAttribute("title", "Scarica cartella");
-      dlIcon.innerHTML = `
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v8m0 0l-4-4m4 4l4-4M4 18h16v2H4z" />
-          </svg>
-        `;
-      dlIcon.addEventListener("click", () =>
-        downloadFolderZip(ev.folder, ev.files || []),
-      );
+      dlIcon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>';
+      dlIcon.addEventListener("click", () => downloadFolderZip(ev.folder, ev.files || []));
       actions.appendChild(openLink);
       actions.appendChild(dlIcon);
       info.appendChild(actions);
-      card.appendChild(cover);
       card.appendChild(info);
       grid.appendChild(card);
     }
-
     let _renderVersion = 0;
     function renderEvents(list: EventData[]) {
       _renderVersion++;
@@ -1151,8 +594,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
 
       if (totalPages === 0) {
         updatePaginationBars();
-        grid.innerHTML =
-          '<div class="col-span-full py-12 text-center"><p class="text-gray-500 font-medium">Nessun evento trovato corrispondente ai filtri</p></div>';
+        grid.innerHTML = '<p class="md-vuoto">Nessun evento trovato corrispondente ai filtri</p>';
         return;
       }
 
@@ -1204,21 +646,18 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       try {
         const fflate = await ensureFflate();
         const overlay = document.createElement("div");
-        overlay.className =
-          "fixed inset-0 bg-black/40 z-50 flex items-center justify-center";
+        overlay.className = "md-dl";
         const card = document.createElement("div");
-        card.className = "bg-white rounded-xl p-4 w-80 text-center shadow-lg";
+        card.className = "md-dl-box";
         const title = document.createElement("div");
-        title.className = "text-sm font-semibold text-gray-800";
+        title.className = "md-dl-t";
         title.textContent = "Preparazione download — non chiudere la pagina";
         const barBox = document.createElement("div");
-        barBox.className =
-          "w-full bg-gray-200 rounded-full h-2 mt-3 overflow-hidden";
+        barBox.className = "md-barra";
         const bar = document.createElement("div");
-        bar.className = "bg-red-600 h-2 rounded-full";
         bar.style.width = "0%";
         const pct = document.createElement("div");
-        pct.className = "text-xs text-gray-700 mt-2";
+        pct.className = "md-pct";
         pct.textContent = "0%";
         barBox.appendChild(bar);
         card.appendChild(title);
@@ -1265,27 +704,10 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
     }
     let uploadMode = "existing";
     function setModeButtons() {
-      const mE = document.getElementById(
-        "modeExisting",
-      ) as HTMLButtonElement | null;
-      const mN = document.getElementById("modeNew") as HTMLButtonElement | null;
-      if (mE && mN) {
-        if (uploadMode === "existing") {
-          mE.style.background = "linear-gradient(135deg, #FF2400, #E01E00)";
-          mE.className =
-            "px-3 py-1.5 !rounded-full text-sm font-medium text-white border border-transparent focus:outline-none focus:ring-0 whitespace-nowrap";
-          mN.style.background = "";
-          mN.className =
-            "px-3 py-1.5 !rounded-full text-sm font-medium text-gray-700 bg-white border border-gray-300 focus:outline-none focus:ring-0 whitespace-nowrap";
-        } else {
-          mN.style.background = "linear-gradient(135deg, #FF2400, #E01E00)";
-          mN.className =
-            "px-3 py-1.5 !rounded-full text-sm font-medium text-white border border-transparent focus:outline-none focus:ring-0 whitespace-nowrap";
-          mE.style.background = "";
-          mE.className =
-            "px-3 py-1.5 !rounded-full text-sm font-medium text-gray-700 bg-white border border-gray-300 focus:outline-none focus:ring-0 whitespace-nowrap";
-        }
-      }
+      const mE = document.getElementById("modeExisting");
+      const mN = document.getElementById("modeNew");
+      mE?.setAttribute("aria-pressed", String(uploadMode === "existing"));
+      mN?.setAttribute("aria-pressed", String(uploadMode === "new"));
     }
     function updateUploadVisibility() {
       const existingVal =
@@ -1361,7 +783,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       list.forEach((ev) => {
         const item = document.createElement("button");
         item.type = "button";
-        item.className = "w-full text-left px-3 py-2 hover:bg-red-50";
+        item.className = "md-sug";
         item.textContent = labelFor(ev);
         item.addEventListener("click", () => {
           if (existingHidden) existingHidden.value = ev.folder;
@@ -1373,7 +795,6 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
           changeExisting?.classList.remove("hidden");
           updateUploadVisibility();
           updateSubmitEnabled();
-          console.log("existing:selected", ev.folder);
         });
         comboBox.appendChild(item);
       });
@@ -1402,7 +823,6 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       uploadMode = "existing";
       updateUploadVisibility();
       updateSubmitEnabled();
-      console.log("mode:set", uploadMode);
     });
     document.getElementById("modeNew")?.addEventListener("click", () => {
       uploadMode = "new";
@@ -1410,7 +830,6 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       if (comboInput) comboInput.value = "";
       updateUploadVisibility();
       updateSubmitEnabled();
-      console.log("mode:set", uploadMode);
     });
     changeExisting?.addEventListener("click", () => {
       if (existingHidden) existingHidden.value = "";
@@ -1499,30 +918,11 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       const dirIcon = document.getElementById(
         "sortDirIcon",
       ) as SVGElement | null;
-      const knob = document.getElementById("sortKnob") as HTMLDivElement | null;
       if (nameBtn) nameBtn.textContent = order === "asc" ? "Z–A" : "A–Z";
-      if (nameBtn && dateBtn) {
-        nameBtn.setAttribute("aria-pressed", String(field === "name"));
-        dateBtn.setAttribute("aria-pressed", String(field === "date"));
-        if (field === "name") {
-          nameBtn.className =
-            "absolute inset-y-0 left-0 w-12 text-xs font-semibold text-white focus:outline-none no-min-h";
-          dateBtn.className =
-            "absolute inset-y-0 right-0 w-12 text-[#E01E00] focus:outline-none no-min-h";
-          if (knob) knob.style.left = "0";
-        } else {
-          dateBtn.className =
-            "absolute inset-y-0 right-0 w-12 text-xs font-semibold text-white focus:outline-none no-min-h";
-          nameBtn.className =
-            "absolute inset-y-0 left-0 w-12 text-[#E01E00] focus:outline-none no-min-h";
-          if (knob) knob.style.left = "50%";
-        }
-      }
+      nameBtn?.setAttribute("aria-pressed", String(field === "name"));
+      dateBtn?.setAttribute("aria-pressed", String(field === "date"));
       if (dirIcon) {
-        dirIcon.innerHTML =
-          order === "asc"
-            ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>'
-            : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>';
+        dirIcon.innerHTML = order === "asc" ? '<path d="M5 15l7-7 7 7" />' : '<path d="M19 9l-7 7-7-7" />';
       }
     }
     updateSortUI();
@@ -1545,6 +945,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
     // La pagina non zooma mai, quindi le frecce (position: fixed) restano
     // immobili da sole: a ingrandirsi è solo la foto, qui sotto.
     const photoZoom = lb && lbImg ? attachPhotoZoom(lbImg, lb) : null;
+    let lbAperto = false;
 
     function openLightbox(files: MediaFile[], idx: number) {
       if (!lb || !lbImg) return;
@@ -1575,7 +976,12 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
         lbImg.src = src;
         lb.classList.remove("hidden");
         lb.classList.add("flex");
-        document.body.style.overflow = "hidden";
+        if (!lbAperto) {
+          lbAperto = true;
+          window.pdp ? window.pdp.lock(true) : (document.body.style.overflow = "hidden");
+        }
+        const n = document.getElementById("lightboxNum");
+        if (n) n.textContent = `${String(lbCurrent + 1).padStart(2, "0")} / ${String(lbFiles.length).padStart(2, "0")}`;
         // Nuova foto: si riparte sempre da scala 1.
         photoZoom?.reset();
       }
@@ -1584,7 +990,10 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       if (!lb || !lbImg) return;
       lb.classList.add("hidden");
       lb.classList.remove("flex");
-      document.body.style.overflow = "unset";
+      if (lbAperto) {
+        lbAperto = false;
+        window.pdp ? window.pdp.lock(false) : (document.body.style.overflow = "");
+      }
       photoZoom?.reset();
       if (lbImg) lbImg.src = "";
       const loader = document.getElementById("lightboxLoader");
@@ -1629,61 +1038,22 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
 
     // Scroll istantaneo alla sezione eventi
     const scrollToTop = () => {
-      // Verifica se siamo in visualizzazione mobile/tablet (dove l'ordine degli elementi cambia)
-      // La classe 'lg:order-1' su eventsListSection scatta a 1024px
-      if (window.innerWidth < 1024) {
-        const target = document.getElementById("eventsPaginationBarTop");
-        if (target) {
-          // Calcolo automatico offset header
-          // Cerca header sticky/fixed che potrebbe coprire il contenuto
-          const header =
-            document.querySelector("header") ||
-            document.querySelector(".sticky") ||
-            document.querySelector(".fixed");
-          const headerOffset = header ? header.clientHeight : 0;
-          const padding = 20; // Spazio extra per respiro
-
-          const rect = target.getBoundingClientRect();
-          const scrollTop =
-            window.pageYOffset || document.documentElement.scrollTop;
-          const absTop = rect.top + scrollTop;
-
-          // Scroll alla barra di paginazione - offset header - padding
-          window.scrollTo({
-            top: Math.max(0, absTop - headerOffset - padding),
-            behavior: "smooth",
-          });
-        }
-        return;
-      }
-
-      // DESKTOP (Invariato come richiesto)
       const target = document.getElementById("eventsTop");
-      if (target) {
-        // Calcola posizione assoluta dell'elemento
-        let top = 0;
-        let el: HTMLElement | null = target;
-        while (el) {
-          top += el.offsetTop;
-          el = el.offsetParent as HTMLElement | null;
-        }
-        // Sottrai 100px per la navbar fissa
-        const scrollPos = Math.max(0, top - 100);
-        document.documentElement.scrollTop = scrollPos;
-        document.body.scrollTop = scrollPos;
-      }
+      if (!target) return;
+      const y = target.getBoundingClientRect().top + scrollY - 90;
+      window.pdp?.lenis ? window.pdp.lenis.scrollTo(y, { immediate: true }) : window.scrollTo(0, Math.max(0, y));
     };
-    document.getElementById("sortSwitch")?.addEventListener("click", () => {
-      const sf = document.getElementById(
-        "sortField",
-      ) as HTMLInputElement | null;
-      if (sf) {
-        sf.value = sf.value === "date" ? "name" : "date";
-        updateSortUI();
-        currentPage = 1;
-        renderEvents(events);
-      }
-    });
+    // Data o A–Z: ogni voce sceglie il proprio ordinamento
+    const sceltaOrdine = (campo: string) => {
+      const sf = document.getElementById("sortField") as HTMLInputElement | null;
+      if (!sf || sf.value === campo) return;
+      sf.value = campo;
+      updateSortUI();
+      currentPage = 1;
+      renderEvents(events);
+    };
+    document.getElementById("sortDateBtn")?.addEventListener("click", () => sceltaOrdine("date"));
+    document.getElementById("sortNameBtn")?.addEventListener("click", () => sceltaOrdine("name"));
     document.getElementById("sortDirBtn")?.addEventListener("click", () => {
       const so = document.getElementById(
         "sortOrder",
@@ -1842,11 +1212,7 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
         : riepilogo;
       // Il rosso segnala solo ciò che blocca l'invio; i file esclusi sono già
       // stati tolti dalla selezione, quindi bastano in arancione.
-      msg.className = over
-        ? "text-xs text-red-600 mt-2 text-center font-semibold"
-        : rejectedFiles.length
-          ? "text-xs text-orange-600 mt-2 text-center font-semibold"
-          : "text-xs text-gray-500 mt-2 text-center";
+      msg.className = over ? "md-lim err" : rejectedFiles.length ? "md-lim warn" : "md-lim";
     }
     document
       .getElementById("uploadForm")
@@ -1857,45 +1223,14 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
         const filesInput = document.getElementById(
           "files",
         ) as HTMLInputElement | null;
-        console.log("submit:start", {
-          uploadMode,
-          existingFolder:
-            (
-              document.getElementById(
-                "existingFolderHidden",
-              ) as HTMLInputElement | null
-            )?.value || "",
-          eventName:
-            (document.getElementById("eventName") as HTMLInputElement | null)
-              ?.value || "",
-          date:
-            (document.getElementById("date") as HTMLInputElement | null)
-              ?.value || "",
-          filesInputCount:
-            filesInput && filesInput.files ? filesInput.files.length : 0,
-          externalFilesCount: externalFiles.length,
-        });
         const uploaderName =
           (
             document.getElementById("uploader") as HTMLInputElement | null
           )?.value.trim() || "";
         if (!uploaderName) {
           if (statusEl) {
-            statusEl.innerHTML = `
-              <div class="flex items-center gap-3 p-1">
-                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center border border-amber-200">
-                  <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                  </svg>
-                </div>
-                <div class="flex-1">
-                  <div class="text-sm font-bold text-amber-800 leading-tight">Nome mancante</div>
-                  <div class="text-xs font-medium text-amber-600/90 mt-0.5">Inserisci il nome di chi sta caricando le foto</div>
-                </div>
-              </div>
-            `;
-            statusEl.className =
-              "text-sm rounded-2xl border border-amber-200 mt-4 bg-amber-50/80 backdrop-blur-md shadow-lg shadow-amber-900/5";
+            statusEl.innerHTML = statoHtml("warn", "Nome mancante", `Inserisci il nome di chi sta caricando le foto`);
+            statusEl.className = "md-stato md-stato-warn";
             statusEl.classList.remove("hidden");
           }
           setTimeout(() => {
@@ -1911,21 +1246,8 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
           externalFiles.length > 0;
         if (!hasAnyFiles) {
           if (statusEl) {
-            statusEl.innerHTML = `
-              <div class="flex items-center gap-3 p-1">
-                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center border border-amber-200">
-                  <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                  </svg>
-                </div>
-                <div class="flex-1">
-                  <div class="text-sm font-bold text-amber-800 leading-tight">Attenzione</div>
-                  <div class="text-xs font-medium text-amber-600/90 mt-0.5">Seleziona almeno un file da caricare</div>
-                </div>
-              </div>
-            `;
-            statusEl.className =
-              "text-sm rounded-2xl border border-amber-200 mt-4 bg-amber-50/80 backdrop-blur-md shadow-lg shadow-amber-900/5";
+            statusEl.innerHTML = statoHtml("warn", "Attenzione", `Seleziona almeno un file da caricare`);
+            statusEl.className = "md-stato md-stato-warn";
             statusEl.classList.remove("hidden");
           }
           setTimeout(() => {
@@ -1951,21 +1273,8 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
         })();
         if (!isValidEvent) {
           if (statusEl) {
-            statusEl.innerHTML = `
-              <div class="flex items-center gap-3 p-1">
-                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center border border-amber-200">
-                  <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                  </svg>
-                </div>
-                <div class="flex-1">
-                  <div class="text-sm font-bold text-amber-800 leading-tight">Dati mancanti</div>
-                  <div class="text-xs font-medium text-amber-600/90 mt-0.5">Completa i dati evento o seleziona un evento esistente</div>
-                </div>
-              </div>
-            `;
-            statusEl.className =
-              "text-sm rounded-2xl border border-amber-200 mt-4 bg-amber-50/80 backdrop-blur-md shadow-lg shadow-amber-900/5";
+            statusEl.innerHTML = statoHtml("warn", "Dati mancanti", `Completa i dati evento o seleziona un evento esistente`);
+            statusEl.className = "md-stato md-stato-warn";
             statusEl.classList.remove("hidden");
           }
           setTimeout(() => {
@@ -1983,21 +1292,8 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
           const duplicate = isDuplicateNewEvent(name, date);
           if (duplicate) {
             if (statusEl) {
-              statusEl.innerHTML = `
-                <div class="flex items-center gap-3 p-1">
-                  <div class="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center border border-amber-200">
-                    <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                  </div>
-                  <div class="flex-1">
-                    <div class="text-sm font-bold text-amber-800 leading-tight">Evento duplicato</div>
-                    <div class="text-xs font-medium text-amber-600/90 mt-0.5">Esiste già un evento con lo stesso nome e data. Usa "Evento esistente" o cambia i dati.</div>
-                  </div>
-                </div>
-              `;
-              statusEl.className =
-                "text-sm rounded-2xl border border-amber-200 mt-4 bg-amber-50/80 backdrop-blur-md shadow-lg shadow-amber-900/5";
+              statusEl.innerHTML = statoHtml("warn", "Evento duplicato", `Esiste già un evento con lo stesso nome e data. Usa "Evento esistente" o cambia i dati.`);
+            statusEl.className = "md-stato md-stato-warn";
               statusEl.classList.remove("hidden");
             }
             setTimeout(() => {
@@ -2316,25 +1612,12 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
           const sizeLimitEl = document.getElementById("sizeLimitMsg");
           if (sizeLimitEl) {
             sizeLimitEl.textContent = "Selezionati 0 B su 1GB (max)";
-            sizeLimitEl.className = "text-xs text-gray-500 mt-2 text-center";
+            sizeLimitEl.className = "md-lim";
           }
 
           if (statusEl) {
-            statusEl.innerHTML = `
-              <div class="flex items-center gap-3 p-1">
-                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-green-100 flex items-center justify-center border border-green-200 shadow-sm">
-                  <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
-                  </svg>
-                </div>
-                <div class="flex-1">
-                  <div class="text-sm font-bold text-green-800 leading-tight">Caricamento completato</div>
-                  <div class="text-xs font-medium text-green-600/90 mt-0.5">Grazie per il tuo prezioso contributo!</div>
-                </div>
-              </div>
-            `;
-            statusEl.className =
-              "text-sm rounded-2xl border border-green-200 mt-4 bg-green-50/80 backdrop-blur-md shadow-lg shadow-green-900/5 animate-fade-in";
+            statusEl.innerHTML = statoHtml("ok", "Caricamento completato", `Grazie per il tuo prezioso contributo!`);
+            statusEl.className = "md-stato md-stato-ok";
             setTimeout(() => {
               statusEl.classList.remove("hidden");
             }, 150);
@@ -2343,21 +1626,8 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
           const msg = (err as any)?.message || String(err || "");
           console.error("submit:error", msg);
           if (statusEl) {
-            statusEl.innerHTML = `
-              <div class="flex items-center gap-3 p-1">
-                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-100 flex items-center justify-center border border-red-200 shadow-sm">
-                  <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                </div>
-                <div class="flex-1">
-                  <div class="text-sm font-bold text-red-800 leading-tight">Caricamento fallito</div>
-                  <div class="text-xs font-medium text-red-600/90 mt-0.5">${msg || "Si è verificato un errore imprevisto"}</div>
-                </div>
-              </div>
-            `;
-            statusEl.className =
-              "text-sm rounded-2xl border border-red-200 mt-4 bg-red-50/80 backdrop-blur-md shadow-lg shadow-red-900/5 animate-fade-in";
+            statusEl.innerHTML = statoHtml("err", "Caricamento fallito", `${esc(msg || "Si è verificato un errore imprevisto")}`);
+            statusEl.className = "md-stato md-stato-err";
             statusEl.classList.remove("hidden");
           }
           progress?.classList.add("hidden");
@@ -2412,21 +1682,6 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       const enabled =
         hasFiles && hasEventInfo && hasUploader && !hasDup && sizeOk;
       submitBtn && (submitBtn.disabled = !enabled);
-      console.log("updateSubmitEnabled", {
-        enabled,
-        hasUploader,
-        hasFiles,
-        hasEventInfo,
-        hasDup,
-        sizeOk,
-        uploadMode,
-        existing,
-        eventName: nameEl?.value || "",
-        date: dateEl?.value || "",
-        inputFiles: input && input.files ? input.files.length : 0,
-        externalFiles: externalFiles.length,
-        totalBytes: totalSelectedBytes(),
-      });
       updateSizeLimitInfo();
     }
     document.getElementById("files")?.addEventListener("change", (e) => {
@@ -2447,7 +1702,6 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
       const total = allSelectedFiles().length;
       if (summary)
         summary.textContent = total > 0 ? `${total} file selezionati` : "";
-      console.log("files:inputChange", { total, scartati: rejectedFiles.length });
       updateSubmitEnabled();
       updateSizeLimitInfo();
     });
@@ -2456,12 +1710,10 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
     const pickFiles = document.getElementById("pickFiles");
     dropzone?.addEventListener("dragover", (e) => {
       e.preventDefault();
-      dropzone.classList.add("bg-red-50");
-      dropzone.classList.add("border-red-400");
+      dropzone.classList.add("over");
     });
     dropzone?.addEventListener("dragleave", () => {
-      dropzone.classList.remove("bg-red-50");
-      dropzone.classList.remove("border-red-400");
+      dropzone.classList.remove("over");
     });
     dropzone?.addEventListener("drop", (e) => {
       e.preventDefault();
@@ -2476,17 +1728,14 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
         const total = allSelectedFiles().length;
         if (summary)
           summary.textContent = total > 0 ? `${total} file selezionati` : "";
-        console.log("files:drop", { total, scartati: rejectedFiles.length });
         updateSubmitEnabled();
         updateSizeLimitInfo();
       }
-      dropzone.classList.remove("bg-red-50");
-      dropzone.classList.remove("border-red-400");
+      dropzone.classList.remove("over");
     });
     pickFiles?.addEventListener("click", () => {
       const input = document.getElementById("files") as HTMLInputElement | null;
       input?.click();
-      console.log("files:pickClick");
     });
     const descEl = document.getElementById(
       "description",
@@ -2508,93 +1757,129 @@ import DefaultLayout from "../../layouts/DefaultLayout.astro";
         nameMsg.textContent =
           len >= 60 ? "Hai raggiunto il limite di 60 caratteri" : "";
     });
-    const infoModal = document.getElementById("infoModal");
-    const infoTitle = document.getElementById("infoTitle");
-    const infoBody = document.getElementById("infoBody");
-    const infoClose = document.getElementById("infoClose");
-    function openInfo(key: string | null) {
-      if (!infoModal || !infoTitle || !infoBody) return;
-      if (key === "event" || key === "files") {
-        infoTitle.textContent = "Come organizzare i caricamenti";
-        infoBody.innerHTML = `
-          <p style="text-align: justify; text-justify: inter-word;">
-            Se l’evento è già presente, seleziona “Evento esistente”. In caso contrario crea un nuovo evento indicando nome e data.
-          </p>
-          <div class="my-3 border-t border-gray-200"></div>
-          <p style="text-align: justify; text-justify: inter-word;">
-            Carica sempre foto di <strong>un solo evento alla volta</strong>. Se hai file relativi a eventi diversi, effettua caricamenti separati per mantenere ordine e coerenza.
-          </p>
-        `;
-      }
-      infoModal.classList.remove("hidden");
-      infoModal.classList.add("flex");
-    }
-    document.querySelectorAll("[data-info]")?.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const key = btn.getAttribute("data-info");
-        openInfo(key);
-      });
-    });
-    function closeInfo() {
-      if (!infoModal) return;
-      infoModal.classList.add("hidden");
-      infoModal.classList.remove("flex");
-    }
-    infoClose?.addEventListener("click", closeInfo);
-    infoModal?.addEventListener("click", (e) => {
-      if (e.target === infoModal) closeInfo();
-    });
     updateUploadVisibility();
     updateSubmitEnabled();
     loadEvents();
   </script>
-  <style>
-    input[type="date"] {
-      width: 100%;
-      max-width: 100%;
-      box-sizing: border-box;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-    #dateFrom,
-    #dateTo,
-    #date {
-      width: 100%;
-      max-width: 100%;
-      box-sizing: border-box;
-    }
-    #sortSwitch button {
-      outline: none;
-      box-shadow: none;
-      -webkit-tap-highlight-color: transparent;
-      border-radius: 9999px;
-      appearance: none;
-      -webkit-appearance: none;
-    }
-    #sortSwitch button:focus {
-      outline: none !important;
-      box-shadow: none !important;
-    }
-    #sortSwitch button::-moz-focus-inner {
-      border: 0;
-    }
-    #sortSwitch button:-moz-focusring {
-      outline: none;
-    }
-    #sortDirBtn {
-      outline: none;
-      box-shadow: none;
-      -webkit-tap-highlight-color: transparent;
-      border-radius: 9999px;
-      appearance: none;
-      -webkit-appearance: none;
-    }
-    #sortDirBtn:focus {
-      outline: none !important;
-      box-shadow: none !important;
-    }
-    .items-end {
-      align-items: center;
-    }
-  </style>
-</DefaultLayout>
+
+<style is:global>
+  .md-page .hidden { display: none !important; }
+
+  /* filtri: campi sottolineati in fila */
+  .md-filtri { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, .8fr)) auto auto; gap: 14px 26px; align-items: end; padding-bottom: 26px; border-bottom: 2px solid currentColor; }
+  .md-filtri label { display: grid; gap: 6px; }
+  .md-filtri label > span { font: 700 11.5px/1.2 var(--f-text); letter-spacing: .14em; text-transform: uppercase; opacity: .65; }
+  .md-filtri input { width: 100%; box-sizing: border-box; height: 48px; border: 0; border-bottom: 1.5px solid color-mix(in srgb, currentColor 35%, transparent); background: transparent; color: inherit; font: 500 17px/1 var(--f-text); padding: 0 2px; border-radius: 0; appearance: none; -webkit-appearance: none; }
+  .md-cerca input { font: 900 clamp(24px, 2.2vw, 36px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+  .md-cerca input::placeholder { color: color-mix(in srgb, currentColor 35%, transparent); }
+  .md-filtri input:focus { outline: none; border-bottom-color: var(--acc); }
+  .md-ord { display: flex; align-items: center; gap: 18px; }
+  .md-ord button, .md-modo button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 0 9px; color: inherit; cursor: pointer; font: 800 15px/1 var(--f-display); font-stretch: 78%; letter-spacing: .06em; text-transform: uppercase; opacity: .5; min-height: 0; }
+  .md-ord button[aria-pressed="true"], .md-modo button[aria-pressed="true"] { opacity: 1; color: var(--acc); border-color: var(--acc); }
+  .md-ord .md-dir { opacity: .85; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; }
+  .md-dir svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .md-reset { background: none; border: 0; padding: 10px 0; font: 700 13px/1 var(--f-text); letter-spacing: .1em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; color: var(--acc); min-height: 0; }
+  @media (max-width: 1000px) { .md-filtri { grid-template-columns: 1fr 1fr; } .md-cerca { grid-column: 1 / -1; } }
+  @media (max-width: 640px) { .md-data-f { display: none !important; } .md-filtri { grid-template-columns: 1fr auto; } }
+
+  /* paginazione */
+  .md-pag { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 30px 0; }
+  .md-pag p { font: 900 clamp(20px, 1.8vw, 28px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+  .md-pg { display: inline-flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: 800 14px/1 var(--f-display); font-stretch: 80%; letter-spacing: .08em; text-transform: uppercase; min-height: 0; }
+  .md-pg svg { width: 48px; height: 48px; padding: 14px; border-radius: 50%; background: var(--ink); color: var(--bg); fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; box-sizing: border-box; transition: background .25s, scale .3s; }
+  .md-pg:disabled { opacity: .3; cursor: default; }
+  @media (hover: hover) and (pointer: fine) { .md-pg:not(:disabled):hover svg { background: var(--acc); scale: 1.08; } }
+  @media (max-width: 560px) { .md-pg span { display: none; } }
+
+  /* gli eventi: tre foto a mosaico, poi il testo; le colonne sfalsate */
+  .md-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(50px, 8vh, 80px) clamp(20px, 2.4vw, 40px); margin-top: clamp(40px, 6vh, 60px); align-items: start; transition: opacity .15s; }
+  .md-ev:nth-child(3n + 2) { margin-top: clamp(40px, 8vh, 90px); }
+  .md-thumbs { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; aspect-ratio: 3 / 2; }
+  .md-slot { position: relative; overflow: hidden; border-radius: 3px; background: var(--bg2); }
+  .md-slot:first-child { grid-row: span 2; }
+  .md-slot.carica { animation: md-pulsa 1.4s ease-in-out infinite alternate; }
+  @keyframes md-pulsa { to { opacity: .45; } }
+  .md-img { width: 100%; height: 100%; object-fit: cover; opacity: 0; cursor: zoom-in; transition: opacity .4s ease, scale .8s cubic-bezier(.16, 1, .3, 1); }
+  .md-img.on { opacity: 1; }
+  @media (hover: hover) and (pointer: fine) { .md-img:hover { scale: 1.06; } }
+  .md-info { margin-top: 18px; }
+  .md-data { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font: 700 12.5px/1.3 var(--f-text); letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+  .md-data.ignota { color: inherit; opacity: .6; }
+  .md-count { color: var(--ink); opacity: .6; }
+  .md-count.carica { display: inline-block; width: 64px; height: 12px; border-radius: 3px; background: var(--bg2); opacity: 1; animation: md-pulsa 1.4s ease-in-out infinite alternate; }
+  .md-t { margin-top: 10px; font: 900 clamp(26px, 2.2vw, 38px)/.92 var(--f-display); font-stretch: 66%; text-transform: uppercase; text-wrap: balance; }
+  .md-t a { transition: color .25s; }
+  @media (hover: hover) and (pointer: fine) { .md-t a:hover { color: var(--acc); } }
+  .md-desc { margin-top: 10px; font-size: 15px; line-height: 1.55; opacity: .8; }
+  .md-azioni { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+  .md-apri { display: inline-flex; align-items: center; gap: 10px; font: 800 14px/1 var(--f-display); font-stretch: 80%; letter-spacing: .08em; text-transform: uppercase; border-bottom: 2px solid var(--acc); padding-bottom: 6px; }
+  .md-apri svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: translate .3s; }
+  .md-scarica { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor; background: none; color: inherit; cursor: pointer; min-height: 0; transition: background .25s, color .25s; }
+  .md-scarica svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (hover: hover) and (pointer: fine) { .md-apri:hover svg { translate: 4px 0; } .md-scarica:hover { background: var(--ink); color: var(--bg); } }
+  .md-skel .md-info i { display: block; height: 14px; margin-top: 12px; border-radius: 3px; background: var(--bg2); animation: md-pulsa 1.4s ease-in-out infinite alternate; }
+  .md-skel .md-info i:nth-child(1) { width: 40%; } .md-skel .md-info i:nth-child(2) { width: 80%; height: 30px; } .md-skel .md-info i:nth-child(3) { width: 60%; }
+  .md-vuoto { grid-column: 1 / -1; padding: 40px 0; font: 900 clamp(22px, 2vw, 32px)/1.1 var(--f-display); font-stretch: 72%; text-transform: uppercase; opacity: .6; }
+  @media (max-width: 1100px) { .md-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); } .md-ev:nth-child(3n + 2) { margin-top: 0; } .md-ev:nth-child(2n) { margin-top: clamp(40px, 8vh, 90px); } .md-skel.solo3 { display: none; } }
+  @media (max-width: 640px) { .md-griglia { grid-template-columns: minmax(0, 1fr); } .md-ev:nth-child(n) { margin-top: 0; } .md-skel.solo2 { display: none; } }
+
+  /* finestra del download */
+  .md-dl { position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; padding: 20px; background: rgba(14, 17, 22, .6); }
+  .md-dl-box { width: min(360px, 100%); padding: 28px; border-radius: 6px; background: #f1efea; color: #111722; }
+  .md-dl-t { font: 900 22px/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+  .md-barra { height: 8px; margin-top: 16px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, currentColor 15%, transparent); }
+  .md-barra > div, #uploadBar { height: 100%; background: var(--acc2, #ffd23f); transition: width .3s; }
+  .md-dl .md-barra > div { background: #c9371d; }
+  .md-pct { margin-top: 10px; font: 900 18px/1 var(--f-display); font-stretch: 70%; }
+
+  /* caricare */
+  .md-up { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 6vw, 110px); align-items: start; }
+  .md-up-txt { position: sticky; top: 110px; }
+  .md-come { margin-top: clamp(36px, 6vh, 60px); font: 900 clamp(22px, 1.8vw, 30px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; color: var(--acc2); }
+  .md-regole { list-style: none; margin-top: 18px; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+  .md-regole li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 18px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+  .md-regole span { font: 900 22px/1 var(--f-display); font-stretch: 66%; color: var(--acc2); }
+  .md-regole p { font-size: 16.5px; line-height: 1.6; }
+  .md-form { gap: 26px; }
+  .md-modo { display: flex; flex-wrap: wrap; gap: 6px 26px; border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+  .md-modo button[aria-pressed="true"] { color: var(--acc2); border-color: var(--acc2); }
+  .md-modo .corto, .md-drop .corto { display: none; }
+  @media (max-width: 640px) { .md-modo .corto, .md-drop .corto { display: inline; } .md-modo .lungo, .md-drop .lungo { display: none; } }
+  .md-combo { display: flex; gap: 10px; align-items: center; }
+  .md-combo-in { position: relative; flex: 1; }
+  .md-sugs { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; max-height: 260px; overflow: auto; overscroll-behavior: contain; border-radius: 6px; background: #f1efea; color: #111722; box-shadow: 0 24px 50px -20px rgba(0, 0, 0, .6); }
+  .md-sug { display: block; width: 100%; padding: 13px 18px; border: 0; border-bottom: 1px solid rgba(17, 23, 34, .08); background: none; color: inherit; text-align: left; font: 500 15.5px/1.3 var(--f-text); cursor: pointer; min-height: 0; }
+  .md-sug:hover, .md-sug:focus { background: #ffd23f; outline: none; }
+  .md-cambia { flex: none; min-height: 58px; padding: 0 20px; border: 1.5px solid var(--acc2); border-radius: var(--r-s, 10px); background: none; color: var(--acc2); font: 800 14px/1 var(--f-display); font-stretch: 80%; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .md-nuovo { display: grid; gap: 22px; }
+  .md-drop { display: grid; justify-items: center; gap: 10px; padding: clamp(30px, 5vh, 50px) 20px; border: 2px dashed color-mix(in srgb, currentColor 35%, transparent); border-radius: 8px; text-align: center; transition: border-color .2s, background .2s; }
+  .md-drop svg { width: 34px; height: 34px; fill: none; stroke: var(--acc2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .md-drop.over { border-color: var(--acc2); background: color-mix(in srgb, var(--acc2) 10%, transparent); }
+  .md-drop button { background: none; border: 0; padding: 0; color: var(--acc2); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; min-height: 0; }
+  .md-sel { font: 900 18px/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
+  .md-lim { font-size: 13.5px; opacity: .7; text-align: center; }
+  .md-lim.err { opacity: 1; color: #ff7a66; font-weight: 700; }
+  .md-lim.warn { opacity: 1; color: #ffb44a; font-weight: 700; }
+  .md-stato { display: flex; gap: 14px; align-items: center; padding: 16px 0; border-block: 2px solid currentColor; }
+  .md-stato-ok { color: #8ee08e; } .md-stato-warn { color: #ffd23f; } .md-stato-err { color: #ff7a66; }
+  .md-stato b { display: block; font: 900 20px/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
+  .md-stato > span > span { display: block; margin-top: 4px; font-size: 14.5px; color: var(--on-dark); opacity: .85; }
+  .md-segno { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; border: 2px solid currentColor; }
+  .md-segno svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .md-prog-t { font-size: 14px; }
+  @media (max-width: 900px) { .md-up { grid-template-columns: minmax(0, 1fr); } .md-up-txt { position: static; } }
+
+  /* visore */
+  .md-lb { position: fixed; inset: 0; z-index: 95; background: #0b0b0c; color: #f3f1ec; align-items: center; justify-content: center; touch-action: none; }
+  .md-lb #lightboxImg { position: relative; z-index: 2; max-width: 92vw; max-height: 84vh; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+  .md-lb-b { position: fixed; z-index: 3; width: 52px; height: 52px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: #f3f1ec; color: #0b0b0c; min-height: 0; }
+  .md-lb-b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .md-lb-x { top: 14px; right: 14px; }
+  .md-lb-p { left: 18px; top: 50%; translate: 0 -50%; }
+  .md-lb-n { right: 18px; top: 50%; translate: 0 -50%; }
+  .md-lb-num { position: fixed; left: var(--pad); bottom: 24px; z-index: 3; font: 900 22px/1 var(--f-display); font-stretch: 70%; color: #ffd23f; }
+  .md-lb-load { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .md-lb-load i { width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .2); border-top-color: #fff; animation: md-gira .8s linear infinite; }
+  @keyframes md-gira { to { rotate: 360deg; } }
+  @media (max-width: 700px) { .md-lb-p, .md-lb-n { top: auto; bottom: 16px; translate: none; } .md-lb-p { left: auto; right: 80px; } .md-lb-n { right: 16px; } .md-lb-num { bottom: 32px; } }
+</style>

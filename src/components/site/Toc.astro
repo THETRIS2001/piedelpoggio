@@ -1,0 +1,11 @@
+---
+// Indice dei capitoli: fisso a lato sul computer, striscia che scorre in alto sul telefono.
+interface Props { items: { id: string; t: string }[]; label?: string; bar?: boolean }
+const { items, label = "Capitoli", bar = false } = Astro.props;
+---
+<nav class:list={["toc", { "toc-bar": bar }]} aria-label={label}>
+  <p class="kicker">{label}</p>
+  {items.map((c, i) => (
+    <a href={`#${c.id}`}><span>{String(i + 1).padStart(2, "0")}</span>{c.t}</a>
+  ))}
+</nav>

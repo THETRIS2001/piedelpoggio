@@ -1,0 +1,37 @@
+---
+// Fine pagina: la pagina successiva in grande, nei suoi colori, con il suo ritaglio. Tutto il blocco è un link.
+import type { Theme } from "../../data/site";
+interface Props { href: string; title: string; kicker?: string; theme: Theme; dark?: boolean; cut?: string; ws?: [number, number]; external?: boolean }
+const { href, title, kicker = "Continua con", theme, dark = false, cut, ws = [520, 900], external = false } = Astro.props;
+---
+<a class={`nx th-${theme}${dark ? " nx-dark" : ""}`} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined}>
+  <div class="wrap nx-in">
+    <span class="kicker nx-k">{kicker}</span>
+    <span class="display nx-t" data-fit="24"><span>{title}</span></span>
+    <span class="nx-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={external ? "M6 18 18 6M8.5 6H18v9.5" : "M4 12h15M13 6l6 6-6 6"} /></svg></span>
+  </div>
+  {cut && <img class="nx-cut" src={`/home/${cut}-s.webp`} srcset={`/home/${cut}-s.webp ${ws[0]}w, /home/${cut}.webp ${ws[1]}w`} sizes="(max-width:900px) 46vw, 26vw" alt="" aria-hidden="true" loading="lazy" data-par="-40" />}
+</a>
+<style is:global>
+  .nx { position: relative; display: block; overflow: hidden; isolation: isolate; background: var(--ph); color: var(--ph-ink); padding: clamp(70px, 12vh, 140px) 0 clamp(26px, 4vh, 44px); }
+  .nx.nx-dark { --ph: var(--dark); --ph-ink: var(--on-dark); }
+  .nx-dark .nx-go { background: var(--acc2); color: var(--dark); }
+  .nx-in { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 14px 30px; }
+  .nx-k { grid-column: 1 / -1; opacity: .8; }
+  .nx-t { display: block; line-height: .84; white-space: nowrap; transition: transform .6s var(--ease); }
+  .nx-t > span { display: inline-block; }
+  .nx-go { width: clamp(64px, 6vw, 104px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--ph-ink); color: var(--ph); margin-bottom: .4vw; transition: transform .5s var(--ease); }
+  .nx-go svg { width: 40%; height: 40%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .nx-cut { position: absolute; z-index: 2; right: calc(var(--pad) + clamp(80px, 8vw, 140px)); bottom: 0; width: clamp(150px, 20vw, 340px); height: auto; pointer-events: none; filter: drop-shadow(0 20px 26px rgba(0, 0, 0, .25)); }
+  @media (hover: hover) and (pointer: fine) {
+    .nx:hover .nx-t { transform: translateX(14px); }
+    .nx:hover .nx-go { transform: rotate(-45deg) scale(1.06); }
+  }
+  @media (max-width: 760px) {
+    .nx.nx-dark { --ph: var(--dark); --ph-ink: var(--on-dark); }
+  .nx-dark .nx-go { background: var(--acc2); color: var(--dark); }
+  .nx-in { grid-template-columns: 1fr; }
+    .nx-go { justify-self: end; }
+    .nx-cut { right: auto; left: var(--pad); width: 34vw; }
+  }
+</style>

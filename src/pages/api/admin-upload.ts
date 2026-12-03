@@ -177,7 +177,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             filename: targetFilename,
             size: buffer.byteLength,
             contentType,
-            message: `✓ Upload completato e verificato su R2 con successo!`
+            message: `Upload completato e verificato su R2 con successo!`
         }), {
             status: 200,
             headers: { 'Content-Type': 'application/json' }

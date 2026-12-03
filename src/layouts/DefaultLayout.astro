@@ -1,7 +1,7 @@
 ---
+// Documento HTML comune a tutte le pagine: meta, dati strutturati, caratteri. Testata e piede li mettono
+// la home (src/pages/index.astro) e PageLayout per tutte le altre pagine.
 import "../styles/tailwind.css";
-import Navbar from "../components/Navbar.astro";
-import Footer from "../components/Footer.astro";
 import { SITE_CONFIG } from "../utils/config";
 
 export interface Props {
@@ -9,7 +9,8 @@ export interface Props {
   description?: string;
   image?: string;
   noindex?: boolean;
-  bare?: boolean; // pagina con testata e piede propri (home)
+  /** non più usato: ogni pagina ha la propria testata (home) o quella di PageLayout */
+  bare?: boolean;
 }
 
 const {
@@ -17,7 +18,6 @@ const {
   description = SITE_CONFIG.description,
   image = "/images/og-default.jpg",
   noindex = false,
-  bare = false,
 } = Astro.props;
 
 const fullTitle =
@@ -54,18 +54,6 @@ const fullTitle =
     <link rel="icon" type="image/jpeg" href="/favicon.png" />
     <link rel="alternate icon" href="/favicon.png" />
 
-    <!-- Fonts -->
-    {!bare && (
-      <>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&display=swap"
-          rel="stylesheet"
-        />
-      </>
-    )}
-
     <!-- Structured Data -->
     <script type="application/ld+json">
       {
@@ -99,9 +87,7 @@ const fullTitle =
     />
     <link rel="canonical" href={Astro.url} />
   </head>
-  <body class={bare ? "pdp" : "bg-white flex flex-col"}>
-    {!bare && <Navbar />}
-    {bare ? <slot /> : <main class="flex-1"><slot /></main>}
-    {!bare && <Footer />}
+  <body class="pdp">
+    <slot />
   </body>
 </html>

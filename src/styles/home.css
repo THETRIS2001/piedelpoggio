@@ -925,8 +925,8 @@ body.pdp { overscroll-behavior-x: none; }
 /* telefono: PIÈ / DEL / POGGIO su tre righe; casetta e chiesa più in basso, la scritta più su */
 @media (max-width: 760px) {
   .hero-word { bottom: 29svh; }
-  .hero-chiesa { bottom: -4svh; }
-  .hero-insegna { bottom: -2svh; }
+  .hero-chiesa { bottom: 0; }
+  .hero-insegna { bottom: 0; }
   .hero-meteo { bottom: calc(29svh + var(--hwh, 72vw) + 16px); }
   .badge { bottom: calc(29svh + var(--hwh, 72vw) + 12px); }
 }
@@ -1132,3 +1132,6 @@ body.pdp { overscroll-behavior-x: none; }
   .sda :is(.arch, .pillv, .tl-ph) > img { scale: 1.28; animation: foto-par linear both, foto-zoom linear both; animation-timeline: --ph, --ph; animation-range: cover 0% cover 100%, entry 0% entry 100%; }
   .sda .tl-ph { transform-origin: 0 50%; }
 }
+
+/* frecce disegnate (niente simboli di testo) */
+.par-row .go svg { width: 38%; height: 38%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

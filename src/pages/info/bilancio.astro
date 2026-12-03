@@ -1,7 +1,9 @@
 ---
 export const prerender = false;
 
-import DefaultLayout from "../../layouts/DefaultLayout.astro";
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import Next from "../../components/site/Next.astro";
 import {
   parseBilancio,
   sortBilanciByYear,
@@ -123,586 +125,195 @@ const previousBudgets = bilanciSorted.length > 1 ? bilanciSorted.slice(1) : [];
 // Fallback if no files found
 const safeCurrentYear = currentBudget ? currentBudget.anno : 2024;
 const safeCurrentPath = currentBudget ? currentBudget.path : "";
+
+// per le barre: la voce più grande occupa tutta la riga
+const massimo = Math.max(...vociBilancio.map((v) => Math.max(v.entrate || 0, v.uscite || 0)));
+const pc = (n?: number) => (((n || 0) / massimo) * 100).toFixed(2) + "%";
+const quotaUscite = ((totaleUscite / totaleEntrate) * 100).toFixed(2) + "%";
 ---
-
-<DefaultLayout
-  title="Bilancio - Piedelpoggio"
-  description="Consulta il bilancio"
->
-  <main class="bg-white">
-    <!-- Hero Section -->
-    <section class="hero-section">
-      <!-- Background with gradient -->
-      <div
-        class="absolute inset-0 bg-gradient-to-b from-green-100/70 via-green-50/50 to-transparent"
-      >
-      </div>
-
-      <!-- Decorative elements -->
-
-      <div class="relative z-10 container mx-auto px-4 text-center">
-        <div class="animate-fade-in">
-          <div class="flex items-center justify-center mb-8">
-            <div
-              class="hidden md:flex w-20 h-20 bg-gradient-to-br from-green-600 to-emerald-600 rounded-xl sm:rounded-2xl items-center justify-center shadow-xl mr-6"
-            >
-              <svg
-                class="w-10 h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                ></path>
-              </svg>
-            </div>
-            <h1
-              class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight"
-            >
-              <span
-                class="bg-gradient-to-r from-green-900 via-green-700 to-emerald-600 bg-clip-text text-transparent"
-              >
-                BILANCIO E TRASPARENZA
-              </span>
-            </h1>
-          </div>
-          <div
-            class="w-32 h-1.5 bg-gradient-to-r from-green-500 via-green-600 to-emerald-500 rounded-full mx-auto mb-8"
-          >
-          </div>
-          <p
-            class="text-lg md:text-xl lg:text-2xl text-gray-600 max-w-6xl mx-auto leading-relaxed font-medium mb-6 md:mb-16"
-          >
-            Consulta il bilancio
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bilancio Corrente -->
-    <section class="py-4 px-4 sm:px-8 lg:px-8">
-      <div class="max-w-6xl mx-auto">
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12 mb-16"
-        >
-          <div class="flex items-center space-x-4 mb-8">
-            <div
-              class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-r from-green-600 to-emerald-600 rounded-xl flex items-center justify-center"
-            >
-              <svg
-                class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                ></path>
-              </svg>
-            </div>
-            <h2 class="text-1xl sm:text-3xl font-bold text-gray-900">
-              Bilancio {safeCurrentYear}
-            </h2>
-          </div>
-
-          <!-- Tabella Bilancio -->
-          <div class="overflow-x-auto">
-            <!-- Desktop Table -->
-            <table
-              class="hidden md:table w-full bg-white rounded-xl shadow-lg overflow-hidden"
-            >
-              <!-- Header -->
-              <thead
-                class="bg-gradient-to-r from-green-600 to-emerald-600 text-white"
-              >
-                <tr>
-                  <th class="px-6 py-4 text-left text-lg font-bold">Voce</th>
-                  <th class="px-6 py-4 text-center text-lg font-bold"
-                    >Entrate</th
-                  >
-                  <th class="px-6 py-4 text-center text-lg font-bold">Uscite</th
-                  >
-                </tr>
-              </thead>
-
-              <!-- Body -->
-              <tbody class="divide-y divide-gray-200">
-                {
-                  vociBilancio.map((v) => (
-                    <tr class="hover:bg-gray-50 transition-colors">
-                      <td class="px-6 py-4 text-gray-900 font-medium text-left">
-                        {v.voce}
-                      </td>
-                      <td
-                        class={
-                          v.entrate
-                            ? "px-6 py-4 text-center text-green-700 font-bold"
-                            : "px-6 py-4 text-center text-gray-400"
-                        }
-                      >
-                        {v.entrate ? `€ ${euro(v.entrate)}` : "€ 0"}
-                      </td>
-                      <td
-                        class={
-                          v.uscite
-                            ? "px-6 py-4 text-center text-red-700 font-bold"
-                            : "px-6 py-4 text-center text-gray-400"
-                        }
-                      >
-                        {v.uscite ? `€ ${euro(v.uscite)}` : "€ 0"}
-                      </td>
-                    </tr>
-                  ))
-                }
-              </tbody>
-
-              <!-- Footer con totali -->
-              <tfoot class="bg-gray-100 border-t border-gray-300">
-                <tr>
-                  <td class="px-6 py-4 text-gray-900 font-bold text-lg"
-                    >TOTALI</td
-                  >
-                  <td
-                    class="px-6 py-4 text-center text-green-700 font-bold text-lg"
-                    >€ {euro(totaleEntrate)}</td
-                  >
-                  <td
-                    class="px-6 py-4 text-center text-red-700 font-bold text-lg"
-                    >€ {euro(totaleUscite)}</td
-                  >
-                </tr>
-              </tfoot>
-            </table>
-
-            <!-- Mobile Cards -->
-            <div class="md:hidden space-y-4">
-              {
-                vociBilancio.map((v) => (
-                  <div class="bg-white rounded-xl p-4 border border-gray-200">
-                    <h4 class="font-semibold text-gray-900 mb-3 text-sm text-left">
-                      {v.voce}
-                    </h4>
-                    <div class="flex justify-between items-center">
-                      <div class="text-center">
-                        <p class="text-xs text-gray-500 mb-1">Entrate</p>
-                        <p
-                          class={
-                            v.entrate
-                              ? "font-bold text-green-700"
-                              : "font-bold text-gray-400"
-                          }
-                        >
-                          {v.entrate ? `€ ${euro(v.entrate)}` : "€ 0"}
-                        </p>
-                      </div>
-                      <div class="text-center">
-                        <p class="text-xs text-gray-500 mb-1">Uscite</p>
-                        <p
-                          class={
-                            v.uscite
-                              ? "font-bold text-red-700"
-                              : "font-bold text-gray-400"
-                          }
-                        >
-                          {v.uscite ? `€ ${euro(v.uscite)}` : "€ 0"}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              }
-
-              <!-- Totali Mobile -->
-              <div
-                class="bg-gradient-to-r from-gray-100 to-gray-200 rounded-xl p-4 border border-gray-200"
-              >
-                <h4 class="font-bold text-gray-900 mb-3 text-center">TOTALI</h4>
-                <div class="flex justify-between items-center">
-                  <div class="text-center">
-                    <p class="text-xs text-gray-600 mb-1">Entrate Totali</p>
-                    <p class="font-bold text-green-700 text-lg">€ {euro(totaleEntrate)}</p>
-                  </div>
-                  <div class="text-center">
-                    <p class="text-xs text-gray-600 mb-1">Uscite Totali</p>
-                    <p class="font-bold text-red-700 text-lg">€ {euro(totaleUscite)}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Risultato -->
-          <div
-            class="mt-8 p-4 sm:p-6 bg-gradient-to-r from-green-50 to-blue-50 rounded-xl border border-gray-200 shadow-md hover:shadow-lg transition-shadow"
-          >
-            <!-- Layout Desktop -->
-            <div class="hidden md:flex items-center justify-between">
-              <div class="flex items-center space-x-4">
-                <div
-                  class="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center"
-                >
-                  <svg
-                    class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"
-                    ></path>
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="text-1xl sm:text-3xl font-bold text-gray-900">
-                    Risultato di Gestione {safeCurrentYear}
-                  </h3>
-                  <p class="text-gray-600">
-                    Avanzo destinato alle attività future
-                  </p>
-                </div>
-              </div>
-
-              <div class="flex items-center space-x-6">
-                <!-- Composizione del risultato -->
-                <div
-                  class="bg-white rounded-lg p-4 shadow-sm border border-gray-200 min-w-[280px] text-left"
-                >
-                  <h4 class="text-sm font-semibold text-gray-600 mb-3">
-                    Composizione:
-                  </h4>
-                  <div class="space-y-2 text-sm">
-                    <div class="flex justify-between items-center">
-                      <span class="text-gray-600">C/C Postale:</span>
-                      <span class="font-medium text-gray-900">€ {euro(saldoContoPostale)}</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                      <span class="text-gray-600">Contanti:</span>
-                      <span class="font-medium text-gray-900">€ {euro(saldoLiquidi)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Risultato e pulsante download -->
-                <div class="text-right flex flex-col items-end space-y-3">
-                  <span class="text-3xl font-bold text-green-700"
-                    >€ {euro(saldoCassa)}</span
-                  >
-
-                  <!-- Pulsante Anteprima Bilancio -->
-                  <div class="flex flex-col space-y-3">
-                    <button
-                      id="previewBtnCurrent"
-                      data-image={safeCurrentPath}
-                      data-title={`Bilancio ${safeCurrentYear}`}
-                      class="inline-flex items-center justify-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-xl text-sm font-semibold hover:from-blue-700 hover:to-blue-800 transform hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl"
-                    >
-                      <svg
-                        class="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                        ></path>
-                      </svg>
-                      <span>Anteprima Bilancio</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Layout Mobile -->
-            <div class="md:hidden space-y-4">
-              <!-- Header Mobile -->
-              <div class="flex items-center space-x-3">
-                <div
-                  class="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center"
-                >
-                  <svg
-                    class="w-5 h-5 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"
-                    ></path>
-                  </svg>
-                </div>
-                <div>
-                  <h3 class="text-lg font-bold text-gray-900">
-                    Risultato di Gestione {safeCurrentYear}
-                  </h3>
-                  <p class="text-sm text-gray-600">
-                    Avanzo destinato alle attività future
-                  </p>
-                </div>
-              </div>
-
-              <!-- Risultato Mobile -->
-              <div class="text-center py-2">
-                <span class="text-3xl sm:text-4xl font-bold text-green-700"
-                  >€ {euro(saldoCassa)}</span
-                >
-              </div>
-
-              <!-- Composizione Mobile -->
-              <div
-                class="bg-white rounded-lg p-3 shadow-sm border border-gray-200 text-left"
-              >
-                <h4 class="text-sm font-semibold text-gray-600 mb-2">
-                  Composizione:
-                </h4>
-                <div class="space-y-2 text-sm">
-                  <div class="flex justify-between items-center">
-                    <span class="text-gray-600">C/C Postale:</span>
-                    <span class="font-medium text-gray-900">€ {euro(saldoContoPostale)}</span>
-                  </div>
-                  <div class="flex justify-between items-center">
-                    <span class="text-gray-600">Contanti:</span>
-                    <span class="font-medium text-gray-900">€ {euro(saldoLiquidi)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Pulsanti Mobile -->
-              <div class="space-y-2">
-                <button
-                  id="previewBtnCurrentMobile"
-                  data-image={safeCurrentPath}
-                  data-title={`Bilancio ${safeCurrentYear}`}
-                  class="w-full inline-flex items-center justify-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:from-blue-700 hover:to-blue-800 transition-all duration-300"
-                >
-                  <svg
-                    class="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                    ></path>
-                  </svg>
-                  <span>Anteprima Bilancio</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- Bilanci Precedenti -->
-        <div class="max-w-6xl mx-auto mb-8 md:mb-16">
-          <!-- Box principale -->
-          <div
-            class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12"
-          >
-            <!-- Titolo -->
-            <div class="flex items-center gap-4 mb-8">
-              <div
-                class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center bg-gray-100 shadow-md"
-              >
-                <svg
-                  class="w-6 h-6 sm:w-8 sm:h-8 text-gray-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-              </div>
-              <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">
-                Bilanci Precedenti
-              </h2>
-            </div>
-
-            <!-- Contenitore dei singoli bilanci -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {
-                previousBudgets.map((bilancio) => (
-                  <div class="bg-white/60 rounded-xl border border-gray-200 shadow-md p-4 hover:shadow-lg transition-all duration-300">
-                    <div class="flex items-center space-x-4 mb-6">
-                      <div class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-r from-orange-600 to-orange-700 rounded-lg flex items-center justify-center">
-                        <span class="text-base sm:text-lg font-bold text-white">
-                          {bilancio.anno}
-                        </span>
-                      </div>
-                      <h3 class="text-xl font-bold text-gray-900">
-                        Bilancio {bilancio.anno}
-                      </h3>
-                    </div>
-
-                    <div class="mt-6 space-y-2">
-                      <button
-                        data-image={bilancio.path}
-                        data-title={`Bilancio ${bilancio.anno}`}
-                        class="preview-btn w-full bg-orange-50 hover:bg-orange-100 text-orange-600 py-2 px-4 rounded-lg transition-colors duration-300 border border-gray-200 shadow-md"
-                      >
-                        Visualizza
-                      </button>
-                    </div>
-                  </div>
-                ))
-              }
-
-              {
-                previousBudgets.length === 0 && (
-                  <div class="col-span-full text-center py-8 text-gray-500">
-                    Nessun bilancio precedente disponibile.
-                  </div>
-                )
-              }
-            </div>
-          </div>
-        </div>
-
-        <!-- Informazioni e Note -->
-        <!-- Nota Amministrativa e Trasparenza UNIFICATI -->
-        <div class="mt-8 mb-8">
-          <div
-            class="bg-blue-50/80 backdrop-blur-sm rounded-xl p-6 border border-blue-100 flex flex-row items-center gap-4 shadow-sm"
-          >
-            <div
-              class="flex-shrink-0 w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"
-            >
-              <svg
-                class="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                ></path>
-              </svg>
-            </div>
-            <div class="flex-1 text-left">
-              <h3 class="text-lg font-bold text-gray-900 mb-1">
-                Trasparenza Amministrativa
-              </h3>
-              <p class="text-gray-600 text-sm md:text-base leading-snug">
-                I bilanci <strong>anteriori al 2026</strong> fanno capo alla <span
-                  class="text-blue-700 font-semibold"
-                  >precedente amministrazione</span
-                >. Tutti i documenti sono <strong
-                  >liberamente consultabili</strong
-                >; per approfondimenti contatta l'organizzazione.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Modal per anteprima PDF -->
-  <div
-    id="pdfModal"
-    class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50 hidden cursor-pointer"
+<PageLayout title="Bilancio e trasparenza" description="Il bilancio della Pro Loco di Piedelpoggio: entrate, uscite, risultato di gestione e bilanci precedenti." theme="carta">
+  <PageHero
+    title={"Bilancio e\ntrasparenza"}
+    lead="Consulta il bilancio"
+    fitw="70%"
+    cut={{ src: "cut-carretto", ws: [560, 1200], alt: "Una fioriera di legno piena di fiori, come quelle dell'arredo urbano del paese", h: "44vh", w: "84vw" }}
   >
-    <div class="relative w-full h-full max-w-6xl max-h-[90vh] m-4">
-      <!-- Contenitore immagine -->
-      <div class="w-full h-full flex items-center justify-center">
-        <img
-          id="modalImage"
-          src=""
-          alt=""
-          class="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
-        />
+    <div class="btns mt-m" data-up>
+      <a class="btn down" href="#voci">Tutte le voci</a>
+      {safeCurrentPath && <button type="button" class="btn line" data-anteprima={safeCurrentPath} data-titolo={`Bilancio ${safeCurrentYear}`}>Anteprima Bilancio</button>}
+    </div>
+  </PageHero>
+
+  <!-- ============================================================ il risultato, in grande -->
+  <section class="sec s-dark" id="risultato">
+    <div class="wrap">
+      <div class="sh">
+        <div>
+          <p class="kicker k-acc">Bilancio {safeCurrentYear}</p>
+          <h2 class="display h-l" data-split>Risultato di Gestione {safeCurrentYear}</h2>
+        </div>
+        <p data-up>Avanzo destinato alle attività future</p>
+      </div>
+      <div class="bi-tot" data-up>
+        <div class="bi-riga">
+          <span class="kicker">Entrate</span>
+          <b>€ {euro(totaleEntrate)}</b>
+          <div class="bi-bar"><i style="--v:100%"></i></div>
+        </div>
+        <div class="bi-riga usc">
+          <span class="kicker">Uscite</span>
+          <b>€ {euro(totaleUscite)}</b>
+          <div class="bi-bar"><i style={`--v:${quotaUscite}`}></i></div>
+        </div>
+      </div>
+      <div class="bi-saldo" data-up>
+        <div>
+          <span class="kicker">Avanzo</span>
+          <b>€ {euro(saldoCassa)}</b>
+        </div>
+        <dl>
+          <dt class="kicker">Composizione:</dt>
+          <div><dt>C/C Postale:</dt><dd>€ {euro(saldoContoPostale)}</dd></div>
+          <div><dt>Contanti:</dt><dd>€ {euro(saldoLiquidi)}</dd></div>
+        </dl>
       </div>
     </div>
+  </section>
+
+  <!-- ============================================================ le voci -->
+  <section class="sec s-bg" id="voci">
+    <div class="wrap">
+      <div class="sh">
+        <div>
+          <p class="kicker k-acc">Voce per voce</p>
+          <h2 class="display h-l" data-split>Bilancio {safeCurrentYear}</h2>
+        </div>
+        {safeCurrentPath && <div data-up><button type="button" class="btn" data-anteprima={safeCurrentPath} data-titolo={`Bilancio ${safeCurrentYear}`}>Anteprima Bilancio</button></div>}
+      </div>
+      <div class="bi-voci" role="table" aria-label={`Bilancio ${safeCurrentYear}`}>
+        <div class="bi-h" role="row"><span role="columnheader">Voce</span><span role="columnheader">Entrate</span><span role="columnheader">Uscite</span></div>
+        {vociBilancio.map((v) => (
+          <div class="bi-v" role="row" data-up>
+            <span class="bi-nome" role="cell">{v.voce}</span>
+            <span class:list={["bi-n", { zero: !v.entrate }]} role="cell"><em>Entrate</em>€ {v.entrate ? euro(v.entrate) : "0"}</span>
+            <span class:list={["bi-n usc", { zero: !v.uscite }]} role="cell"><em>Uscite</em>€ {v.uscite ? euro(v.uscite) : "0"}</span>
+            <span class="bi-mini" aria-hidden="true">
+              {v.entrate ? <i class="ent" style={`--v:${pc(v.entrate)}`}></i> : null}
+              {v.uscite ? <i class="out" style={`--v:${pc(v.uscite)}`}></i> : null}
+            </span>
+          </div>
+        ))}
+        <div class="bi-v bi-totali" role="row">
+          <span class="bi-nome" role="cell">TOTALI</span>
+          <span class="bi-n" role="cell"><em>Entrate</em>€ {euro(totaleEntrate)}</span>
+          <span class="bi-n usc" role="cell"><em>Uscite</em>€ {euro(totaleUscite)}</span>
+        </div>
+      </div>
+      <p class="bi-legenda small mt-s" aria-hidden="true"><i class="ent"></i> entrate <i class="out"></i> uscite, in proporzione alla voce più grande</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ bilanci precedenti e trasparenza -->
+  <section class="sec s-bg2" id="precedenti">
+    <div class="wrap grid-2">
+      <div>
+        <p class="kicker k-acc">Archivio</p>
+        <h2 class="display h-l" data-split>Bilanci Precedenti</h2>
+        {previousBudgets.length > 0 ? (
+          <div class="list mt-m" data-stagger>
+            {previousBudgets.map((b) => (
+              <button type="button" class="bi-prec" data-anteprima={b.path} data-titolo={`Bilancio ${b.anno}`}>
+                <div><span class="li-k">Visualizza</span><h3>Bilancio {b.anno}</h3></div>
+                <span class="li-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" /></svg></span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p class="lead mt-m" data-up>Nessun bilancio precedente disponibile.</p>
+        )}
+      </div>
+      <div class="note big bi-trasp" data-up>
+        <p class="kicker">Trasparenza Amministrativa</p>
+        <p>I bilanci <strong>anteriori al 2026</strong> fanno capo alla precedente amministrazione. Tutti i documenti sono <strong>liberamente consultabili</strong>; per approfondimenti contatta l'organizzazione.</p>
+      </div>
+    </div>
+  </section>
+
+  <Next href="/info/documenti-pro-loco" title="Documenti Pro Loco" theme="carta" dark />
+
+  <!-- anteprima del bilancio in una finestra -->
+  <div class="modal" id="bi-modale" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="bi-modale-t" data-lenis-prevent>
+    <div class="modal-bg" data-modal-close></div>
+    <div class="modal-box wide bi-box">
+      <button class="modal-x" type="button" data-modal-close aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      <p class="kicker k-acc" id="bi-modale-t">Bilancio</p>
+      <img id="bi-modale-img" src="" alt="" />
+    </div>
   </div>
+</PageLayout>
 
-  <script>
-    // Aspetta che il DOM sia caricato
-    document.addEventListener("DOMContentLoaded", function () {
-      // Gestione unificata di tutti i pulsanti di anteprima (Corrente Desktop, Corrente Mobile, Precedenti)
-      const allPreviewButtons = document.querySelectorAll(
-        "#previewBtnCurrent, #previewBtnCurrentMobile, .preview-btn",
-      );
+<script>
+  // anteprima: l'immagine del bilancio si apre in una finestra sopra la pagina
+  document.querySelectorAll<HTMLElement>("[data-anteprima]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const img = document.getElementById("bi-modale-img") as HTMLImageElement;
+      img.src = b.dataset.anteprima!;
+      img.alt = b.dataset.titolo || "";
+      document.getElementById("bi-modale-t")!.textContent = b.dataset.titolo || "Bilancio";
+      window.pdp?.openModal("bi-modale");
+    })
+  );
+</script>
 
-      allPreviewButtons.forEach((btn) => {
-        btn.addEventListener("click", function (this: HTMLElement) {
-          const imageSrc = this.getAttribute("data-image") || "";
-          const title = this.getAttribute("data-title") || "";
-          if (imageSrc) {
-            openPdfModal(imageSrc, title);
-          }
-        });
-      });
+<style is:global>
+  /* entrate e uscite: due barre a confronto */
+  .bi-tot { display: grid; gap: clamp(22px, 3vh, 34px); }
+  .bi-riga { display: grid; grid-template-columns: minmax(120px, 200px) minmax(180px, auto) 1fr; gap: 10px 30px; align-items: center; }
+  .bi-riga b { font: 900 clamp(38px, 4.6vw, 84px)/.9 var(--f-display); font-stretch: 64%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bi-bar { height: clamp(18px, 2.2vw, 30px); border-radius: 999px; background: color-mix(in srgb, var(--on-dark) 10%, transparent); overflow: hidden; }
+  .bi-bar i { display: block; height: 100%; width: var(--v); border-radius: inherit; background: var(--on-dark); transform-origin: left; }
+  .bi-riga.usc .bi-bar i { background: var(--acc2); }
+  .js .bi-bar i { transform: scaleX(0); }
+  .js .in .bi-bar i { transform: none; transition: transform 1.5s cubic-bezier(.22, 1, .36, 1) .2s; }
+  @media (max-width: 760px) { .bi-riga { grid-template-columns: 1fr auto; } .bi-bar { grid-column: 1 / -1; } }
+  .bi-saldo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px clamp(30px, 6vw, 110px); align-items: end; margin-top: clamp(50px, 8vh, 90px); padding-top: 28px; border-top: 3px solid var(--acc2); }
+  .bi-saldo b { display: block; margin-top: 10px; font: 900 clamp(80px, 11vw, 210px)/.8 var(--f-display); font-stretch: 62%; color: var(--acc2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bi-saldo dl { margin: 0; max-width: 360px; }
+  .bi-saldo dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 17px; }
+  .bi-saldo dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bi-saldo dl > dt { margin-bottom: 6px; opacity: .75; }
+  @media (max-width: 760px) { .bi-saldo { grid-template-columns: minmax(0, 1fr); } .bi-saldo b { font-size: 26vw; } }
 
-      // Chiudi il modal cliccando ovunque
-      const modal = document.getElementById("pdfModal");
-      if (modal) {
-        modal.addEventListener("click", function () {
-          closePdfModal();
-        });
-      }
-    });
+  /* le voci: righe con le cifre allineate e una barretta proporzionale */
+  .bi-voci { border-bottom: 2px solid currentColor; }
+  .bi-h, .bi-v { display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; gap: 6px 24px; align-items: baseline; }
+  .bi-h { padding-bottom: 12px; font: 700 12px/1.2 var(--f-text); letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
+  .bi-h span:not(:first-child), .bi-n { text-align: right; }
+  .bi-v { padding: 16px 0 14px; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+  .bi-nome { font-size: 16.5px; }
+  .bi-n { font: 700 17px/1.2 var(--f-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bi-n em { display: none; font-style: normal; font: 700 11px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; opacity: .6; margin-right: 8px; }
+  .bi-n.usc { color: var(--acc); }
+  .bi-n.zero { opacity: .3; font-weight: 500; }
+  .bi-mini { grid-column: 1 / -1; display: grid; gap: 3px; }
+  .bi-mini i, .bi-legenda i { display: block; height: 4px; width: var(--v); border-radius: 4px; background: var(--ink); }
+  .bi-mini i.out, .bi-legenda i.out { background: var(--acc); }
+  .bi-totali { border-top: 2px solid currentColor; }
+  .bi-totali .bi-nome { font: 900 22px/1 var(--f-display); font-stretch: 70%; }
+  .bi-totali .bi-n { font-size: 20px; }
+  .bi-legenda { display: flex; align-items: center; gap: 8px; opacity: .7; }
+  .bi-legenda i { display: inline-block; width: 22px; }
+  @media (max-width: 700px) {
+    .bi-h { display: none; }
+    .bi-v { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 16px; }
+    .bi-nome { grid-column: 1 / -1; }
+    .bi-n { text-align: left; }
+    .bi-n em { display: block; margin: 0 0 4px; }
+    .bi-n.zero { display: none; }
+  }
 
-    function openPdfModal(imageSrc: string, title: string) {
-      const modal = document.getElementById("pdfModal");
-      const modalImage = document.getElementById(
-        "modalImage",
-      ) as HTMLImageElement;
-
-      if (modal && modalImage) {
-        modalImage.src = imageSrc;
-        modalImage.alt = title;
-        modal.classList.remove("hidden");
-        document.body.style.overflow = "hidden";
-      }
-    }
-
-    function closePdfModal() {
-      const modal = document.getElementById("pdfModal");
-      if (modal) {
-        modal.classList.add("hidden");
-        document.body.style.overflow = "unset";
-      }
-    }
-
-    // Chiudi il modal con il tasto Escape
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        closePdfModal();
-      }
-    });
-  </script>
-</DefaultLayout>
+  .bi-prec { width: 100%; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+  .bi-trasp { align-self: end; }
+  .bi-box { padding: 26px; }
+  .bi-box img { width: 100%; height: auto; margin-top: 16px; border-radius: 10px; background: var(--bg2); min-height: 200px; }
+</style>

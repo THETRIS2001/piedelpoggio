@@ -1,0 +1,66 @@
+/* ==========================================================================
+   Movimento. Il JavaScript mette solo delle classi (.js, .in, .sda): le comparse
+   sono transizioni CSS, le animazioni legate allo scorrimento le fa il browser
+   (scroll-driven animations), così su iPhone restano fluide.
+   ========================================================================== */
+
+/* ---------- comparse all'arrivo ---------- */
+.js [data-up] { opacity: 0; transform: translateY(26px); }
+.js [data-up].in { opacity: 1; transform: none; transition: opacity .85s cubic-bezier(.16, 1, .3, 1) var(--dl, 0s), transform .95s cubic-bezier(.16, 1, .3, 1) var(--dl, 0s); }
+/* titoli: ogni riga sale da dietro una maschera */
+.js [data-split] .ln { transform: translateY(108%); }
+.js [data-split].in .ln { transform: none; transition: transform 1s cubic-bezier(.16, 1, .3, 1) calc(var(--i, 0) * 80ms + var(--dl, 0s)); }
+.ln-mask { padding-top: .14em; margin-top: -.14em; }
+/* elenchi: gli elementi arrivano uno dopo l'altro */
+.js [data-stagger] > * { opacity: 0; transform: translateY(30px); }
+.js [data-stagger].in > * { opacity: 1; transform: none; transition: opacity .8s cubic-bezier(.16, 1, .3, 1), transform .9s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--k, 0) * 70ms); }
+/* scritta del piede: sale lettera per lettera */
+.js .ft-word .fch { display: inline-block; opacity: 0; translate: 0 55%; }
+.ft-word.in .fch { opacity: 1; translate: 0 0; transition: opacity .9s ease calc(var(--i) * 45ms), translate 1.1s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * 45ms); }
+
+/* ---------- testata di pagina all'apertura ---------- */
+@keyframes ph-cut-in { from { opacity: 0; translate: 0 18%; scale: .92; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.js .ph-cut { animation: ph-cut-in 1.4s cubic-bezier(.16, 1, .3, 1) .25s backwards; }
+
+/* ---------- linea del tempo: la linea si riempie mentre scendi (anche col JS di ripiego) ---------- */
+
+/* ---------- quando il browser sa legare le animazioni allo scorrimento ---------- */
+@supports (animation-timeline: view()) {
+  @keyframes par { from { translate: 0 calc(var(--par, 0) * -0.9px); } to { translate: 0 calc(var(--par, 0) * 0.9px); } }
+  @keyframes cresce { from { scale: .84; } to { scale: 1; } }
+  @keyframes cornice-in { from { scale: .86; } to { scale: 1; } }
+  @keyframes foto-zoom { from { scale: 1.5; } to { scale: 1.26; } }
+  @keyframes foto-par { from { translate: 0 -10%; } to { translate: 0 10%; } }
+  @keyframes ph-esce-t { to { translate: 0 34%; } }
+  @keyframes ph-esce-top { to { translate: 0 -30%; opacity: 0; } }
+  @keyframes ph-esce-c { to { translate: 0 -12%; scale: 1.06; } }
+  @keyframes riempi { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes oscilla { from { rotate: var(--r0, -6deg); } to { rotate: var(--r1, 4deg); } }
+
+  /* ritagli e oggetti con profondità: salgono più veloci della pagina e crescono dalla base */
+  .sda [data-par] { transform-origin: 50% 100%; animation: par linear both, cresce linear both; animation-timeline: view(), view(); animation-range: cover 0% cover 100%, entry 0% cover 45%; }
+  .sda [data-par].appeso { transform-origin: 50% 0; animation: par linear both, oscilla linear both; animation-timeline: view(), view(); animation-range: cover 0% cover 100%, cover 0% cover 100%; }
+  .sda [data-par].fisso { animation: par linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+
+  /* foto nelle cornici: la cornice si apre entrando, la foto dentro si allontana e poi scorre */
+  .sda :is(.frame, .arch, .pillv).mov { view-timeline-name: --ph; animation: cornice-in linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  .sda :is(.frame, .arch, .pillv).mov > img { scale: 1.26; animation: foto-par linear both, foto-zoom linear both; animation-timeline: --ph, --ph; animation-range: cover 0% cover 100%, entry 0% entry 100%; }
+
+  /* testata: scorrendo il titolo scende e sfuma, il ritaglio sale */
+  .sda .ph { view-timeline-name: --ph-t; }
+  .sda .ph-bottom { animation: ph-esce-t linear both; animation-timeline: --ph-t; animation-range: exit 0% exit 100%; }
+  .sda .ph-top { animation: ph-esce-top linear both; animation-timeline: --ph-t; animation-range: exit 0% exit 80%; }
+  .sda.js .ph-cut { transform-origin: 50% 100%; animation: ph-cut-in 1.4s cubic-bezier(.16, 1, .3, 1) .25s backwards, ph-esce-c linear both; animation-timeline: auto, --ph-t; animation-range: normal, exit 0% exit 100%; }
+
+  /* linea del tempo */
+  .sda .tl-fill { animation: riempi linear both; animation-timeline: view(); animation-range: cover 40vh cover calc(100% - 60vh); }
+}
+
+/* ---------- chi preferisce poco movimento ---------- */
+.reduce [data-up], .reduce [data-stagger] > * { opacity: 1 !important; transform: none !important; }
+.reduce [data-split] .ln { transform: none !important; }
+.reduce .ft-word .fch { opacity: 1; translate: 0 0; }
+@media (prefers-reduced-motion: reduce) {
+  .sda * { animation-timeline: auto !important; }
+  .js .ph-cut { animation: none !important; }
+}

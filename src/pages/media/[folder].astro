@@ -1,6 +1,8 @@
 ---
 export const prerender = false;
-import DefaultLayout from "../../layouts/DefaultLayout.astro";
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import Zoom from "../../components/site/Zoom.astro";
 import { isAllowedMedia, isVideoName } from "../../lib/mediaTypes";
 
 const folder = Astro.params.folder;
@@ -103,500 +105,186 @@ const capitalize = (s: string) => {
   if (!s) return s;
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
+const titolo = capitalize(meta?.eventName || folder);
+const foto = files.filter((f) => !f.isVideo).length;
+// le prime tre foto, leggere, a ventaglio nella testata
+const piccola = (u: string, size: number) => (size > 1024 * 1024 && !u.toLowerCase().endsWith(".bmp") ? `/cdn-cgi/image/fit=scale-down,width=500,quality=80,format=webp${u}` : u);
+const copertine = files.filter((f) => !f.isVideo).slice(0, 3).map((f) => piccola(f.url, f.size));
+// il titolo va a capo da solo; le parole molto lunghe restano intere
+const righe = titolo.length > 16 ? titolo.split(" ").reduce<string[]>((r, p) => { const u = r[r.length - 1]; u && (u + " " + p).length <= 16 ? (r[r.length - 1] = u + " " + p) : r.push(p); return r; }, []) : [titolo];
 ---
-
-<DefaultLayout
-  title={capitalize(meta?.eventName || folder)}
-  description="Galleria immagini dell'evento"
->
-  <main class="bg-white">
-    <section class="hero-section">
-      <div
-        class="absolute inset-0 bg-gradient-to-b from-red-100/70 via-red-50/50 to-transparent"
-      >
+<PageLayout title={titolo} description="Galleria immagini dell'evento" theme="notte">
+  <PageHero title={righe.join("\n")} lead={meta?.description || undefined} crumb="Galleria foto" dark maxVh={22} fitw={copertine.length === 3 ? "56%" : undefined}>
+    <p class="dateline al-meta" data-up><span class:list={{ ignota: !meta?.date }}>{formattedDate}</span> <span>Foto: {foto}</span></p>
+    <div class="btns mt-m" data-up>
+      <a href="/media" id="backLink" class="btn line back al-back">Torna indietro</a>
+      <button id="downloadFolder" type="button" data-folder={folder} class="btn down al-dl">Scarica cartella</button>
+    </div>
+    {copertine.length === 3 && (
+      <div slot="art" class="mazzo al-mazzo" aria-hidden="true">
+        {copertine.map((u, i) => <img src={u} alt="" class={`f${i + 1}`} />)}
       </div>
-      <div class="relative z-10 container mx-auto px-4 text-center">
-        <div class="animate-fade-in">
-          <div class="flex items-center justify-center mb-4">
-            <div
-              class="hidden md:flex w-12 h-12 rounded-xl sm:rounded-2xl items-center justify-center shadow-md mr-4"
-              style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-            >
-              <svg
-                class="w-6 h-6 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                ></path>
-              </svg>
-            </div>
-            <h1 class="text-2xl md:text-3xl font-bold leading-tight">
-              <span
-                class="bg-gradient-to-r from-red-700 via-red-600 to-red-500 bg-clip-text text-transparent"
-                >{capitalize(meta?.eventName || folder)}</span
-              >
-            </h1>
-          </div>
-          <div
-            class="w-32 h-1.5 rounded-full mx-auto mb-6"
-            style="background: linear-gradient(to right, #FF2400, #E01E00, #CC1A00);"
-          >
-          </div>
-          <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
-            <div
-              class={meta?.date
-                ? "inline-flex items-center justify-center text-sm md:text-base font-semibold text-red-700 bg-red-50 border border-red-200 rounded-full px-3 py-1 w-fit"
-                : "inline-flex items-center justify-center text-sm md:text-base font-semibold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-3 py-1 w-fit"}
-            >
-              {formattedDate}
-            </div>
-            <div
-              class="inline-flex items-center justify-center text-sm md:text-base font-semibold text-gray-700 bg-gray-100 border border-gray-200 rounded-full px-3 py-1 w-fit"
-            >
-              Foto: {files.filter((f) => !f.isVideo).length}
-            </div>
-          </div>
-          {
-            meta?.description && (
-              <p class="mt-6 mb-2 text-base md:text-lg text-gray-700 max-w-3xl mx-auto leading-relaxed">
-                {meta.description}
-              </p>
+    )}
+  </PageHero>
+
+  <section class="sec s-bg al-sec">
+    <div class="wrap">
+      {files.length === 0 ? (
+        <p class="al-vuoto" data-up>Nessuna foto in questo evento.</p>
+      ) : (
+        <div id="gallery" class="al-grid" data-zoom-group>
+          {files.map((f, idx) =>
+            f.isVideo ? (
+              <div class="al-cell al-video">
+                {/* preload="metadata" mostra il primo fotogramma; playsinline evita lo schermo intero forzato su iOS */}
+                <video src={f.url} controls playsinline preload="metadata">
+                  <a href={f.url} download>Il tuo browser non riproduce questo video: scaricalo</a>
+                </video>
+              </div>
+            ) : (
+              <a class="al-cell" href={f.url} data-zoom data-cap={`${titolo} · ${idx + 1}`}>
+                <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-original={f.url} data-size={f.size} alt={f.name} loading="lazy" />
+              </a>
             )
-          }
+          )}
         </div>
-      </div>
-    </section>
-    <div class="container mx-auto px-4">
-      <div class="mt-2 mb-4 flex flex-wrap items-center gap-2">
-        <a
-          href="/media"
-          id="backLink"
-          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 bg-white/70 hover:bg-gray-50 h-10 no-min-h"
-        >
-          <svg
-            class="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            ><path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M15 19l-7-7 7-7"></path></svg
-          >
-          <span>Torna indietro</span>
-        </a>
-        <button
-          id="downloadFolder"
-          type="button"
-          data-folder={folder}
-          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-red-600 text-red-700 bg-white/70 hover:bg-red-50 h-10 no-min-h"
-          >Scarica cartella</button
-        >
-      </div>
+      )}
     </div>
+  </section>
+  <Zoom />
+</PageLayout>
 
-    <section class="pt-6 pb-16">
-      <div class="container mx-auto px-4">
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-4 md:p-6"
-        >
-          <div
-            id="gallery"
-            class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"
-          >
-            {
-              files.map((f, idx) => (
-                <div class="rounded-lg overflow-hidden bg-gray-100">
-                  {f.isVideo ? (
-                    /* preload="metadata" fa scaricare il primo fotogramma, così
-                       la cella mostra un'anteprima invece di un riquadro nero;
-                       playsinline evita che iOS apra a tutto schermo al play. */
-                    <video
-                      src={f.url}
-                      class="w-full h-40 md:h-48 object-cover bg-black"
-                      controls
-                      playsinline
-                      preload="metadata"
-                    >
-                      <a href={f.url} download>
-                        Il tuo browser non riproduce questo video: scaricalo
-                      </a>
-                    </video>
-                  ) : (
-                    <img
-                      src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                      data-original={f.url}
-                      data-size={f.size}
-                      alt={f.name}
-                      class="w-full h-40 md:h-48 object-cover cursor-pointer"
-                      loading="lazy"
-                      data-idx={idx}
-                      style="visibility:hidden"
-                    />
-                  )}
-                </div>
-              ))
-            }
-          </div>
-        </div>
-      </div>
-    </section>
+<script>
+  // Un codec che il browser non sa decodificare (i .mov HEVC degli iPhone su Firefox, per esempio)
+  // lascerebbe un riquadro nero senza spiegazione: meglio dirlo e offrire il download.
+  for (const video of document.querySelectorAll<HTMLVideoElement>("#gallery video")) {
+    video.addEventListener("error", () => {
+      const src = video.getAttribute("src") || "";
+      const avviso = document.createElement("div");
+      avviso.className = "al-avviso";
+      avviso.innerHTML = "<span>Questo browser non riproduce il formato del video</span>";
+      const a = document.createElement("a");
+      a.download = "";
+      a.href = src;
+      a.textContent = "Scarica il video";
+      avviso.appendChild(a);
+      video.replaceWith(avviso);
+    });
+  }
 
-    <div
-      id="lightbox"
-      class="fixed inset-0 bg-black/95 hidden z-[100] overflow-auto flex items-center justify-center touch-manipulation"
-    >
-      <button
-        id="prevBtn"
-        type="button"
-        class="fixed left-2 md:left-4 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-all z-[110]"
-        aria-label="Precedente"
-      >
-        <svg
-          class="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          ><path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M15 19l-7-7 7-7"></path></svg
-        >
-      </button>
-      <button
-        id="nextBtn"
-        type="button"
-        class="fixed right-2 md:right-4 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-all z-[110]"
-        aria-label="Successiva"
-      >
-        <svg
-          class="w-6 h-6"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          ><path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M9 5l7 7-7 7"></path></svg
-        >
-      </button>
-      <div
-        id="lightboxLoader"
-        class="absolute inset-0 flex items-center justify-center z-[105] pointer-events-none transition-opacity duration-300 opacity-0 w-full h-full"
-      >
-        <div
-          class="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin"
-        >
-        </div>
-      </div>
-      <img
-        id="lightboxImg"
-        src=""
-        alt=""
-        class="max-w-none max-h-none object-contain relative z-[106]"
-        style="max-width: 95vw; max-height: 90vh;"
-      />
-    </div>
-  </main>
+  document.getElementById("backLink")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (history.length > 1) history.back();
+    else location.href = "/media";
+  });
 
-  <script>
-    import { attachPhotoZoom } from "../../lib/photoZoom";
+  interface WindowWithFflate extends Window { fflate?: any }
+  async function ensureFflate() {
+    const g = window as WindowWithFflate;
+    if (g.fflate) return g.fflate;
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/fflate/umd/index.min.js";
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return g.fflate;
+  }
 
-    // Un codec che il browser non sa decodificare (i .mov HEVC degli iPhone su
-    // Firefox, per esempio) lascerebbe solo un riquadro nero senza spiegazione.
-    // Meglio dirlo e offrire il download, che funziona ovunque.
-    for (const video of document.querySelectorAll("video")) {
-      video.addEventListener("error", () => {
-        const src = video.getAttribute("src") || "";
-        const avviso = document.createElement("div");
-        avviso.className =
-          "w-full h-40 md:h-48 flex flex-col items-center justify-center gap-2 bg-gray-100 text-center px-3";
-        avviso.innerHTML =
-          '<span class="text-xs text-gray-600">Questo browser non riproduce il formato del video</span>' +
-          '<a class="text-xs font-semibold text-red-700 underline" download href="' +
-          src +
-          '">Scarica il video</a>';
-        video.replaceWith(avviso);
+  // scarica tutte le foto e i video dell'evento in un unico .zip
+  async function downloadAll() {
+    const btn = document.getElementById("downloadFolder");
+    const folderName = btn?.getAttribute("data-folder") || "download";
+    try {
+      const fflate = await ensureFflate();
+      const overlay = document.createElement("div");
+      overlay.className = "al-dlbox";
+      overlay.innerHTML = '<div><p>Preparazione download — non chiudere la pagina</p><div class="al-barra"><i></i></div><b>0%</b></div>';
+      document.body.appendChild(overlay);
+      const bar = overlay.querySelector<HTMLElement>(".al-barra i")!;
+      const pct = overlay.querySelector<HTMLElement>("b")!;
+      const imgs = Array.from(document.querySelectorAll("#gallery img")).map((el) => ({ name: el.getAttribute("alt") || "file", url: el.getAttribute("data-original") || "" }));
+      const vids = Array.from(document.querySelectorAll("#gallery video")).map((el) => {
+        const url = el.getAttribute("src") || "";
+        return { name: url.split("/").pop() || "video", url };
       });
-    }
-
-    interface WindowWithFflate extends Window {
-      fflate?: any;
-    }
-
-    document.getElementById("backLink")?.addEventListener("click", (e) => {
-      e.preventDefault();
-      if (history.length > 1) {
-        history.back();
-      } else {
-        location.href = "/media";
+      const list = [...imgs, ...vids].filter((it) => it.url).filter((it) => !(it.name.toLowerCase().endsWith(".webp") || it.url.toLowerCase().endsWith(".webp")));
+      let loaded = 0;
+      const map: any = {};
+      for (const it of list) {
+        const res = await fetch(it.url);
+        map[it.name] = new Uint8Array(await res.arrayBuffer());
+        loaded++;
+        const percent = Math.round((loaded / list.length) * 100);
+        bar.style.width = percent + "%";
+        pct.textContent = percent + "%";
       }
-    });
-
-    const lb = document.getElementById("lightbox") as HTMLDivElement | null;
-    const lbImg = document.getElementById(
-      "lightboxImg",
-    ) as HTMLImageElement | null;
-    const prevBtn = document.getElementById(
-      "prevBtn",
-    ) as HTMLButtonElement | null;
-    const nextBtn = document.getElementById(
-      "nextBtn",
-    ) as HTMLButtonElement | null;
-
-    // La pagina non zooma mai, quindi le frecce (position: fixed) restano
-    // immobili da sole: a ingrandirsi è solo la foto, qui sotto.
-    const photoZoom = lb && lbImg ? attachPhotoZoom(lbImg, lb) : null;
-
-    let current = 0;
-
-    const showIndex = (idx: number) => {
-      if (!lb || !lbImg) return;
-      current = idx;
-      const src = imgs[current];
-      if (src) {
-        const loader = document.getElementById("lightboxLoader");
-        if (loader) loader.style.opacity = "1";
-
-        lbImg.style.opacity = "0";
-        lbImg.style.transition = "opacity 0.2s ease-in-out";
-        lbImg.onload = () => {
-          lbImg.style.opacity = "1";
-          if (loader) loader.style.opacity = "0";
-        };
-        lbImg.src = src;
-        lb.classList.remove("hidden");
-        lb.classList.add("flex");
-        document.body.style.overflow = "hidden";
-        // Nuova foto: si riparte sempre da scala 1.
-        photoZoom?.reset();
-      }
-    };
-
-    const close = () => {
-      if (!lb) return;
-      lb.classList.add("hidden");
-      lb.classList.remove("flex");
-      document.body.style.overflow = "unset";
-      photoZoom?.reset();
-      if (lbImg) lbImg.src = "";
-      const loader = document.getElementById("lightboxLoader");
-      if (loader) loader.style.opacity = "0";
-    };
-
-    // Si chiude solo cliccando fuori dalla foto: click sulla foto stessa
-    // e sui pulsanti freccia non chiudono la lightbox.
-    lb?.addEventListener("click", (e) => {
-      const t = e.target as HTMLElement;
-      if (
-        t.closest("#prevBtn") ||
-        t.closest("#nextBtn") ||
-        t.closest("#lightboxImg")
-      )
-        return;
-      close();
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (!lb || lb.classList.contains("hidden")) return;
-      if (e.key === "Escape") close();
-      if (e.key === "ArrowLeft") {
-        showIndex((current - 1 + imgs.length) % imgs.length);
-      }
-      if (e.key === "ArrowRight") {
-        showIndex((current + 1) % imgs.length);
-      }
-    });
-
-    prevBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showIndex((current - 1 + imgs.length) % imgs.length);
-    });
-    nextBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showIndex((current + 1) % imgs.length);
-    });
-
-    // Nessuna navigazione da swipe: si cambia foto solo con i pulsanti freccia.
-
-    async function ensureFflate() {
-      const g = window as WindowWithFflate;
-      if (g.fflate) return g.fflate;
-      await new Promise((resolve, reject) => {
-        const s = document.createElement("script");
-        s.src = "https://cdn.jsdelivr.net/npm/fflate/umd/index.min.js";
-        s.onload = resolve;
-        s.onerror = reject;
-        document.head.appendChild(s);
-      });
-      return g.fflate;
+      const zip = fflate.zipSync(map, { level: 0 });
+      const url = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${folderName}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(url);
+      setTimeout(() => overlay.remove(), 500);
+    } catch (e) {
+      console.error("downloadAll:error", e);
+      document.querySelector(".al-dlbox")?.remove();
+      alert("Errore nel preparare il download");
     }
+  }
+  document.getElementById("downloadFolder")?.addEventListener("click", downloadAll);
 
-    async function downloadAll() {
-      const btn = document.getElementById("downloadFolder");
-      const folderName = btn?.getAttribute("data-folder") || "download";
-
-      try {
-        const fflate = await ensureFflate();
-        const overlay = document.createElement("div");
-        overlay.className =
-          "fixed inset-0 bg-black/40 z-50 flex items-center justify-center";
-
-        const card = document.createElement("div");
-        card.className = "bg-white rounded-xl p-4 w-80 text-center shadow-lg";
-
-        const title = document.createElement("div");
-        title.className = "text-sm font-semibold text-gray-800";
-        title.textContent = "Preparazione download — non chiudere la pagina";
-
-        const barBox = document.createElement("div");
-        barBox.className =
-          "w-full bg-gray-200 rounded-full h-2 mt-3 overflow-hidden";
-
-        const bar = document.createElement("div");
-        bar.className = "bg-red-600 h-2 rounded-full";
-        bar.style.width = "0%";
-
-        const pct = document.createElement("div");
-        pct.className = "text-xs text-gray-700 mt-2";
-        pct.textContent = "0%";
-
-        barBox.appendChild(bar);
-        card.appendChild(title);
-        card.appendChild(barBox);
-        card.appendChild(pct);
-        overlay.appendChild(card);
-        document.body.appendChild(overlay);
-
-        const imgs = Array.from(document.querySelectorAll("#gallery img")).map(
-          (el) => ({
-            name: el.getAttribute("alt") || "file",
-            url: el.getAttribute("data-original") || "",
-          }),
-        );
-        const vids = Array.from(
-          document.querySelectorAll("#gallery video"),
-        ).map((el) => {
-          const url = el.getAttribute("src") || "";
-          const name = url.split("/").pop() || "video";
-          return { name, url };
-        });
-
-        const all = [...imgs, ...vids].filter((it) => it.url);
-        const list = all.filter((it) => {
-          const n = (it.name || "").toLowerCase();
-          const u = (it.url || "").toLowerCase();
-          return !(n.endsWith(".webp") || u.endsWith(".webp"));
-        });
-
-        let loaded = 0;
-        const total = list.length;
-        const map: any = {};
-
-        for (const it of list) {
-          const res = await fetch(it.url);
-          const ab = await res.arrayBuffer();
-          const u8 = new Uint8Array(ab);
-          map[it.name] = u8;
-          loaded++;
-          const percent = Math.round((loaded / total) * 100);
-          bar.style.width = percent + "%";
-          pct.textContent = percent + "%";
-        }
-
-        const zip = fflate.zipSync(map, { level: 0 });
-        const blob = new Blob([zip], { type: "application/zip" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${folderName}.zip`;
-        document.body.appendChild(a);
-        a.click();
-        URL.revokeObjectURL(url);
-        setTimeout(() => {
-          overlay.remove();
-        }, 500);
-      } catch (e) {
-        console.error("downloadAll:error", e);
-        alert("Errore nel preparare il download");
-      }
-    }
-
-    document
-      .getElementById("downloadFolder")
-      ?.addEventListener("click", downloadAll);
-
-    function cfLowRes(url: string) {
-      if (!url) return url;
-      const lower = url.toLowerCase();
-      if (lower.endsWith(".bmp")) return url;
-      const path = url.startsWith("/") ? url : "/" + url;
-      return `/cdn-cgi/image/fit=scale-down,width=500,quality=80,format=webp${path}`;
-    }
-
-    const galleryImgs = document.querySelectorAll("#gallery img");
-    const imgs: string[] = Array.from(galleryImgs).map(
-      (el) => el.getAttribute("data-original") || "",
-    );
-
-    const imageObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const img = entry.target as HTMLImageElement;
-        const orig = img.getAttribute("data-original") || "";
-        const sizeAttr = img.getAttribute("data-size") || "0";
-        const size = Number(sizeAttr) || 0;
-        if (!orig) {
-          imageObserver.unobserve(img);
-          return;
-        }
-        const src = size > 1024 * 1024 ? cfLowRes(orig) : orig;
-        img.addEventListener(
-          "load",
-          () => {
-            try {
-              img.style.visibility = "visible";
-            } catch {}
-          },
-          { once: true },
-        );
-        img.addEventListener(
-          "error",
-          () => {
-            try {
-              const parent = img.parentElement as HTMLElement | null;
-              img.style.visibility = "hidden";
-              img.src =
-                "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-              if (parent) {
-                parent.style.backgroundColor = "#d1d5db";
-              }
-            } catch {}
-          },
-          { once: true },
-        );
-        img.src = src;
-        imageObserver.unobserve(img);
-      });
+  // miniature leggere: le foto oltre 1MB passano dal ridimensionamento di Cloudflare
+  function cfLowRes(url: string) {
+    if (!url) return url;
+    if (url.toLowerCase().endsWith(".bmp")) return url;
+    const path = url.startsWith("/") ? url : "/" + url;
+    return `/cdn-cgi/image/fit=scale-down,width=500,quality=80,format=webp${path}`;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const img = entry.target as HTMLImageElement;
+      io.unobserve(img);
+      const orig = img.getAttribute("data-original") || "";
+      if (!orig) return;
+      const size = Number(img.getAttribute("data-size") || "0") || 0;
+      img.addEventListener("load", () => img.classList.add("on"), { once: true });
+      img.addEventListener("error", () => img.parentElement?.classList.add("rotta"), { once: true });
+      img.src = size > 1024 * 1024 ? cfLowRes(orig) : orig;
     });
+  }, { rootMargin: "400px 0px" });
+  document.querySelectorAll("#gallery img").forEach((img) => io.observe(img));
+</script>
 
-    galleryImgs.forEach((img, index) => {
-      imageObserver.observe(img);
-      img.addEventListener("click", (e) => {
-        const target = e.currentTarget as HTMLElement;
-        const idxAttr = target.getAttribute("data-idx");
-        const idx = idxAttr ? Number(idxAttr) : index;
-        showIndex(idx);
-      });
-    });
-  </script>
-</DefaultLayout>
+<style is:global>
+  .al-meta { margin-top: 18px; color: var(--acc2); }
+  @media (max-width: 900px) { .al-mazzo { display: none; } }
+  .al-meta .ignota { opacity: .6; }
+  .al-dl { cursor: pointer; }
+  /* foto a ritmo: ogni tanto una grande, le altre piccole; nessuna cornice */
+  .al-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(150px, 15vw, 260px); grid-auto-flow: dense; gap: clamp(8px, 1vw, 16px); }
+  .al-cell { position: relative; display: block; overflow: hidden; border-radius: 3px; background: var(--bg2); cursor: zoom-in; }
+  .al-cell:nth-child(7n + 1) { grid-column: span 2; grid-row: span 2; }
+  .al-cell:nth-child(7n + 5) { grid-row: span 2; }
+  .al-cell img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s ease, scale .9s cubic-bezier(.16, 1, .3, 1); }
+  .al-cell img.on { opacity: 1; }
+  .al-cell.rotta { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+  @media (hover: hover) and (pointer: fine) { .al-cell:hover img { scale: 1.05; } }
+  .al-video { cursor: default; background: #000; }
+  .al-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .al-avviso { display: grid; place-content: center; gap: 8px; height: 100%; padding: 12px; text-align: center; font-size: 13.5px; background: var(--bg2); color: var(--ink); }
+  .al-avviso a { font-weight: 700; color: var(--acc); text-decoration: underline; }
+  .al-vuoto { font: 900 clamp(24px, 2.4vw, 40px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; opacity: .6; }
+  @media (max-width: 1000px) { .al-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .al-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 42vw; } .al-cell:nth-child(7n + 5) { grid-row: auto; } }
+  .al-dlbox { position: fixed; inset: 0; z-index: 96; display: grid; place-items: center; padding: 20px; background: rgba(14, 17, 22, .6); }
+  .al-dlbox > div { width: min(360px, 100%); padding: 28px; border-radius: 6px; background: #f1efea; color: #111722; }
+  .al-dlbox p { font: 900 22px/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+  .al-barra { height: 8px; margin-top: 16px; border-radius: 4px; overflow: hidden; background: rgba(17, 23, 34, .15); }
+  .al-barra i { display: block; width: 0; height: 100%; background: #c9371d; transition: width .3s; }
+  .al-dlbox b { display: block; margin-top: 10px; font: 900 18px/1 var(--f-display); font-stretch: 70%; }
+</style>

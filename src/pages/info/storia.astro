@@ -1,766 +1,249 @@
 ---
-import DefaultLayout from "../../layouts/DefaultLayout.astro";
+// La storia di Piedelpoggio: stessi testi di sempre, riordinati in capitoli dal più antico a oggi.
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import Toc from "../../components/site/Toc.astro";
+import Img from "../../components/site/Img.astro";
+import Next from "../../components/site/Next.astro";
+
+const capitoli = [
+  { id: "borgo", t: "Il borgo" },
+  { id: "incastellamento", t: "L'incastellamento" },
+  { id: "vita", t: "Vita sociale ed economica" },
+  { id: "universita", t: "L'Università Agraria" },
+  { id: "oggi", t: "Sviluppo recente" },
+];
+
+// le date che compaiono nei testi, in fila
+const date = [
+  { y: "1000", s: "intorno all'anno", t: "Le radici del borgo", href: "#borgo" },
+  { y: "1278", s: "", t: "Carlo I d'Angiò unifica le 36 Ville", href: "#incastellamento" },
+  { y: "1659", s: "", t: "La Madonna del Cerreto", href: "#borgo" },
+  { y: "1703", s: "", t: "Il sisma e la ricostruzione", href: "#borgo" },
+  { y: "1929", s: "", t: "Nasce l'Università Agraria", href: "#universita" },
+  { y: "1947", s: "", t: "L'acquedotto, pagato da tutti", href: "#universita" },
+  { y: "1998", s: "", t: "Il progetto per Macchia Grande", href: "#oggi" },
+];
+
+const interventi = [
+  { y: "1947", t: "Costruzione dell'Acquedotto", p: "Avvio del progetto per la costruzione dell'acquedotto, un'opera di primaria necessità per la quale tutti gli abitanti contribuirono economicamente, dimostrando un forte spirito di comunità." },
+  { y: "1948", t: "Manutenzione Strade Interne", p: "Manutenzione delle strade interne del paese, un'occasione per \"lenire la disoccupazione locale\" con il contributo gratuito di molti cittadini." },
+  { y: "1949", t: "Edificio Polifunzionale", p: "Acquisto di uno stabile per adibirlo a scuola, ufficio dell'Università Agraria e ufficio postale, centralizzando i servizi essenziali per la comunità." },
+  { y: "Anni '50", t: "Modernizzazione Servizi", p: "Istituzione della ricevitoria postale, installazione di un impianto \"fonotelegrafico\", riparazione della fontana vecchia (risalente al 1660) e costruzione di un nuovo abbeveratoio." },
+];
 ---
+<PageLayout title="Storia" description="La storia di Piedelpoggio: le origini medievali, l'incastellamento, la ricostruzione dopo il 1703, l'Università Agraria." theme="pietra">
+  <PageHero
+    title={"Storia di\nPiedelpoggio"}
+    lead="Le origini e l'evoluzione del nostro antico borgo."
+    fitw="72%"
+    cut={{ src: "cut-casa-arco", alt: "Una vecchia casa di pietra del paese, con l'arco al piano terra", h: "56vh", w: "70vw" }}
+  >
+    <div class="btns mt-m" data-up>
+      <a class="btn down" href="#borgo">Comincia a leggere</a>
+    </div>
+  </PageHero>
 
-<DefaultLayout
-  title="La Storia di Piedelpoggio"
-  description="Breve storia e descrizione di Piedelpoggio, frazione di Leonessa"
->
-  <main class="bg-white">
-    <!-- Hero Section -->
-    <section class="hero-section">
-      <!-- Background with gradient -->
-      <div
-        class="absolute inset-0 bg-gradient-to-b from-amber-100/70 via-amber-50/50 to-transparent"
-      >
+  <!-- ============================================================ le date, in fila -->
+  <section class="sec tight s-dark" aria-label="Le date in breve">
+    <div class="wrap">
+      <p class="kicker k-acc st-k" data-up>Mille anni in sette date</p>
+      <div class="hline st-hline" data-stagger>
+        {date.map((d) => (
+          <a href={d.href}><small>{d.s}</small><b>{d.y}</b><span>{d.t}</span></a>
+        ))}
       </div>
+    </div>
+  </section>
 
-      <!-- Decorative elements -->
-
-      <div class="relative z-10 container mx-auto px-4 text-center">
-        <div class="animate-fade-in">
-          <div class="flex items-center justify-center mb-8">
-            <div
-              class="hidden md:flex w-20 h-20 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl sm:rounded-2xl items-center justify-center shadow-xl mr-6"
-            >
-              <svg
-                class="w-10 h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                ></path>
-              </svg>
+  <!-- ============================================================ i capitoli -->
+  <section class="sec s-bg">
+    <div class="wrap chap">
+      <Toc items={capitoli} />
+      <div>
+        <!-- 01 il borgo -->
+        <article class="chap-sec" id="borgo">
+          <header class="chap-h"><span class="n">01</span><h2 class="display h-l" data-split>Storia, vita e architettura del borgo</h2></header>
+          <p class="dateline" data-up><span>Sesto di Poggio</span> <span>Origini Medievali</span> <span>Ricostruzione 1703</span></p>
+          <div class="prose first mt-m" data-up>
+            <p>Adagiato alle pendici del Monte di Cambio e con lo sguardo rivolto verso il Monte Tilia, Piedelpoggio deve il suo nome proprio a questa posizione: un borgo "ai piedi del poggio". A poco più di 5 km da Leonessa, faceva parte dell'antico <strong>Sesto di Poggio</strong> insieme ad Albaneto e Villa Immagine, una delle sei ripartizioni storiche del territorio leonessano. Per raggiungere il centro si percorre oggi la strada di Riovalle, ma esiste ancora il vecchio tracciato della "Via Leonessa", un collegamento storico che testimonia i legami antichi tra la frazione e il capoluogo.</p>
+          </div>
+          <div class="st-split mt-m">
+            <Img src="arc-16" alt="Una veduta d'epoca del paese con la montagna alle spalle" shape="frame" ratio="4 / 3" cap="Il paese in una foto d'epoca" />
+            <Img src="intro-vicolo" alt="Un vicolo del paese con le porte e le fioriere" shape="arch" ratio="3 / 4" cap="E com'è oggi" />
+          </div>
+          <div class="prose mt-m" data-up>
+            <p>Le radici del borgo affondano intorno all'<strong>anno Mille</strong>. L'aspetto attuale, però, è frutto della ricostruzione seguita al <strong>sisma del 1703</strong> che sconvolse l'intera vallata. Camminando per la via centrale, ancora pavimentata con i sampietrini originali e intitolata al poeta-pastore Angelo Felice Maccheroni, nativo del luogo , si respira un'atmosfera d'altri tempi. Le case, sviluppate in verticale su più piani, raccontano la vita contadina di un tempo: <span class="hl">le stalle al pianterreno (spesso scavate nel pendio), le scale esterne protette da piccoli tetti, e sopra la cucina e le camere.</span></p>
+          </div>
+          <div class="st-casa mt-m">
+            <img class="cut" src="/home/cut-casa-scale-s.webp" srcset="/home/cut-casa-scale-s.webp 520w, /home/cut-casa-scale.webp 900w" sizes="(max-width:900px) 40vw, 16vw" alt="Una casa alta del paese con la scala esterna" data-par="-50" loading="lazy" />
+            <div data-up>
+              <p class="kicker k-acc">La casa di montagna</p>
+              <ol class="st-piani">
+                <li><b>Sopra</b> la cucina e le camere</li>
+                <li><b>Fuori</b> le scale, protette da piccoli tetti</li>
+                <li><b>Sotto</b> la stalla, spesso scavata nel pendio</li>
+              </ol>
             </div>
-            <h1
-              class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight"
-            >
-              <span
-                class="bg-gradient-to-r from-amber-900 via-amber-700 to-orange-600 bg-clip-text text-transparent"
-              >
-                STORIA DI PIEDELPOGGIO
-              </span>
-            </h1>
           </div>
-          <div
-            class="w-32 h-1.5 bg-gradient-to-r from-amber-500 via-amber-600 to-orange-500 rounded-full mx-auto mb-8"
-          >
+          <div class="prose mt-m" data-up>
+            <p>Tre piazzette interrompono il percorso, creando spazi di socialità che d'estate tornano a riempirsi di voci e risate. All'ingresso del paese, Piazza Luigi Risa accoglie i visitatori con la chiesa parrocchiale della <strong>Madonna del Cerreto</strong>. La tradizione vuole che il nome derivi dal ritrovamento di una statua lignea della Vergine in un bosco di cerri: un'epigrafe nella cripta ricorda l'evento, datandolo al 1659.</p>
           </div>
-          <p
-            class="text-lg md:text-xl lg:text-2xl text-gray-600 max-w-6xl mx-auto leading-relaxed font-medium mb-6 md:mb-16"
-          >
-            Le origini e l'evoluzione del nostro antico borgo
-          </p>
-        </div>
+        </article>
+
+        <!-- 02 incastellamento -->
+        <article class="chap-sec" id="incastellamento">
+          <header class="chap-h"><span class="n">02</span><h2 class="display h-l" data-split>L'Incastellamento e la Nascita di Leonessa</h2></header>
+          <p class="dateline" data-up><span>IX-X secolo</span> <span>Carlo I d'Angiò</span> <span>1278</span> <span>36 Ville</span></p>
+          <div class="facts mt-m" style="--n:2" data-up>
+            <div class="fact"><b><span data-count="36">36</span></b><p>le "Ville" della vallata leonessana</p></div>
+            <div class="fact"><b>1278</b><p>Carlo I d'Angiò decide di unificarle</p></div>
+          </div>
+          <div class="prose mt-m" data-up>
+            <p>La vallata leonessana non è mai stata un unico centro, ma un mosaico di villaggi, le "Ville", disseminati tra pianura e montagne. Ben <strong>36 insediamenti</strong>, che ancora oggi formano le frazioni del comune.</p>
+            <p>Nel <strong>1278</strong> <strong>Carlo I d'Angiò</strong> decise di unificarli. L'obiettivo era strategico: creare un <strong>baluardo contro Spoleto e lo Stato Pontificio</strong>, consolidando il confine nord-occidentale del Regno. Come era già accaduto con L'Aquila (fondata da Federico II) e Cittaducale, anche qui gli Angioini radunarono la popolazione in un nuovo centro, ma lasciarono a ciascun villaggio il controllo delle proprie terre.</p>
+            <p>Nacque così l'<strong>Università di Leonessa</strong>: gli abitanti della conca si trasferirono attorno alla torre di Ripa, nella valle del fiume Corno. Questo processo, detto <strong>"incastellamento"</strong>, univa i borghi più piccoli ai centri maggiori, garantendo sicurezza e migliori collegamenti.</p>
+          </div>
+          <blockquote class="quote st-q mt-l" data-up>
+            L'Università o Universitas, era un'entità collettiva e federativa con leggi, statuti, diritti e doveri uguali per tutti. Ad essa presiedeva un consiglio composto dai capifamiglia dei villaggi incastellati ed era retta da amministratori i camerlenghi, priori, sindaci ecc. scelti e rappresentativi di ciascun clan etnico
+          </blockquote>
+          <div class="prose mt-l" data-up>
+            <p>Con l'incastellamento si univano anche le leggi, i pesi, le misure. Lo storico Antinori descrive così il fenomeno nella sua "Raccolta di memorie Istoriche":</p>
+          </div>
+          <blockquote class="st-antinori mt-m" data-up>
+            <p>"Si fecero in questo anno (1230) tante specificazioni di distretti di ville e di uomini, perciò che sotto il Regno degli svevi si erano cominciate a fare le incastellazioni. Si chiamavano così le unioni dei Castelli più piccoli alle città vicine o ai Castelli più grandi e confinanti, acciocché gli abitanti vivessero con maggior sicurezza e comodo. Era una specie di ascrizione del Castello minore all'Agro o territorio dei Castello maggiore e più ricco. In vigore di esso tutti gl'incastellati entravano a parte di tutti i comodi, utili e pesi che solevano avere gli altri Castelli della Città o Terra incastellante, tanto in tempo di pace, quanto di guerra. Per conseguenza, come se fosse l'istesso campo, venivano ad avere comuni e promíscue le leggi e gli statuti sull'annona, i pesi e le misure, i mercati, gli opportuni sussidi e tal genere di altre cose. Avevano l'aspetto di una pubblica confederazione..."</p>
+            <cite class="kicker">Antinori, Raccolta di memorie Istoriche</cite>
+          </blockquote>
+          <div class="prose mt-m" data-up>
+            <p>Leonessa divenne dunque una <strong class="hl">"pubblica confederazione, con leggi e statuti comuni"</strong>. Eppure, sul territorio, ogni villaggio mantenne la propria identità. Una comunità politicamente unita, ma geograficamente frammentata, un equilibrio che dura ancora oggi.</p>
+          </div>
+        </article>
+
+        <!-- 03 vita sociale -->
+        <article class="chap-sec" id="vita">
+          <header class="chap-h"><span class="n">03</span><h2 class="display h-l" data-split>Vita Sociale ed Economica</h2></header>
+          <p class="dateline" data-up><span>Anni '60</span> <span>Allevamento</span></p>
+          <div class="grid-2 mt-m">
+            <div class="prose" data-up>
+              <p>Fino agli <strong>anni Sessanta</strong> la vita qui era semplice e spartana. Case a più famiglie, soffitti bassi, piccole finestre. Si costruiva con quello che offriva la montagna: pietre calcaree, malta, travi di cerro e coppi fatti a mano.</p>
+              <p>L'economia ruotava attorno al <strong>pascolo e ai boschi</strong>. Ogni famiglia aveva le sue vacche, l'asino per i trasporti, qualche pecora o capra. C'era una tradizione chiamata <strong>"la piega"</strong>: ogni mattina il bestiame veniva radunato in piazza e portato al pascolo a turno, secondo il numero di capi posseduti. Questa usanza è sopravvissuta fino agli <strong>anni Settanta</strong>, quando un'epidemia di febbre maltese decimò gli animali.</p>
+            </div>
+            <Img src="arc-14" alt="Un uomo del paese con gli animali, in una foto d'epoca" shape="arch" ratio="4 / 5" />
+          </div>
+          <div class="prose mt-m" data-up>
+            <p>Anche l'<strong>agricoltura aveva un'anima collettiva</strong>: i campi erano di uso comune, la trebbiatura si faceva insieme sulle aie, e il grano si trasportava a dorso d'asino con la <strong>"carriola"</strong>, una struttura in legno tipica del luogo.</p>
+          </div>
+          <Img class="mt-m" src="st-trebbia" alt="La trebbiatura in paese, in una foto d'epoca" shape="frame" ratio="16 / 9" cap="La trebbiatura, fatta insieme sulle aie" />
+          <figure class="st-museo mt-l">
+            <img class="cut" src="/home/cut-museo-s.webp" srcset="/home/cut-museo-s.webp 520w, /home/cut-museo.webp 900w" sizes="(max-width:900px) 90vw, 46vw" alt="Il piccolo museo dell'antica civiltà contadina, in paese" data-par="-30" loading="lazy" />
+            <figcaption class="cap">Il piccolo museo dell'antica civiltà contadina, in paese</figcaption>
+          </figure>
+          <h3 class="kicker k-acc mt-l" data-up>Economia Tradizionale</h3>
+          <div class="cols-rule mt-s" style="--n:2" data-stagger>
+            <div><h3>Allevamento</h3><p>Economia basata su ovini, caprini e bovini. Ogni famiglia possedeva vacche da lavoro, asini e piccoli ruminanti.</p></div>
+            <div><h3>Agricoltura Comunitaria</h3><p>Terre collettive, trebbiatura comune, trasporto con asini e "carriola" in legno.</p></div>
+          </div>
+          <div class="prose mt-l" data-up>
+            <p>Negli anni Cinquanta arrivò la svolta: l'apertura della <strong>fabbrica di legname BOSI</strong> a Leonessa cambiò tutto. Molti lasciarono i campi per lavorare in fabbrica, altri partirono verso le città. Un tempo qui c'erano tre alimentari, una fiaschetteria, due macellerie e un tabaccaio. Oggi quelle botteghe non ci sono più, ma lo spirito di comunità resiste, soprattutto d'estate, quando il borgo torna a vivere.</p>
+          </div>
+          <div class="st-botteghe mt-m" data-stagger aria-label="Le botteghe di un tempo">
+            <div><b>3</b><span>alimentari</span></div>
+            <div><b>1</b><span>fiaschetteria</span></div>
+            <div><b>2</b><span>macellerie</span></div>
+            <div><b>1</b><span>tabaccaio</span></div>
+          </div>
+        </article>
+
+        <!-- 04 università agraria -->
+        <article class="chap-sec" id="universita">
+          <header class="chap-h"><span class="n">04</span><h2 class="display h-l" data-split>L'Amministrazione Autonoma: L'Università Agraria</h2></header>
+          <p class="dateline" data-up><span>Costituita 1929</span> <span>Beni Civici</span></p>
+          <div class="prose mt-m" data-up>
+            <p>Piedelpoggio vanta una lunga storia di autonomia nell'amministrazione del proprio territorio grazie all'<strong>Università Agraria</strong>, costituita nel 1929 insieme a quelle di Santo Vito e Albaneto. Il termine "università" deriva dal latino <i>universitas civium</i>, ovvero la totalità dei cittadini che costituiscono un comune, inteso come un insieme di famiglie e individui che si uniformano a un medesimo diritto societario come unico corpo politico. L'Università Agraria ha il compito di amministrare i beni di uso civico (boschi e pascoli) e fa parte della Comunità Montana Montepiano Reatino.</p>
+          </div>
+          <div class="grid-2 wide-l mid mt-m">
+            <div class="prose" data-up>
+              <p>La ricostruzione della storia amministrativa è stata complicata dalla distruzione di gran parte dei documenti da parte delle truppe tedesche durante la Seconda Guerra Mondiale. Tuttavia, presso la sede dell'Amministrazione è conservato con cura l'unico registro delle deliberazioni scampato alla distruzione, risalente al 1944, che testimonia una notevole vitalità civica.</p>
+            </div>
+            <div class="fact" data-up><b>1944</b><p>l'unico registro delle deliberazioni scampato alla distruzione</p></div>
+          </div>
+          <div class="prose mt-m" data-up>
+            <p>La storia dell'Università Agraria dimostra quanto possa incidere nella vita economica e sociale di una frazione il <strong>forte senso di appartenenza al proprio territorio</strong> da parte degli abitanti. In particolare, per la costruzione dell'acquedotto (1947), opera di estrema necessità per la vita di uomini e animali, <strong class="hl">tutti gli abitanti contribuirono economicamente</strong>. Anche la manutenzione delle strade interne nel 1948 vide i cittadini prodigarsi con entusiasmo, prestando molte ore di lavoro gratuito.</p>
+          </div>
+          <div class="st-dop mt-l">
+            <h3 class="kicker k-acc" data-up>Interventi Significativi nel Dopoguerra</h3>
+
+            <ol class="steps mt-s">
+              {interventi.map((x) => (
+                <li data-up><div><span class="kicker k-acc">{x.y}</span><h3>{x.t}</h3><p>{x.p}</p></div></li>
+              ))}
+            </ol>
+          </div>
+          <p class="note mt-m" data-up>Questi interventi dimostrano il forte senso di appartenenza e l'impegno della comunità nel migliorare la qualità della vita, nonostante le crescenti difficoltà.</p>
+        </article>
+
+        <!-- 05 oggi -->
+        <article class="chap-sec" id="oggi">
+          <header class="chap-h"><span class="n">05</span><h2 class="display h-l" data-split>Sviluppo Recente e Prospettive Future</h2></header>
+          <p class="dateline" data-up><span>Progetto 1998</span> <span>Macchia Grande</span> <span>Obiettivo 5/b</span></p>
+          <div class="facts mt-m" style="--n:3" data-up>
+            <div class="fact"><b>1998</b><p>parte il progetto per il bosco di Macchia Grande</p></div>
+            <div class="fact"><b>1999</b><p>il 3 dicembre l'appalto viene aggiudicato</p></div>
+            <div class="fact"><b>2003</b><p>i lavori vengono completati</p></div>
+          </div>
+          <div class="prose mt-m" data-up>
+            <p>Anche in tempi più recenti, l'Università Agraria ha continuato a promuovere progetti per la valorizzazione del territorio. Una delle iniziative più ambiziose è stata, nel 1998, l'avvio di un progetto di <strong>conversione ad alto fusto</strong> per il bosco in località <strong>Macchia Grande</strong>, finanziato con fondi regionali (<strong>Obiettivo 5/b</strong>). Dopo un lungo iter, l'appalto fu aggiudicato il <strong>3 dicembre 1999</strong> all'impresa "Palma Verde", rappresentando, nelle parole dell'allora Presidente, "il primo gradino di un prosperoso avvenire e di un risveglio della frazione". I lavori furono completati nel 2003 e oggi il bosco continua a offrire i suoi frutti in termini di legnatico e prodotti del sottobosco.</p>
+          </div>
+          <blockquote class="quote mt-l" data-up>
+            il primo gradino di un prosperoso avvenire e di un risveglio della frazione
+            <cite>L'allora Presidente dell'Università Agraria</cite>
+          </blockquote>
+          <div class="prose mt-l" data-up>
+            <p>Oggi, l'amministrazione prosegue il suo impegno nella <strong>manutenzione delle strade rurali</strong>, nella costruzione di <strong>recinzioni</strong> e nel <strong>rimboschimento</strong>. La storia di Piedelpoggio rappresenta un esempio virtuoso di come l'attaccamento al proprio territorio e il forte senso di appartenenza possano generare sviluppo e resilienza. La comunità, pur affrontando le sfide tipiche delle aree montane, continua a custodire con orgoglio le proprie tradizioni e a lavorare per il futuro del borgo.</p>
+          </div>
+        </article>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- Content Section -->
-    <section class="pt-4 pb-16 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-6xl mx-auto space-y-16">
-        <!-- Piedelpoggio: Storia, Vita e Architettura -->
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12"
-        >
-          <div class="flex items-start space-x-6 mb-8">
-            <div class="flex-shrink-0">
-              <div
-                class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
-              >
-                <svg
-                  class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                  ></path>
-                </svg>
-              </div>
-            </div>
-            <div class="flex-1">
-              <h2 class="text-1xl sm:text-3xl font-bold text-gray-900">
-                Piedelpoggio: Storia, Vita e Architettura del Borgo
-              </h2>
-              <div class="flex flex-wrap gap-2 mt-4">
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-amber-100 text-amber-700 rounded-full"
-                  >Sesto di Poggio</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-orange-100 text-orange-700 rounded-full"
-                  >Origini Medievali</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-red-100 text-red-700 rounded-full"
-                  >Ricostruzione 1703</span
-                >
-              </div>
-            </div>
-          </div>
-          <div
-            class="prose prose-base sm:prose-lg max-w-none text-gray-600 leading-relaxed text-justify text-base md:text-lg space-y-6"
-          >
-            <p>
-              Adagiato alle pendici del Monte di Cambio e con lo sguardo rivolto
-              verso il Monte Tilia, Piedelpoggio deve il suo nome proprio a
-              questa posizione: un borgo "ai piedi del poggio". A poco più di 5
-              km da Leonessa, faceva parte dell'antico <strong
-                >Sesto di Poggio</strong
-              > insieme ad Albaneto e Villa Immagine, una delle sei ripartizioni storiche
-              del territorio leonessano. Per raggiungere il centro si percorre oggi
-              la strada di Riovalle, ma esiste ancora il vecchio tracciato della "Via
-              Leonessa", un collegamento storico che testimonia i legami antichi tra
-              la frazione e il capoluogo.
-            </p>
+  <Next href="/info/terremoto-1703" title="Il terremoto del 1703" theme="cenere" />
+</PageLayout>
 
-            <p>
-              Le radici del borgo affondano intorno all'<strong
-                >anno Mille</strong
-              >. L'aspetto attuale, però, è frutto della ricostruzione seguita
-              al <strong>sisma del 1703</strong> che sconvolse l'intera vallata. Camminando
-              per la via centrale, ancora pavimentata con i sampietrini originali
-              e intitolata al poeta-pastore Angelo Felice Maccheroni, nativo del luogo
-              , si respira un'atmosfera d'altri tempi. Le case, sviluppate in verticale
-              su più piani, raccontano la vita contadina di un tempo: le stalle al
-              pianterreno (spesso scavate nel pendio), le scale esterne protette da
-              piccoli tetti, e sopra la cucina e le camere.
-            </p>
+<style is:global>
+  .st-k { margin-bottom: 28px; }
+  .st-hline b { color: var(--on-dark); }
+  .st-hline > a:nth-child(4) b { color: var(--acc2); }
 
-            <p>
-              Tre piazzette interrompono il percorso, creando spazi di socialità
-              che d'estate tornano a riempirsi di voci e risate. All'ingresso
-              del paese, Piazza Luigi Risa accoglie i visitatori con la chiesa
-              parrocchiale della <strong>Madonna del Cerreto</strong>. La
-              tradizione vuole che il nome derivi dal ritrovamento di una statua
-              lignea della Vergine in un bosco di cerri: un'epigrafe nella
-              cripta ricorda l'evento, datandolo al 1659.
-            </p>
-          </div>
-        </div>
+  /* ieri e oggi affiancati, sfalsati */
+  .st-split { display: grid; grid-template-columns: 1.25fr .75fr; gap: clamp(14px, 2vw, 30px); align-items: end; }
+  .st-split > :last-child { margin-bottom: -40px; }
+  @media (max-width: 640px) { .st-split { grid-template-columns: 1fr; } .st-split > :last-child { margin: 0 0 0 22%; } }
 
-        <!-- Vita Sociale ed Economica -->
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12"
-        >
-          <div class="flex items-start space-x-6 mb-8">
-            <div class="flex-shrink-0">
-              <div
-                class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
-              >
-                <svg
-                  class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                  ></path>
-                </svg>
-              </div>
-            </div>
-            <div class="flex-1">
-              <h3 class="text-1xl sm:text-3xl font-bold text-gray-900">
-                Vita Sociale ed Economica
-              </h3>
-              <div class="flex flex-wrap gap-2 mt-4">
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-blue-100 text-blue-700 text-base rounded-full"
-                  >Anni '60</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-green-100 text-green-700 text-base rounded-full"
-                  >Allevamento</span
-                >
-              </div>
-            </div>
-          </div>
+  /* la casa di montagna, piano per piano, accanto al ritaglio */
+  .st-casa { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(20px, 3vw, 50px); align-items: end; }
+  .st-casa .cut { width: 100%; max-width: 300px; justify-self: center; }
+  .st-piani { list-style: none; display: grid; gap: 0; margin-top: 8px; }
+  .st-piani li { padding: 14px 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 18px; }
+  .st-piani b { display: block; font: 900 clamp(30px, 2.8vw, 46px)/.9 var(--f-display); font-stretch: 66%; text-transform: uppercase; }
+  @media (max-width: 640px) { .st-casa { grid-template-columns: 1fr; } .st-casa .cut { width: 52vw; } }
 
-          <div
-            class="prose prose-base sm:prose-lg max-w-none text-gray-600 leading-relaxed text-justify text-base md:text-lg mb-10"
-          >
-            <p class="text-base md:text-lg">
-              Fino agli <strong>anni Sessanta</strong> la vita qui era semplice e
-              spartana. Case a più famiglie, soffitti bassi, piccole finestre. Si
-              costruiva con quello che offriva la montagna: pietre calcaree, malta,
-              travi di cerro e coppi fatti a mano.
-            </p>
-            <p class="text-base md:text-lg">
-              L'economia ruotava attorno al <strong>pascolo e ai boschi</strong
-              >. Ogni famiglia aveva le sue vacche, l'asino per i trasporti,
-              qualche pecora o capra. C'era una tradizione chiamata <strong
-                >"la piega"</strong
-              >: ogni mattina il bestiame veniva radunato in piazza e portato al
-              pascolo a turno, secondo il numero di capi posseduti. Questa
-              usanza è sopravvissuta fino agli <strong>anni Settanta</strong>,
-              quando un'epidemia di febbre maltese decimò gli animali.
-            </p>
-            <p class="text-base md:text-lg">
-              Anche l'<strong>agricoltura aveva un'anima collettiva</strong>: i
-              campi erano di uso comune, la trebbiatura si faceva insieme sulle
-              aie, e il grano si trasportava a dorso d'asino con la <strong
-                >"carriola"</strong
-              >, una struttura in legno tipica del luogo.
-            </p>
-            <p class="text-base md:text-lg">
-              Negli anni Cinquanta arrivò la svolta: l'apertura della <strong
-                >fabbrica di legname BOSI</strong
-              > a Leonessa cambiò tutto. Molti lasciarono i campi per lavorare in
-              fabbrica, altri partirono verso le città. Un tempo qui c'erano tre alimentari,
-              una fiaschetteria, due macellerie e un tabaccaio. Oggi quelle botteghe
-              non ci sono più, ma lo spirito di comunità resiste, soprattutto d'estate,
-              quando il borgo torna a vivere.
-            </p>
-          </div>
+  .st-q { max-width: 26ch; font-size: clamp(26px, 2.8vw, 46px); }
+  /* la citazione lunga di Antinori: virgolette appese a margine, colonna più stretta, corsivo */
+  .st-antinori { position: relative; margin-left: clamp(0px, 4vw, 70px); padding-left: clamp(26px, 3vw, 50px); border-left: 3px solid var(--acc); max-width: 70ch; }
+  .st-antinori::before { content: "“"; position: absolute; left: clamp(-60px, -4vw, -30px); top: -.15em; font: 900 clamp(80px, 8vw, 140px)/1 var(--f-display); color: var(--acc); }
+  .st-antinori p { font-size: clamp(17px, 1.2vw, 19px); line-height: 1.75; font-style: italic; }
+  .st-antinori cite { display: block; margin-top: 18px; font-style: normal; color: var(--acc); }
+  @media (max-width: 640px) { .st-antinori { margin-left: 0; } .st-antinori::before { position: static; display: block; height: .5em; } }
 
-          <!-- Economia Tradizionale -->
-          <div>
-            <h4 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
-              <span class="w-3 h-3 bg-green-500 rounded-full mr-3"></span>
-              Economia Tradizionale
-            </h4>
-            <div class="grid md:grid-cols-2 gap-6">
-              <div
-                class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl sm:rounded-2xl p-4 border border-gray-200 shadow-md"
-              >
-                <div class="flex items-center mb-4">
-                  <div
-                    class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-lg flex items-center justify-center mr-3"
-                  >
-                    <svg
-                      class="w-5 h-5 text-white"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                      ></path>
-                    </svg>
-                  </div>
-                  <h5 class="text-lg font-bold text-gray-900">Allevamento</h5>
-                </div>
-                <p class="text-base md:text-lg text-gray-600 text-justify">
-                  Economia basata su ovini, caprini e bovini. Ogni famiglia
-                  possedeva vacche da lavoro, asini e piccoli ruminanti.
-                </p>
-              </div>
+  /* le botteghe di un tempo: numeri grandi in fila */
+  .st-botteghe { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid currentColor; }
+  .st-botteghe div { padding: 18px 12px 0 0; }
+  .st-botteghe b { display: block; font: 900 clamp(64px, 7vw, 120px)/.8 var(--f-display); font-stretch: 62%; color: var(--acc); }
+  .st-botteghe span { display: block; margin-top: 10px; font: 700 12.5px/1.2 var(--f-text); letter-spacing: .14em; text-transform: uppercase; }
+  @media (max-width: 640px) { .st-botteghe { grid-template-columns: 1fr 1fr; row-gap: 24px; } }
 
-              <div
-                class="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl sm:rounded-2xl p-4 border border-gray-200 shadow-md"
-              >
-                <div class="flex items-center mb-4">
-                  <div
-                    class="w-10 h-10 bg-gradient-to-br from-amber-500 to-yellow-500 rounded-lg flex items-center justify-center mr-3"
-                  >
-                    <svg
-                      class="w-5 h-5 text-white"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"
-                      ></path>
-                    </svg>
-                  </div>
-                  <h5 class="text-lg font-bold text-gray-900">
-                    Agricoltura Comunitaria
-                  </h5>
-                </div>
-                <p class="text-base md:text-lg text-gray-600 text-justify">
-                  Terre collettive, trebbiatura comune, trasporto con asini e
-                  "carriola" in legno.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- L'Amministrazione Autonoma -->
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12"
-        >
-          <div class="flex items-start space-x-6 mb-8">
-            <div class="flex-shrink-0">
-              <div
-                class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
-              >
-                <svg
-                  class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                  ></path>
-                </svg>
-              </div>
-            </div>
-            <div class="flex-1">
-              <h3 class="text-1xl sm:text-3xl font-bold text-gray-900">
-                L'Amministrazione Autonoma: L'Università Agraria
-              </h3>
-              <div class="flex flex-wrap gap-2 mt-4">
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-purple-100 text-purple-700 text-base rounded-full"
-                  >Costituita 1929</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-green-100 text-green-700 text-base rounded-full"
-                  >Beni Civici</span
-                >
-              </div>
-            </div>
-          </div>
-          <div
-            class="prose prose-base sm:prose-lg max-w-none text-gray-600 leading-relaxed text-justify text-base md:text-lg"
-          >
-            <p class="text-base md:text-lg">
-              Piedelpoggio vanta una lunga storia di autonomia
-              nell'amministrazione del proprio territorio grazie all'<strong
-                >Università Agraria</strong
-              >, costituita nel 1929 insieme a quelle di Santo Vito e Albaneto.
-              Il termine "università" deriva dal latino <i>universitas civium</i
-              >, ovvero la totalità dei cittadini che costituiscono un comune,
-              inteso come un insieme di famiglie e individui che si uniformano a
-              un medesimo diritto societario come unico corpo politico.
-              L'Università Agraria ha il compito di amministrare i beni di uso
-              civico (boschi e pascoli) e fa parte della Comunità Montana
-              Montepiano Reatino.
-            </p>
-            <p class="text-base md:text-lg">
-              La ricostruzione della storia amministrativa è stata complicata
-              dalla distruzione di gran parte dei documenti da parte delle
-              truppe tedesche durante la Seconda Guerra Mondiale. Tuttavia,
-              presso la sede dell'Amministrazione è conservato con cura l'unico
-              registro delle deliberazioni scampato alla distruzione, risalente
-              al 1944, che testimonia una notevole vitalità civica.
-            </p>
-            <p class="text-base md:text-lg">
-              La storia dell'Università Agraria dimostra quanto possa incidere
-              nella vita economica e sociale di una frazione il <strong
-                >forte senso di appartenenza al proprio territorio</strong
-              > da parte degli abitanti. In particolare, per la costruzione dell'acquedotto
-              (1947), opera di estrema necessità per la vita di uomini e animali,
-              <strong>tutti gli abitanti contribuirono economicamente</strong>.
-              Anche la manutenzione delle strade interne nel 1948 vide i
-              cittadini prodigarsi con entusiasmo, prestando molte ore di lavoro
-              gratuito.
-            </p>
-          </div>
-
-          <!-- Timeline Interventi Dopoguerra -->
-          <div class="mt-8 mb-8">
-            <h4 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
-              <span class="w-3 h-3 bg-purple-500 rounded-full mr-3"></span>
-              Interventi Significativi nel Dopoguerra
-            </h4>
-
-            <!-- Timeline Items -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <!-- 1947 - Acquedotto -->
-              <div
-                class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl sm:rounded-2xl p-4 border border-gray-200 shadow-md h-full"
-              >
-                <div
-                  class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4"
-                >
-                  <h5 class="text-lg font-bold text-gray-900 flex items-center">
-                    <svg
-                      class="w-6 h-6 text-purple-600 mr-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 7.586V5L8 4z"
-                      ></path>
-                    </svg>
-                    Costruzione dell'Acquedotto
-                  </h5>
-                  <span
-                    class="inline-flex items-center px-4 py-1.5 rounded-full text-base font-bold bg-purple-600 text-white shadow-sm w-fit"
-                  >
-                    1947
-                  </span>
-                </div>
-                <p
-                  class="text-gray-600 text-base md:text-lg leading-relaxed text-justify"
-                >
-                  Avvio del progetto per la costruzione dell'acquedotto,
-                  un'opera di primaria necessità per la quale tutti gli abitanti
-                  contribuirono economicamente, dimostrando un forte spirito di
-                  comunità.
-                </p>
-              </div>
-
-              <!-- 1948 - Strade -->
-              <div
-                class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl sm:rounded-2xl p-4 border border-gray-200 shadow-md h-full"
-              >
-                <div
-                  class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4"
-                >
-                  <h5 class="text-lg font-bold text-gray-900 flex items-center">
-                    <svg
-                      class="w-6 h-6 text-blue-600 mr-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-                      ></path>
-                    </svg>
-                    Manutenzione Strade Interne
-                  </h5>
-                  <span
-                    class="inline-flex items-center px-4 py-1.5 rounded-full text-base font-bold bg-blue-600 text-white shadow-sm w-fit"
-                  >
-                    1948
-                  </span>
-                </div>
-                <p
-                  class="text-gray-600 text-base md:text-lg leading-relaxed text-justify"
-                >
-                  Manutenzione delle strade interne del paese, un'occasione per
-                  "lenire la disoccupazione locale" con il contributo gratuito
-                  di molti cittadini.
-                </p>
-              </div>
-
-              <!-- 1949 - Scuola -->
-              <div
-                class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl sm:rounded-2xl p-4 border border-gray-200 shadow-md h-full"
-              >
-                <div
-                  class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4"
-                >
-                  <h5 class="text-lg font-bold text-gray-900 flex items-center">
-                    <svg
-                      class="w-6 h-6 text-emerald-600 mr-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                      ></path>
-                    </svg>
-                    Edificio Polifunzionale
-                  </h5>
-                  <span
-                    class="inline-flex items-center px-4 py-1.5 rounded-full text-base font-bold bg-emerald-600 text-white shadow-sm w-fit"
-                  >
-                    1949
-                  </span>
-                </div>
-                <p
-                  class="text-gray-600 text-base md:text-lg leading-relaxed text-justify"
-                >
-                  Acquisto di uno stabile per adibirlo a scuola, ufficio
-                  dell'Università Agraria e ufficio postale, centralizzando i
-                  servizi essenziali per la comunità.
-                </p>
-              </div>
-
-              <!-- Anni '50 - Servizi -->
-              <div
-                class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl sm:rounded-2xl p-4 border border-gray-200 shadow-md h-full"
-              >
-                <div
-                  class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4"
-                >
-                  <h5 class="text-lg font-bold text-gray-900 flex items-center">
-                    <svg
-                      class="w-6 h-6 text-amber-600 mr-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-                      ></path>
-                    </svg>
-                    Modernizzazione Servizi
-                  </h5>
-                  <span
-                    class="inline-flex items-center px-4 py-1.5 rounded-full text-base font-bold bg-amber-600 text-white shadow-sm w-fit"
-                  >
-                    Anni '50
-                  </span>
-                </div>
-                <p
-                  class="text-gray-600 text-base md:text-lg leading-relaxed text-justify"
-                >
-                  Istituzione della ricevitoria postale, installazione di un
-                  impianto "fonotelegrafico", riparazione della fontana vecchia
-                  (risalente al 1660) e costruzione di un nuovo abbeveratoio.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div
-            class="prose prose-base sm:prose-lg max-w-none text-gray-600 leading-relaxed text-justify text-base md:text-lg"
-          >
-            <p class="text-base md:text-lg">
-              Questi interventi dimostrano il forte senso di appartenenza e
-              l'impegno della comunità nel migliorare la qualità della vita,
-              nonostante le crescenti difficoltà.
-            </p>
-          </div>
-        </div>
-
-        <!-- Sviluppo Recente e Prospettive Future -->
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12"
-        >
-          <div class="flex items-start space-x-6 mb-8">
-            <div class="flex-shrink-0">
-              <div
-                class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-teal-500 to-cyan-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
-              >
-                <svg
-                  class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="flex-1">
-              <h3 class="text-1xl sm:text-3xl font-bold text-gray-900">
-                Sviluppo Recente e Prospettive Future
-              </h3>
-              <div class="flex flex-wrap gap-2 mt-4">
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-teal-100 text-teal-700 text-base rounded-full"
-                  >Progetto 1998</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-green-100 text-green-700 text-base rounded-full"
-                  >Macchia Grande</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-blue-100 text-blue-700 text-base rounded-full"
-                  >Obiettivo 5/b</span
-                >
-              </div>
-            </div>
-          </div>
-
-          <div
-            class="prose prose-base sm:prose-lg max-w-none text-gray-600 leading-relaxed text-justify text-base md:text-lg"
-          >
-            <p class="text-base md:text-lg">
-              Anche in tempi più recenti, l'Università Agraria ha continuato a
-              promuovere progetti per la valorizzazione del territorio. Una
-              delle iniziative più ambiziose è stata, nel 1998, l'avvio di un
-              progetto di <strong>conversione ad alto fusto</strong> per il bosco
-              in località
-              <strong>Macchia Grande</strong>, finanziato con fondi regionali (<strong
-                >Obiettivo 5/b</strong
-              >). Dopo un lungo iter, l'appalto fu aggiudicato il <strong
-                >3 dicembre 1999</strong
-              >
-              all'impresa "Palma Verde", rappresentando, nelle parole dell'allora
-              Presidente, "il primo gradino di un prosperoso avvenire e di un risveglio
-              della frazione". I lavori furono completati nel 2003 e oggi il bosco
-              continua a offrire i suoi frutti in termini di legnatico e prodotti
-              del sottobosco.
-            </p>
-            <p class="text-base md:text-lg">
-              Oggi, l'amministrazione prosegue il suo impegno nella <strong
-                >manutenzione delle strade rurali</strong
-              >, nella costruzione di <strong>recinzioni</strong> e nel
-              <strong>rimboschimento</strong>. La storia di Piedelpoggio
-              rappresenta un esempio virtuoso di come l'attaccamento al proprio
-              territorio e il forte senso di appartenenza possano generare
-              sviluppo e resilienza. La comunità, pur affrontando le sfide
-              tipiche delle aree montane, continua a custodire con orgoglio le
-              proprie tradizioni e a lavorare per il futuro del borgo.
-            </p>
-          </div>
-        </div>
-
-        <!-- L'Incastellamento -->
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12"
-        >
-          <div class="flex items-start space-x-6 mb-8">
-            <div class="flex-shrink-0">
-              <div
-                class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-red-500 to-pink-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
-              >
-                <svg
-                  class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    d="M4 20v-8h16v8M8 12V8m8 4V8M4 12h16M6 20v-4h4v4M14 20v-4h4v4"
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"></path>
-                </svg>
-              </div>
-            </div>
-            <div class="flex-1">
-              <h2 class="text-1xl sm:text-3xl font-bold text-gray-900">
-                L'Incastellamento e la Nascita di Leonessa
-              </h2>
-              <div class="flex flex-wrap gap-2 mt-4">
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-red-100 text-red-700 text-base rounded-full"
-                  >IX-X secolo</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-orange-100 text-orange-700 text-base rounded-full"
-                  >Carlo I d'Angiò</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-purple-100 text-purple-700 text-base rounded-full"
-                  >1278</span
-                >
-                <span
-                  class="px-3 py-1 text-xs md:text-base font-medium bg-blue-100 text-blue-700 text-base rounded-full"
-                  >36 Ville</span
-                >
-              </div>
-            </div>
-          </div>
-
-          <div
-            class="prose prose-base sm:prose-lg max-w-none text-gray-600 leading-relaxed space-y-6 text-justify"
-          >
-            <p class="text-base md:text-lg">
-              La vallata leonessana non è mai stata un unico centro, ma un
-              mosaico di villaggi, le "Ville", disseminati tra pianura e
-              montagne. Ben <strong>36 insediamenti</strong>, che ancora oggi
-              formano le frazioni del comune.
-            </p>
-
-            <p class="text-base md:text-lg">
-              Nel <strong>1278</strong>
-              <strong>Carlo I d'Angiò</strong> decise di unificarli. L'obiettivo era
-              strategico: creare un <strong
-                >baluardo contro Spoleto e lo Stato Pontificio</strong
-              >, consolidando il confine nord-occidentale del Regno. Come era
-              già accaduto con L'Aquila (fondata da Federico II) e Cittaducale,
-              anche qui gli Angioini radunarono la popolazione in un nuovo
-              centro, ma lasciarono a ciascun villaggio il controllo delle
-              proprie terre.
-            </p>
-
-            <p class="text-base md:text-lg">
-              Nacque così l'<strong>Università di Leonessa</strong>: gli
-              abitanti della conca si trasferirono attorno alla torre di Ripa,
-              nella valle del fiume Corno. Questo processo, detto <strong
-                >"incastellamento"</strong
-              >, univa i borghi più piccoli ai centri maggiori, garantendo
-              sicurezza e migliori collegamenti.
-            </p>
-
-            <div
-              class="bg-red-50/50 rounded-xl sm:rounded-2xl p-6 my-8 border border-gray-200 shadow-md"
-            >
-              <p
-                class="text-base md:text-lg text-gray-600 italic not-prose my-0 leading-relaxed"
-              >
-                "L'Università o Universitas, era un'entità collettiva e
-                federativa con leggi, statuti, diritti e doveri uguali per
-                tutti. Ad essa presiedeva un consiglio composto dai capifamiglia
-                dei villaggi incastellati ed era retta da amministratori i
-                camerlenghi, priori, sindaci ecc. scelti e rappresentativi di
-                ciascun clan etnico"
-              </p>
-            </div>
-
-            <p class="text-base md:text-lg">
-              Con l'incastellamento si univano anche le leggi, i pesi, le
-              misure. Lo storico Antinori descrive così il fenomeno nella sua
-              "Raccolta di memorie Istoriche":
-            </p>
-
-            <div
-              class="bg-pink-50/30 rounded-xl sm:rounded-2xl p-6 my-8 border border-gray-200 ml-0 shadow-md"
-            >
-              <p
-                class="text-base md:text-lg text-gray-600 italic not-prose my-0 leading-relaxed"
-              >
-                "Si fecero in questo anno (1230) tante specificazioni di
-                distretti di ville e di uomini, perciò che sotto il Regno degli
-                svevi si erano cominciate a fare le incastellazioni. Si
-                chiamavano così le unioni dei Castelli più piccoli alle città
-                vicine o ai Castelli più grandi e confinanti, acciocché gli
-                abitanti vivessero con maggior sicurezza e comodo. Era una
-                specie di ascrizione del Castello minore all'Agro o territorio
-                dei Castello maggiore e più ricco. In vigore di esso tutti
-                gl'incastellati entravano a parte di tutti i comodi, utili e
-                pesi che solevano avere gli altri Castelli della Città o Terra
-                incastellante, tanto in tempo di pace, quanto di guerra. Per
-                conseguenza, come se fosse l'istesso campo, venivano ad avere
-                comuni e promíscue le leggi e gli statuti sull'annona, i pesi e
-                le misure, i mercati, gli opportuni sussidi e tal genere di
-                altre cose. Avevano l'aspetto di una pubblica confederazione..."
-              </p>
-            </div>
-
-            <p class="text-base md:text-lg">
-              Leonessa divenne dunque una <strong
-                >"pubblica confederazione, con leggi e statuti comuni"</strong
-              >. Eppure, sul territorio, ogni villaggio mantenne la propria
-              identità. Una comunità politicamente unita, ma geograficamente
-              frammentata, un equilibrio che dura ancora oggi.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-</DefaultLayout>
+  .st-dop .steps p { opacity: .85; }
+  .st-museo { max-width: 720px; margin-left: auto; }
+  .st-museo .cut { width: 100%; }
+  .st-museo .cap { text-align: right; }
+</style>

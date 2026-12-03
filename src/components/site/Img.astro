@@ -1,0 +1,14 @@
+---
+// Foto in cornice (arco, pillola o rettangolo) che si apre entrando e scorre dentro mentre scendi.
+// src: nome del file in /public/home senza estensione; se esiste la versione -s la usa sul telefono.
+interface Props { src: string; alt: string; shape?: "frame" | "arch" | "pillv"; ratio?: string; small?: boolean; cap?: string; class?: string; eager?: boolean }
+const { src, alt, shape = "frame", ratio = "4 / 3", small = true, cap, eager = false } = Astro.props;
+const full = src.startsWith("/") ? src : `/home/${src}.webp`;
+const piccola = src.startsWith("/") ? full : `/home/${src}-s.webp`;
+---
+<figure class={Astro.props.class}>
+  <div class={`${shape} mov`} style={`aspect-ratio:${ratio}`}>
+    <img src={small ? piccola : full} srcset={small && !src.startsWith("/") ? `${piccola} 760w, ${full} 1600w` : undefined} sizes="(max-width:900px) 92vw, 46vw" alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" />
+  </div>
+  {cap && <figcaption class="cap">{cap}</figcaption>}
+</figure>

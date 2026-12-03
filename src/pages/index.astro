@@ -15,45 +15,12 @@ try {
 
 import DefaultLayout from "../layouts/DefaultLayout.astro";
 import "../styles/home.css";
+import { MENU, SOCIAL } from "../data/site";
 
 // ---------------------------------------------------------------- contenuti (tutti presi dal sito e dall'archivio)
-const menu = [
-  {
-    t: "Vivere",
-    l: [
-      ["Programma estivo", "/programma"],
-      ["Foto", "/media"],
-      ["Video", "/info/video"],
-      ["Webcam", "/info/webcam"],
-    ],
-  },
-  {
-    t: "Conoscere",
-    l: [
-      ["La storia", "/info/storia"],
-      ["Il terremoto del 1703", "/info/terremoto-1703"],
-      ["Sentieri e territorio", "/info/montagna-sentieri"],
-      ["Università Agraria", "/info/universita-agraria"],
-      ["Poesie e canzoni", "/info/poesie-canzoni"],
-    ],
-  },
-  {
-    t: "Partecipare",
-    l: [
-      ["Prenota il campo", "/prenotazione"],
-      ["Suggerisci un'idea", "/suggerisci-idea"],
-      ["Documenti Pro Loco", "/info/documenti-pro-loco"],
-      ["Bilancio", "/info/bilancio"],
-      ["Contatti", "/info/contatti"],
-    ],
-  },
-];
-
-const social = [
-  ["Gruppo Facebook", "https://www.facebook.com/groups/1568242980065686/?locale=it_IT"],
-  ["Instagram", "https://www.instagram.com/pro.piedelpoggio/"],
-  ["Comunità WhatsApp", "https://chat.whatsapp.com/JW3cSr6XIMC8wHV4ENjqpe"],
-];
+// menu e social: gli stessi di tutte le pagine (src/data/site.ts)
+const menu = MENU;
+const social = SOCIAL;
 
 // il paragrafo d'apertura: ogni parola diventa uno <span> che si accende scorrendo
 const intro = [
@@ -159,7 +126,7 @@ const storia = [
       ))}
     </div>
     <div class="wrap mn-foot">
-      {social.map(([t, h]) => <a href={h} target="_blank" rel="noopener">{t} ↗</a>)}
+      {social.map(([t, h]) => <a href={h} target="_blank" rel="noopener">{t}</a>)}
       <a href="mailto:pro.piedelpoggio@gmail.com">pro.piedelpoggio@gmail.com</a>
     </div>
   </div>
@@ -201,7 +168,7 @@ const storia = [
           <div class="cielo-txt">
             <p class="cielo-cond" id="c-cond">Il cielo sopra il paese</p>
             <p class="cielo-facts" id="c-facts" hidden><span>Percepita <b id="c-feel"></b></span><span>Vento <b id="c-wind"></b></span><span>Umidità <b id="c-hum"></b></span><span>Alba <b id="c-sr"></b></span><span>Tramonto <b id="c-ss"></b></span></p>
-            <a class="cielo-cam" href="/info/webcam">Guarda le webcam <span aria-hidden="true">↗</span></a>
+            <a class="cielo-cam" href="/info/webcam">Guarda le webcam</a>
           </div>
         </div>
       </div>
@@ -216,12 +183,12 @@ const storia = [
       <div class="cielo-altri">
         <div class="wrap"><p class="kicker">Le altre previsioni</p></div>
         <div class="ca-scroll"><div class="ca-link">
-          <a href="https://www.3bmeteo.com/meteo/leonessa" target="_blank" rel="noopener">3B Meteo <span aria-hidden="true">↗</span></a>
-          <a href="https://www.ilmeteo.it/meteo/leonessa" target="_blank" rel="noopener">Il Meteo <span aria-hidden="true">↗</span></a>
-          <a href="https://www.meteoam.it/it/meteo-citta/leonessa" target="_blank" rel="noopener">Aeronautica Militare <span aria-hidden="true">↗</span></a>
-          <a href="https://www.accuweather.com/it/it/piedelpoggio/1547795/daily-weather-forecast/1547795" target="_blank" rel="noopener">AccuWeather <span aria-hidden="true">↗</span></a>
-          <a href="https://www.meteoblue.com/it/tempo/previsioni/multimodel/piedelpoggio_italia_3170854" target="_blank" rel="noopener">Multimodello meteoblue <span aria-hidden="true">↗</span></a>
-          <a href="https://www.google.com/search?q=meteo+piedelpoggio" target="_blank" rel="noopener">Google <span aria-hidden="true">↗</span></a>
+          <a href="https://www.3bmeteo.com/meteo/leonessa" target="_blank" rel="noopener">3B Meteo</a>
+          <a href="https://www.ilmeteo.it/meteo/leonessa" target="_blank" rel="noopener">Il Meteo</a>
+          <a href="https://www.meteoam.it/it/meteo-citta/leonessa" target="_blank" rel="noopener">Aeronautica Militare</a>
+          <a href="https://www.accuweather.com/it/it/piedelpoggio/1547795/daily-weather-forecast/1547795" target="_blank" rel="noopener">AccuWeather</a>
+          <a href="https://www.meteoblue.com/it/tempo/previsioni/multimodel/piedelpoggio_italia_3170854" target="_blank" rel="noopener">Multimodello meteoblue</a>
+          <a href="https://www.google.com/search?q=meteo+piedelpoggio" target="_blank" rel="noopener">Google</a>
         </div></div>
       </div>
       <div class="wrap cielo-upd-w"><p class="cielo-upd" id="c-upd"></p></div>
@@ -466,15 +433,15 @@ const storia = [
           <img class="cut cut-vallezza" src="/home/cut-vallezza-s.webp" srcset="/home/cut-vallezza-s.webp 520w, /home/cut-vallezza.webp 900w" sizes="(max-width:700px) 34vw, 22vw" alt="Il cancello del Centro Sportivo La Vallezza" data-par="-30" loading="lazy" />
           <a class="par-row" href="/prenotazione" data-up>
             <div><h3>Prenota il campo sportivo</h3><p>Seleziona un giorno e una fascia oraria</p></div>
-            <span class="go" aria-hidden="true">↗</span>
+            <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M8.5 6H18v9.5" /></svg></span>
           </a>
           <a class="par-row" href="/suggerisci-idea" data-up>
             <div><h3>Suggerisci un'idea</h3><p>Hai un'idea per migliorare la comunità? Mandala alla Pro Loco</p></div>
-            <span class="go" aria-hidden="true">↗</span>
+            <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M8.5 6H18v9.5" /></svg></span>
           </a>
           <a class="par-row" href="/info/contatti" data-up>
             <div><h3>Scrivi alla Pro Loco</h3><p>pro.piedelpoggio@gmail.com</p></div>
-            <span class="go" aria-hidden="true">↗</span>
+            <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M8.5 6H18v9.5" /></svg></span>
           </a>
         </div>
         <div class="btns par-social" data-up>
@@ -489,7 +456,7 @@ const storia = [
     <div class="wrap">
       <div class="ft-top">
         <p class="ft-lead">La Pro Loco di Piedelpoggio, frazione di Leonessa (RI).</p>
-        <a class="ft-mail" href="mailto:pro.piedelpoggio@gmail.com">pro.piedelpoggio@gmail.com <span aria-hidden="true">↗</span></a>
+        <a class="ft-mail" href="mailto:pro.piedelpoggio@gmail.com">pro.piedelpoggio@gmail.com</a>
       </div>
       <p class="ft-word" id="ft-word" aria-hidden="true">Piedelpoggio</p>
       <div class="ft-bot">

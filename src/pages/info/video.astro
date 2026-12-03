@@ -1,791 +1,267 @@
 ---
-import DefaultLayout from "../../layouts/DefaultLayout.astro";
+// Video: le riprese di Piedelpoggio e quelle dei dintorni. Si aprono in una finestra grande
+// (su iPhone un iframe YouTube non va a schermo intero da JS, quindi il player sta già grande).
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import Next from "../../components/site/Next.astro";
+import { VIDEO_PIEDELPOGGIO, VIDEO_DINTORNI, ordina, giorno, anno, copertina, type Video } from "../../data/video";
 
-type VideoItem =
-  | {
-      type: "youtube";
-      id: string;
-      title: string;
-      params?: string;
-      date?: string;
-      src?: never;
-    }
-  | {
-      type: "r2";
-      src: string;
-      title: string;
-      date?: string;
-      id?: never;
-      params?: never;
-    };
-
-const piedelpoggioVideos: VideoItem[] = [
-  {
-    type: "youtube",
-    id: "o5aT_IRUZQw",
-    date: "2018-12-09T08:35:04-08:00",
-    title: "Ripresa Aerea",
-    params: "t=1s",
-  },
-  {
-    type: "youtube",
-    id: "uCusK9YDWsg",
-    date: "2021-01-30T14:03:09-08:00",
-    title: "Ripresa Aerea dintorni innevati",
-  },
-  {
-    type: "youtube",
-    id: "9Nf5yItDOW4",
-    date: "2024-12-12T02:49:38-08:00",
-    title: "Presepe di Piedelpoggio",
-    params: "t=1s",
-  },
-  {
-    type: "r2",
-    src: "/media/video/deposizione-corona-piedelpoggio.mp4#t=0.5",
-    title: "Deposizione Corona",
-  },
-  {
-    type: "youtube",
-    id: "WhGKGI3w444",
-    date: "2018-12-03T14:28:29-08:00",
-    title: "Presepe",
-  },
-  {
-    type: "youtube",
-    id: "e6bBeBgOo90",
-    date: "2016-09-22T15:02:39-07:00",
-    title: "Processione",
-  },
-  {
-    type: "youtube",
-    id: "1O-Msg6-8w8",
-    date: "2015-09-07T07:56:47-07:00",
-    title: "Processione",
-  },
-  {
-    type: "youtube",
-    id: "raNY-qjfC0o",
-    date: "2015-01-18T07:51:44-08:00",
-    title: "Piedelpoggio",
-  },
-  {
-    type: "youtube",
-    id: "Lqx51iud3S8",
-    date: "2014-09-29T13:05:35-07:00",
-    title: "Piedelpoggio Estate 2014",
-    params: "t=2s",
-  },
-  {
-    type: "youtube",
-    id: "KAhvGAP3X2g",
-    date: "2013-09-17T13:29:42-07:00",
-    title: "Piedelpoggio Gita 2013",
-  },
-];
-
-const zoneLimitrofeVideos: VideoItem[] = [
-  {
-    type: "youtube",
-    id: "jl-zfnjAnHM",
-    date: "2020-08-24T14:29:23-07:00",
-    title: "In volo sopra la Crocetta",
-  },
-  {
-    type: "youtube",
-    id: "yHd0XOSO5_Q",
-    date: "2018-09-22T03:24:53-07:00",
-    title: "Monte Tilia",
-  },
-  {
-    type: "youtube",
-    id: "NMCRVxzEVRA",
-    date: "2016-07-01T05:12:13-07:00",
-    title: "Leonessa e la torre Angioina",
-    params: "start=2",
-  },
-  {
-    type: "youtube",
-    id: "zI1skL3iL04",
-    date: "2014-05-06T17:09:13-07:00",
-    title: "Leonessa",
-    params: "start=1",
-  },
-  {
-    type: "youtube",
-    id: "_UhJcNnsvGw",
-    date: "2022-07-22T03:14:45-07:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "7AilWodzmvA",
-    date: "2023-05-14T10:07:58-07:00",
-    title: "Leonessa",
-    params: "t=8s",
-  },
-  {
-    type: "youtube",
-    id: "6lnc2vX_gt4",
-    date: "2019-07-27T08:07:47-07:00",
-    title: "Leonessa",
-    params: "t=1s",
-  },
-  {
-    type: "youtube",
-    id: "-Bm0LhSdaMM",
-    date: "2023-02-06T04:46:25-08:00",
-    title: "Leonessa e Dintorni innevati",
-  },
-  {
-    type: "youtube",
-    id: "2yrBcjuXB1o",
-    date: "2018-08-30T01:42:16-07:00",
-    title: "Paesaggio Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "6wrh-uOIUEA",
-    date: "2009-06-24T04:57:43-07:00",
-    title: "Leonessa anni 60-70",
-  },
-  {
-    type: "youtube",
-    id: "_izbsbf-pQY",
-    date: "2011-07-14T04:47:23-07:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "QJTJ3uDNWzA",
-    date: "2022-01-02T09:00:11-08:00",
-    title: "Leonessa",
-    params: "start=50",
-  },
-  {
-    type: "youtube",
-    id: "8yJphzYlmgs",
-    date: "2020-12-30T13:03:25-08:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "gfLL3bp_-CQ",
-    date: "2024-02-05T01:10:48-08:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "XCym2QyoylY",
-    date: "2018-07-26T06:52:08-07:00",
-    title: "Crocetta",
-  },
-  {
-    type: "youtube",
-    id: "3EA1X5awmHw",
-    date: "2018-03-26T04:33:30-07:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "uXvb3Zw51v8",
-    date: "2023-07-31T00:26:13-07:00",
-    title: "Albaneto",
-  },
-  {
-    type: "youtube",
-    id: "4uCgesq-l1Q",
-    date: "2022-07-04T02:10:09-07:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "x3ySuZiHTz4",
-    date: "2010-12-28T00:20:12-08:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "3S6b95izRk4",
-    date: "2024-06-16T09:38:22-07:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "-GxmLh5NvMo",
-    date: "2025-10-14T05:19:31-07:00",
-    title: "Leonessa Sagra Patata TGR",
-  },
-  {
-    type: "youtube",
-    id: "RGVFjdztX8M",
-    date: "2023-03-13T01:15:26-07:00",
-    title: "Leonessa",
-    params: "start=291",
-  },
-  {
-    type: "youtube",
-    id: "5Lq8gjApNtY",
-    date: "2025-08-24T00:05:26-07:00",
-    title: "Leonessa Cammino San Benedetto",
-  },
-  {
-    type: "youtube",
-    id: "aTD9smiJdQE",
-    date: "2016-10-22T04:24:41-07:00",
-    title: "Leonessa Sagra della Patata",
-  },
-  {
-    type: "youtube",
-    id: "8uHF2lNV4iA",
-    date: "2018-03-07T09:45:28-08:00",
-    title: "Leonessa e Campo Stella",
-  },
-  {
-    type: "youtube",
-    id: "TiMLkC36DCU",
-    date: "2025-04-25T04:00:28-07:00",
-    title: "Leonessa Cerimonia 25 Aprile",
-  },
-  {
-    type: "youtube",
-    id: "igaFZZb3Qfk",
-    date: "2019-09-18T08:14:50-07:00",
-    title: "Leonessa e Campo stella",
-  },
-  {
-    type: "youtube",
-    id: "8Kbq3GvUi20",
-    date: "2017-03-13T10:59:35-07:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "Pem_TOuc5uw",
-    date: "2009-08-27T09:11:44-07:00",
-    title: "Leonessa Poeti A Braccio 1972",
-  },
-  {
-    type: "youtube",
-    id: "6YftYXVs9uQ",
-    date: "2015-07-06T09:05:23-07:00",
-    title: "Palio del Velluto",
-  },
-  {
-    type: "youtube",
-    id: "YvHkeIaW-I0",
-    date: "2010-03-11T12:21:48-08:00",
-    title: "Leonessa Neve 6/03/2010",
-  },
-  {
-    type: "youtube",
-    id: "AiS2QTmD4kw",
-    date: "2010-09-17T08:49:07-07:00",
-    title: "Leonessa Processione di San Giuseppe 3",
-  },
-  {
-    type: "youtube",
-    id: "qmG-LhN0cDc",
-    date: "2008-01-08T12:09:02-08:00",
-    title: "Villa Bigioni",
-  },
-  {
-    type: "youtube",
-    id: "pj-wlLg1U38",
-    date: "2020-06-24T06:11:38-07:00",
-    title: "Leonessa Storia",
-  },
-
-  {
-    type: "youtube",
-    id: "cvyoDWwpBAw",
-    date: "2018-07-01T13:39:14-07:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "UAyQ6NmaY4o",
-    date: "2016-11-27T01:41:21-08:00",
-    title: "Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "va8Joewi5YY",
-    date: "2016-06-23T00:43:43-07:00",
-    title: "Ostaria de Poggio 2016",
-  },
-  {
-    type: "youtube",
-    id: "BOWis-fZjG4",
-    date: "2014-06-27T03:47:27-07:00",
-    title: "Ostaria de Poggio 2014",
-  },
-  {
-    type: "youtube",
-    id: "LWeDwGbeGIY",
-    date: "2016-02-07T13:40:13-08:00",
-    title: "Carnevale a Leonessa",
-  },
-  {
-    type: "youtube",
-    id: "zJ-K367zles",
-    date: "2015-10-13T05:03:22-07:00",
-    title: "Sagra della patata 2015",
-  },
-  {
-    type: "youtube",
-    id: "lN3LRvST3Gc",
-    date: "2013-02-12T13:02:38-08:00",
-    title: "Leonessa in maschera 2013",
-  },
-  {
-    type: "youtube",
-    id: "a56xdWUIznk",
-    date: "2013-01-08T12:22:46-08:00",
-    title: "Leonessa a Natale 2013",
-  },
-];
-
-// Funzione per ordinare i video per data decrescente
-const sortVideos = (a: VideoItem, b: VideoItem) => {
-  const dateA = a.date ? new Date(a.date).getTime() : 0;
-  const dateB = b.date ? new Date(b.date).getTime() : 0;
-  return dateB - dateA;
-};
-
-// Applica l'ordinamento
-piedelpoggioVideos.sort(sortVideos);
-zoneLimitrofeVideos.sort(sortVideos);
+const tutti = ordina(VIDEO_PIEDELPOGGIO);
+const dintorni = ordina(VIDEO_DINTORNI);
+// la ripresa più recente sta in apertura, le altre nella sezione
+const primo = tutti.find((v) => v.tipo === "youtube") as Extract<Video, { tipo: "youtube" }>;
+const paese = tutti.filter((v) => v !== primo);
+// i video dei dintorni raggruppati per anno
+const perAnno = dintorni.reduce<{ a: number; v: Video[] }[]>((acc, v) => {
+  const a = anno(v.data);
+  const g = acc.find((x) => x.a === a);
+  g ? g.v.push(v) : acc.push({ a, v: [v] });
+  return acc;
+}, []);
+const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>';
 ---
-
-<DefaultLayout
-  title="Video - Piedelpoggio"
-  description="Guarda i video e scopri le bellezze del territorio di Piedelpoggio"
->
-  <main class="bg-white">
-    <!-- Hero Section -->
-    <section class="hero-section">
-      <!-- Background with gradient -->
-      <div
-        class="absolute inset-0 bg-gradient-to-b from-red-100/70 via-red-50/50 to-transparent"
-      >
-      </div>
-
-      <!-- Decorative elements -->
-      <div
-        class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-3xl opacity-40"
-        style="background: radial-gradient(circle, rgba(255, 36, 0, 0.12) 0%, rgba(255, 36, 0, 0.04) 60%, transparent 100%);"
-      >
-      </div>
-
-      <div class="relative z-10 container mx-auto px-4 text-center">
-        <div class="animate-fade-in">
-          <div class="flex items-center justify-center mb-8">
-            <div
-              class="hidden md:flex w-20 h-20 rounded-xl sm:rounded-2xl items-center justify-center shadow-xl mr-6"
-              style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-            >
-              <svg
-                class="w-10 h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                ></path>
-              </svg>
-            </div>
-            <h1
-              class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight"
-            >
-              <span
-                class="bg-gradient-to-r from-red-700 via-red-600 to-red-500 bg-clip-text text-transparent"
-              >
-                VIDEO
-              </span>
-            </h1>
-          </div>
-          <div
-            class="w-32 h-1.5 rounded-full mx-auto mb-8"
-            style="background: linear-gradient(to right, #FF2400, #E01E00, #CC1A00);"
-          >
-          </div>
-          <p
-            class="text-lg md:text-xl lg:text-2xl text-gray-600 max-w-6xl mx-auto leading-relaxed font-medium mb-6 md:mb-16"
-          >
-            Scopri le bellezze del nostro territorio
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Video Section -->
-    <section class="pt-4 pb-16 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-6xl mx-auto space-y-12">
-        <!-- Riprese Aeree - Box con ombra -->
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 overflow-hidden hover:shadow-2xl transition-all duration-300"
-        >
-          <div class="p-6 md:p-12">
-            <div class="flex items-center space-x-4 mb-8">
-              <div
-                class="w-12 h-12 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center"
-                style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-              >
-                <svg
-                  class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                  ></path>
-                </svg>
-              </div>
-              <h2 class="text-xl sm:text-3xl font-bold text-gray-900">
-                Riprese di Piedelpoggio
-              </h2>
-            </div>
-
-            <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-              {
-                piedelpoggioVideos.map((video) => (
-                  <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200">
-                    <div class="aspect-video bg-black overflow-hidden">
-                      {video.type === "youtube" ? (
-                        <div
-                          class="w-full h-full cursor-pointer group relative js-youtube-placeholder"
-                          data-video-id={video.id}
-                          data-video-params={video.params}
-                          data-video-title={video.title}
-                        >
-                          <img
-                            src={`https://img.youtube.com/vi/${video.id}/hqdefault.jpg`}
-                            class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                            alt={video.title}
-                            loading="lazy"
-                          />
-                          <div class="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition-colors duration-300">
-                            <img
-                              src="/assets/icons/Youtube_logo.png"
-                              alt="Play Video"
-                              class="w-10 sm:w-16 md:w-20 h-auto shadow-lg transform group-hover:scale-110 transition-transform duration-300"
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <video
-                          controls
-                          class="w-full h-full object-cover"
-                          preload="metadata"
-                        >
-                          <source src={video.src} type="video/mp4" />
-                          Il tuo browser non supporta il tag video.
-                        </video>
-                      )}
-                    </div>
-                    <div class="p-4">
-                      <h3 class="text-lg font-bold text-gray-900 leading-snug">
-                        {video.title}
-                      </h3>
-                      {video.date && (
-                        <div class="flex items-center gap-1.5 mt-2 text-xs font-medium text-gray-500">
-                          <svg
-                            class="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                            />
-                          </svg>
-                          <span>
-                            {new Date(video.date).toLocaleDateString("it-IT", {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            })}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))
-              }
-            </div>
-          </div>
-        </div>
-
-        <!-- Riprese Zone Limitrofe - Box con ombra -->
-        <div
-          class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 overflow-hidden hover:shadow-2xl transition-all duration-300"
-        >
-          <div class="p-6 md:p-12">
-            <div class="flex items-center space-x-4 mb-8">
-              <div
-                class="w-12 h-12 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center"
-                style="background: linear-gradient(135deg, #FF2400, #E01E00);"
-              >
-                <svg
-                  class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                  ></path>
-                </svg>
-              </div>
-              <h2 class="text-xl sm:text-3xl font-bold text-gray-900">
-                Riprese Zone Limitrofe
-              </h2>
-            </div>
-
-            <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-              {
-                zoneLimitrofeVideos.map((video) => (
-                  <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-200">
-                    <div class="aspect-video bg-black overflow-hidden">
-                      {video.type === "youtube" ? (
-                        <div
-                          class="w-full h-full cursor-pointer group relative js-youtube-placeholder"
-                          data-video-id={video.id}
-                          data-video-params={video.params}
-                          data-video-title={video.title}
-                        >
-                          <img
-                            src={`https://img.youtube.com/vi/${video.id}/hqdefault.jpg`}
-                            class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                            alt={video.title}
-                            loading="lazy"
-                          />
-                          <div class="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition-colors duration-300">
-                            <img
-                              src="/assets/icons/Youtube_logo.png"
-                              alt="Play Video"
-                              class="w-10 sm:w-16 md:w-20 h-auto shadow-lg transform group-hover:scale-110 transition-transform duration-300"
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <video
-                          controls
-                          class="w-full h-full object-cover"
-                          preload="metadata"
-                        >
-                          <source src={video.src} type="video/mp4" />
-                          Il tuo browser non supporta il tag video.
-                        </video>
-                      )}
-                    </div>
-                    <div class="p-4">
-                      <h3 class="text-lg font-bold text-gray-900 leading-snug">
-                        {video.title}
-                      </h3>
-                      {video.date && (
-                        <div class="flex items-center gap-1.5 mt-2 text-xs font-medium text-gray-500">
-                          <svg
-                            class="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                              stroke-width="2"
-                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                            />
-                          </svg>
-                          <span>
-                            {new Date(video.date).toLocaleDateString("it-IT", {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            })}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Finestra del video: nella griglia a due colonne su telefono il player
-       resterebbe largo pochi centimetri, e su iPhone un iframe YouTube non si
-       può mandare a schermo intero da JS. Il video si apre quindi qui, grande. -->
-  <div
-    id="video-modal"
-    class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/90 px-3 sm:px-8"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="video-modal-title"
-  >
-    <button
-      id="video-modal-close"
-      type="button"
-      aria-label="Chiudi video"
-      class="absolute top-4 right-4 sm:top-6 sm:right-6 w-12 h-12 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
-    >
-      <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-      </svg>
+<PageLayout title="Video" description="Guarda i video e scopri le bellezze del territorio di Piedelpoggio" theme="notte">
+  <PageHero title="Video" lead="Scopri le bellezze del nostro territorio" dark fitw="47%" maxVh={44}>
+    <div class="btns mt-m" data-up>
+      <a class="btn down" href="#piedelpoggio">Riprese di Piedelpoggio</a>
+      <a class="btn line down" href="#dintorni">Riprese Zone Limitrofe</a>
+    </div>
+    <button slot="art" class="vd-hero" type="button" data-yt={primo.id} data-params={primo.params} data-title={primo.t} aria-label={`Guarda ${primo.t}`}>
+      <span class="vd-img"><img src={copertina(primo.id)} alt="" fetchpriority="high" /></span>
+      <span class="vd-hero-t"><span class="vd-play" set:html={play} /><span><small>L'ultima ripresa</small><b>{primo.t}</b><em>{giorno(primo.data)}</em></span></span>
     </button>
-    <div style="width: min(100%, calc((100vh - 9rem) * 16 / 9));">
-      <div
-        id="video-modal-frame"
-        class="relative w-full aspect-video bg-black rounded-lg overflow-hidden shadow-2xl"
-        style="background-position: center; background-size: cover;"
-      >
+  </PageHero>
+
+  <!-- ============================================================ Piedelpoggio -->
+  <section class="sec s-bg" id="piedelpoggio">
+    <div class="wrap">
+      <div class="sh solo">
+        <div>
+          <p class="kicker k-acc" data-up>{tutti.length} video, con quello in apertura</p>
+          <h2 class="display h-l" data-split>Riprese di Piedelpoggio</h2>
+        </div>
       </div>
-      <p
-        id="video-modal-title"
-        class="mt-3 text-white text-base sm:text-lg font-semibold text-center"
-      >
-      </p>
+      <div class="vd-bento">
+        {paese.map((v, i) =>
+          v.tipo === "youtube" ? (
+            <button class:list={["vd", `vd-${i}`]} type="button" data-yt={v.id} data-params={v.params} data-title={v.t} data-up>
+              <span class="vd-img"><img src={copertina(v.id)} alt="" loading="lazy" decoding="async" /><span class="vd-play" set:html={play} /></span>
+              <span class="vd-t">{v.t}</span>
+              <span class="vd-d">{giorno(v.data)}</span>
+            </button>
+          ) : (
+            <figure class:list={["vd", "vd-file", `vd-${i}`]} data-up>
+              <span class="vd-img"><video controls preload="metadata" playsinline><source src={v.src} type="video/mp4" />Il tuo browser non supporta il tag video.</video></span>
+              <figcaption class="vd-t">{v.t}</figcaption>
+            </figure>
+          )
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ dintorni, anno per anno -->
+  <section class="sec s-dark" id="dintorni">
+    <div class="wrap">
+      <div class="sh">
+        <div>
+          <p class="kicker k-acc" data-up>{dintorni.length} video, dal {perAnno[perAnno.length - 1].a} al {perAnno[0].a}</p>
+          <h2 class="display h-l" data-split>Riprese Zone Limitrofe</h2>
+        </div>
+        <p data-up>Leonessa, Albaneto, la Crocetta, Monte Tilia e le feste dell'altopiano, anno per anno.</p>
+      </div>
+      {perAnno.map((g) => (
+        <div class="vd-anno">
+          <h3 class="vd-a" data-up>{g.a}</h3>
+          <div class="vd-griglia">
+            {g.v.map((v) => v.tipo === "youtube" && (
+              <button class="vd" type="button" data-yt={v.id} data-params={v.params} data-title={v.t} data-up>
+                <span class="vd-img"><img src={copertina(v.id)} alt="" loading="lazy" decoding="async" /><span class="vd-play" set:html={play} /></span>
+                <span class="vd-t">{v.t}</span>
+                <span class="vd-d">{giorno(v.data)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <Next href="/info/webcam" title="Webcam e meteo" theme="cielo" />
+
+  <!-- la finestra del video -->
+  <div class="vm" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title" aria-hidden="true" data-lenis-prevent>
+    <button class="vm-x" id="video-modal-close" type="button" aria-label="Chiudi video"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+    <div class="vm-box">
+      <div class="vm-frame" id="video-modal-frame"></div>
+      <p class="vm-t" id="video-modal-title"></p>
     </div>
   </div>
+</PageLayout>
 
-  <script>
-    // Su iPhone/iPad (e su vari browser mobili) il parametro autoplay=1
-    // dell'iframe viene ignorato: dopo il tocco compariva il player di YouTube
-    // fermo sulla copertina. Con la IFrame API il play parte da JS appena il
-    // player è pronto; se iOS blocca comunque l'audio, il video riparte muto
-    // (l'audio si riattiva dal player) invece di restare fermo.
-    const w = window as any;
-    let apiPromise: Promise<any> | null = null;
-
-    function loadYouTubeApi(): Promise<any> {
-      if (w.YT?.Player) return Promise.resolve(w.YT);
-      if (!apiPromise) {
-        apiPromise = new Promise((resolve) => {
-          const previous = w.onYouTubeIframeAPIReady;
-          w.onYouTubeIframeAPIReady = () => {
-            if (typeof previous === "function") previous();
-            resolve(w.YT);
-          };
-          const script = document.createElement("script");
-          script.src = "https://www.youtube.com/iframe_api";
-          document.head.appendChild(script);
-        });
-      }
-      return apiPromise;
-    }
-
-    // I parametri salvati sono del tipo "t=8s" o "start=291".
-    function startSeconds(params: string): number {
-      const match = params.match(/(?:^|&)(?:t|start)=(\d+)/);
-      return match ? Number(match[1]) : 0;
-    }
-
-    const modal = document.getElementById("video-modal") as HTMLElement;
-    const frame = document.getElementById("video-modal-frame") as HTMLElement;
-    const modalTitle = document.getElementById("video-modal-title") as HTMLElement;
-    const closeButton = document.getElementById("video-modal-close") as HTMLElement;
-    let player: any = null;
-    let fallbackTimer = 0;
-
-    function closeVideo() {
-      window.clearTimeout(fallbackTimer);
-      if (player) {
-        try {
-          player.destroy();
-        } catch {}
-        player = null;
-      }
-      frame.innerHTML = "";
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-      document.body.style.overflow = "";
-    }
-
-    async function playVideo(element: HTMLElement) {
-      const videoId = element.dataset.videoId;
-      if (!videoId) return;
-      const params = element.dataset.videoParams || "";
-
-      closeVideo();
-      modalTitle.textContent = element.dataset.videoTitle || "";
-      // La copertina fa da sfondo finché l'iframe non la copre.
-      frame.style.backgroundImage = `url(https://img.youtube.com/vi/${videoId}/hqdefault.jpg)`;
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      document.body.style.overflow = "hidden";
-
-      const target = document.createElement("div");
-      target.style.cssText = "position:absolute;inset:0;";
-      frame.appendChild(target);
-
-      const YT = await loadYouTubeApi();
-      // Chiuso prima che l'API finisse di caricare.
-      if (!target.isConnected) return;
-      let started = false;
-      player = new YT.Player(target, {
-        videoId,
-        width: "100%",
-        height: "100%",
-        playerVars: {
-          autoplay: 1,
-          playsinline: 1,
-          rel: 0,
-          start: startSeconds(params),
-        },
-        events: {
-          onReady: (e: any) => {
-            const iframe = e.target.getIframe() as HTMLIFrameElement;
-            iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;";
-            iframe.title = "YouTube video player";
-            e.target.playVideo();
-            // Solo su touchscreen: al computer un buffering lento non deve
-            // togliere l'audio.
-            if (!window.matchMedia("(pointer: coarse)").matches) return;
-            fallbackTimer = window.setTimeout(() => {
-              if (!started) {
-                e.target.mute();
-                e.target.playVideo();
-              }
-            }, 2500);
-          },
-          onStateChange: (e: any) => {
-            if (e.data === YT.PlayerState.PLAYING) started = true;
-          },
-        },
+<script>
+  // Su iPhone/iPad (e vari browser mobili) autoplay=1 nell'iframe viene ignorato: con la IFrame API
+  // il play parte da JS appena il player è pronto; se iOS blocca l'audio il video riparte muto.
+  const w = window as any;
+  let apiPromise: Promise<any> | null = null;
+  function loadYouTubeApi(): Promise<any> {
+    if (w.YT?.Player) return Promise.resolve(w.YT);
+    if (!apiPromise) {
+      apiPromise = new Promise((resolve) => {
+        const previous = w.onYouTubeIframeAPIReady;
+        w.onYouTubeIframeAPIReady = () => {
+          if (typeof previous === "function") previous();
+          resolve(w.YT);
+        };
+        const script = document.createElement("script");
+        script.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(script);
       });
     }
+    return apiPromise;
+  }
+  // i parametri salvati sono del tipo "t=8s" o "start=291"
+  const startSeconds = (params: string) => {
+    const m = params.match(/(?:^|&)(?:t|start)=(\d+)/);
+    return m ? Number(m[1]) : 0;
+  };
+  const modal = document.getElementById("video-modal")!;
+  const frame = document.getElementById("video-modal-frame")!;
+  const modalTitle = document.getElementById("video-modal-title")!;
+  const closeButton = document.getElementById("video-modal-close")!;
+  let player: any = null;
+  let fallbackTimer = 0;
+  let prima: HTMLElement | null = null;
 
-    document.querySelectorAll<HTMLElement>(".js-youtube-placeholder").forEach((element) => {
-      element.addEventListener("click", () => playVideo(element));
-    });
+  function closeVideo() {
+    window.clearTimeout(fallbackTimer);
+    if (player) {
+      try { player.destroy(); } catch {}
+      player = null;
+    }
+    frame.innerHTML = "";
+    if (!modal.classList.contains("open")) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    window.pdp?.lock(false);
+    prima?.focus({ preventScroll: true });
+  }
 
-    // Si chiude con la X, toccando fuori dal video o con Esc.
-    closeButton.addEventListener("click", closeVideo);
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) closeVideo();
+  async function playVideo(el: HTMLElement) {
+    const videoId = el.dataset.yt;
+    if (!videoId) return;
+    const params = el.dataset.params || "";
+    closeVideo();
+    prima = el;
+    modalTitle.textContent = el.dataset.title || "";
+    // la copertina fa da sfondo finché l'iframe non la copre
+    frame.style.backgroundImage = `url(https://img.youtube.com/vi/${videoId}/hqdefault.jpg)`;
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    window.pdp?.lock(true);
+    closeButton.focus({ preventScroll: true });
+    const target = document.createElement("div");
+    target.style.cssText = "position:absolute;inset:0;";
+    frame.appendChild(target);
+    const YT = await loadYouTubeApi();
+    if (!target.isConnected) return; // chiuso prima che l'API finisse di caricare
+    let started = false;
+    player = new YT.Player(target, {
+      videoId,
+      width: "100%",
+      height: "100%",
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, start: startSeconds(params) },
+      events: {
+        onReady: (e: any) => {
+          const iframe = e.target.getIframe() as HTMLIFrameElement;
+          iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;";
+          iframe.title = "YouTube video player";
+          e.target.playVideo();
+          // solo su touchscreen: al computer un caricamento lento non deve togliere l'audio
+          if (!window.matchMedia("(pointer: coarse)").matches) return;
+          fallbackTimer = window.setTimeout(() => {
+            if (!started) {
+              e.target.mute();
+              e.target.playVideo();
+            }
+          }, 2500);
+        },
+        onStateChange: (e: any) => {
+          if (e.data === YT.PlayerState.PLAYING) started = true;
+        },
+      },
     });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !modal.classList.contains("hidden")) closeVideo();
-    });
-  </script>
-</DefaultLayout>
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-yt]").forEach((el) => el.addEventListener("click", () => playVideo(el)));
+  closeButton.addEventListener("click", closeVideo);
+  modal.addEventListener("click", (e) => e.target === modal && closeVideo());
+  document.addEventListener("keydown", (e) => e.key === "Escape" && modal.classList.contains("open") && closeVideo());
+</script>
+
+<style is:global>
+  /* ---- testata: l'ultima ripresa pronta da guardare ---- */
+  .vd-hero { position: absolute; z-index: 2; right: max(var(--pad), calc((100vw - var(--max)) / 2 + var(--pad))); bottom: clamp(18px, 3vh, 34px); width: min(44vw, 760px); padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+  .vd-hero .vd-img { aspect-ratio: 16 / 9; border-radius: 6px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8); }
+  .vd-hero-t { display: flex; align-items: center; gap: 18px; margin-top: 18px; }
+  .vd-hero-t small { display: block; margin-bottom: 8px; font: 700 11.5px/1 var(--f-text); letter-spacing: .16em; text-transform: uppercase; color: var(--acc2); }
+  .vd-hero-t b { display: block; font: 900 clamp(22px, 2vw, 34px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+  .vd-hero-t em { display: block; margin-top: 6px; font-style: normal; font-size: 14px; opacity: .7; }
+  .vd-hero .vd-play { position: static; width: 64px; height: 64px; flex: none; }
+  .js .vd-hero { animation: ph-cut-in 1.4s cubic-bezier(.16, 1, .3, 1) .35s backwards; }
+  @media (max-width: 900px) {
+    .vd-hero { position: relative; right: auto; bottom: auto; display: block; width: auto; margin: 26px var(--pad) 26px; }
+    .vd-hero .vd-play { width: 54px; height: 54px; }
+  }
+
+  /* ---- una ripresa: copertina 16:9 senza bande nere, titolo, data ---- */
+  .vd { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+  .vd-img { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; background: #000; border-radius: 4px; }
+  .vd-img img { width: 100%; height: 100%; object-fit: cover; scale: 1.02; transition: scale .9s cubic-bezier(.16, 1, .3, 1), filter .5s; }
+  .vd-img video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vd-play { position: absolute; left: 14px; bottom: 14px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--acc2); color: #111; transition: scale .35s cubic-bezier(.16, 1, .3, 1), background .3s; }
+  .vd-play svg { width: 42%; height: 42%; margin-left: 8%; fill: currentColor; }
+  .vd-t { display: block; margin-top: 14px; font: 900 clamp(19px, 1.45vw, 24px)/1.02 var(--f-display); font-stretch: 72%; text-transform: uppercase; text-wrap: balance; }
+  .vd-d { display: block; margin-top: 6px; font-size: 14px; opacity: .65; }
+  @media (hover: hover) and (pointer: fine) {
+    .vd:hover .vd-img img, .vd-hero:hover .vd-img img { scale: 1.08; }
+    .vd:hover .vd-play, .vd-hero:hover .vd-play { scale: 1.14; }
+  }
+  .vd:focus-visible, .vd-hero:focus-visible { outline: 3px solid var(--acc2); outline-offset: 6px; }
+
+  /* Piedelpoggio: impaginate come una pagina di giornale, una grande e le altre attorno */
+  .vd-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(30px, 4vh, 50px) clamp(18px, 2vw, 34px); align-items: start; }
+  .vd-bento > * { grid-column: span 4; }
+  .vd-bento > .vd-0 { grid-column: span 8; grid-row: span 2; }
+  .vd-bento > .vd-0 .vd-t { font-size: clamp(30px, 3.2vw, 56px); }
+  .vd-bento > .vd-0 .vd-play { width: 76px; height: 76px; left: 22px; bottom: 22px; }
+  .vd-bento > .vd-3, .vd-bento > .vd-4 { grid-column: span 6; }
+  .vd-bento > .vd-8 { grid-column: 3 / span 8; }
+  @media (max-width: 900px) {
+    .vd-bento > * { grid-column: span 6 !important; grid-row: auto !important; }
+    .vd-bento > .vd-0 { grid-column: span 12 !important; }
+  }
+  @media (max-width: 560px) { .vd-bento { gap: 26px 14px; } .vd-bento .vd-play { width: 40px; height: 40px; left: 10px; bottom: 10px; } .vd-bento .vd-t { font-size: 17px; } }
+
+  /* Dintorni: l'anno grande fermo a lato, le riprese di quell'anno accanto */
+  .vd-anno { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: clamp(20px, 4vw, 70px); padding: clamp(30px, 5vh, 50px) 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+  .vd-a { position: sticky; top: 110px; align-self: start; font: 900 clamp(64px, 8vw, 150px)/.8 var(--f-display); font-stretch: 62%; color: var(--acc2); letter-spacing: -.02em; }
+  .vd-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(26px, 4vh, 40px) clamp(16px, 1.6vw, 28px); }
+  .vd-griglia .vd-play { width: 44px; height: 44px; left: 10px; bottom: 10px; }
+  .vd-griglia .vd-t { font-size: clamp(17px, 1.25vw, 21px); }
+  @media (max-width: 900px) {
+    .vd-anno { grid-template-columns: minmax(0, 1fr); }
+    .vd-a { position: static; font-size: clamp(54px, 16vw, 90px); }
+    .vd-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* ---- la finestra del video ---- */
+  .vm { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 20px 12px; background: rgba(6, 8, 11, .94); color: #eef1f6; visibility: hidden; opacity: 0; transition: opacity .35s ease, visibility 0s .35s; }
+  .vm.open { visibility: visible; opacity: 1; transition: opacity .35s ease; }
+  .vm-box { width: min(100%, calc((100vh - 9rem) * 16 / 9)); translate: 0 30px; scale: .97; transition: translate .6s cubic-bezier(.16, 1, .3, 1), scale .6s cubic-bezier(.16, 1, .3, 1); }
+  .vm.open .vm-box { translate: 0 0; scale: 1; }
+  .vm-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #000 center / cover no-repeat; }
+  .vm-t { margin-top: 16px; font: 900 clamp(20px, 2vw, 30px)/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; text-align: center; }
+  .vm-x { position: absolute; top: 14px; right: 14px; width: 52px; height: 52px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: #eef1f6; color: #0e1116; }
+  .vm-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+</style>

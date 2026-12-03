@@ -1,682 +1,233 @@
 ---
-import DefaultLayout from "../../layouts/DefaultLayout.astro";
+// Il terremoto del 1703: la sequenza sismica, la cronologia, i documenti e la testimonianza di Casanova.
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import Sismogramma from "../../components/site/Sismogramma.astro";
+import Next from "../../components/site/Next.astro";
+
+const numeri = [
+  { n: "6.65", p: "la magnitudo stimata della scossa del 2 febbraio" },
+  { n: "22.000", p: "le vittime stimate dell'intera sequenza" },
+  { n: "19", p: "i centri pressoché rasi al suolo" },
+  { n: "800", p: "i morti nel distretto di Leonessa il 14 gennaio" },
+];
+
+const cronologia = [
+  { d: "14 Gennaio 1703", l: "Prima Scossa", p: "Violenta scossa alle ore 3 del mattino. Colpisce Umbria meridionale, Lazio settentrionale e Abruzzo orientale. 800 morti nel distretto di Leonessa." },
+  { d: "16 Gennaio 1703", l: "Seconda Scossa", p: "Nuova devastante scossa nella stessa area. Ulteriori distruzioni e crolli. Diciannove centri rasi al suolo." },
+  { d: "2 Febbraio 1703", l: "Scossa Principale", p: "<strong>Ore 11:05</strong> - Magnitudo 6.65. Devastazione di L'Aquila. <strong>Piedelpoggio distrutto</strong> insieme a Viesci e San Clemente." },
+  { d: "1703-1705", l: "Sequenza Sismica", p: "La sequenza sismica continua per oltre due anni con scosse frequenti fino al 1705, seminando terrore in tutto l'Appennino centrale." },
+];
+
+const documenti = [
+  { t: "Effetti Ambientali", p: "Impatto del terremoto sull'ambiente e territorio", h: "/documents/Terremoto/Terremoto%20effetti%20ambiente.pdf" },
+  { t: "Notizie Demografiche", p: "Dati demografici e statistiche delle vittime", h: "/documents/Terremoto/terremoto%20notizie%20demografiche.pdf" },
+  { t: "Risposte Istituzionali", p: "Interventi e misure adottate dalle istituzioni", h: "/documents/Terremoto/terremoto%20risposte%20istituzioniali.pdf" },
+];
 ---
+<PageLayout title="Il terremoto del 1703" description="La sequenza sismica del 1703 nell'Appennino centrale: la cronologia, i documenti storici e la testimonianza di Casanova." theme="cenere">
+  <PageHero
+    title={"Terremoto\ndel 1703"}
+    lead="La memoria di un evento che ha cambiato per sempre la nostra storia."
+    dark
+  >
+    <div class="btns mt-m" data-up>
+      <a class="btn down" href="#sequenza">La sequenza sismica</a>
+      <a class="btn line down" href="#casanova">La testimonianza di Casanova</a>
+    </div>
+    <Sismogramma slot="art" class="tr-sismo" picchi={[{ x: 0.42, h: 0.45 }, { x: 0.5, h: 0.6 }, { x: 0.74, h: 1 }]} seme={11} alta={160} />
+  </PageHero>
 
-<DefaultLayout
-  title="Terremoto del 1703 - Piedelpoggio"
-  description="La devastante sequenza sismica del 1703 che colpì l'Appennino centrale e Piedelpoggio"
->
-  <main class="bg-white">
-    <!-- Hero Section -->
-    <section class="hero-section">
-      <!-- Background with gradient -->
-      <div
-        class="absolute inset-0 bg-gradient-to-b from-red-100/70 via-red-50/50 to-transparent"
-      >
+  <!-- ============================================================ i numeri -->
+  <section class="sec tight s-acc" aria-label="In numeri">
+    <div class="wrap">
+      <div class="facts" data-stagger>
+        {numeri.map((x) => <div class="fact"><b>{x.n}</b><p>{x.p}</p></div>)}
       </div>
+    </div>
+  </section>
 
-      <!-- Decorative elements -->
-
-      <div class="relative z-10 container mx-auto px-4 text-center">
-        <div class="animate-fade-in">
-          <div class="flex items-center justify-center mb-8">
-            <div
-              class="hidden md:flex w-20 h-20 bg-gradient-to-br from-red-600 to-orange-600 rounded-xl sm:rounded-2xl items-center justify-center shadow-xl mr-6"
-            >
-              <svg
-                class="w-10 h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-              </svg>
-            </div>
-            <h1
-              class="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight"
-            >
-              <span
-                class="bg-gradient-to-r from-red-900 via-red-700 to-orange-600 bg-clip-text text-transparent"
-              >
-                TERREMOTO DEL 1703
-              </span>
-            </h1>
-          </div>
-          <div
-            class="w-32 h-1.5 bg-gradient-to-r from-red-500 via-red-600 to-orange-500 rounded-full mx-auto mb-8"
-          >
-          </div>
-          <p
-            class="text-lg md:text-xl lg:text-2xl text-gray-600 max-w-6xl mx-auto leading-relaxed font-medium mb-6 md:mb-16"
-          >
-            La memoria di un evento che ha cambiato per sempre la nostra storia
-          </p>
+  <!-- ============================================================ la sequenza -->
+  <section class="sec s-bg" id="sequenza">
+    <div class="wrap">
+      <div class="sh">
+        <div>
+          <p class="dateline"><span>Evento Storico</span> <span>Appennino Centrale</span> <span>1703-1705</span></p>
+          <h2 class="display h-l" data-split>La Sequenza Sismica del 1703</h2>
+        </div>
+        <p class="lead" data-up>La sequenza sismica del 1703 rappresenta uno dei più devastanti eventi sismici della storia italiana, che colpì duramente l'Appennino centrale tra Umbria, Lazio e Abruzzo.</p>
+      </div>
+      <div class="grid-2 tr-seq">
+        <div class="prose first" data-up>
+          <p>La crisi sismica iniziò il <strong>14 gennaio 1703</strong> con una violenta scossa che interessò l'Umbria meridionale e i territori limitrofi del Lazio settentrionale e dell'Abruzzo orientale. Due giorni dopo, il <strong>16 gennaio</strong>, una nuova devastante scossa colpì la stessa area, causando ulteriori distruzioni.</p>
+          <p>Il culmine della sequenza si raggiunse il <strong>2 febbraio 1703</strong>, quando alle ore 11:05 circa un terremoto di magnitudo stimata 6.65 devastò L'Aquila e il suo territorio. All'Aquila crollarono interi isolati, tutte le abitazioni subirono danni e il 35% delle case crollò completamente.</p>
+        </div>
+        <div class="prose" data-up>
+          <p>Nel complesso, le scosse del 14 e 16 gennaio causarono gravi danni in numerosissimi paesi dell'area circostante Cascia, Norcia, Cerreto di Spoleto e nella provincia di Rieti. Diciannove centri furono pressoché rasi al suolo, tra cui Accumoli, Amatrice, Cittareale e molti altri borghi montani.</p>
+          <p>Si stima che l'intera sequenza sismica del 1703 abbia causato circa 22.000 vittime, rappresentando una delle catastrofi naturali più gravi della storia italiana.</p>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- Contenuto principale -->
-    <section class="pt-4 pb-16">
-      <div class="container mx-auto px-4">
-        <!-- Descrizione storica -->
-        <div class="max-w-6xl mx-auto mb-16">
-          <div
-            class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12"
-          >
-            <div class="flex items-start space-x-6 mb-8">
-              <div class="flex-shrink-0">
-                <div
-                  class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-red-500 to-orange-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
-                >
-                  <svg
-                    class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                </div>
-              </div>
-              <div class="flex-1">
-                <h2 class="text-1xl sm:text-3xl font-bold text-gray-900">
-                  La Sequenza Sismica del 1703
-                </h2>
-                <div class="flex flex-wrap gap-2 mt-4">
-                  <span
-                    class="px-3 py-1 text-xs md:text-base font-medium bg-red-100 text-red-800 rounded-full text-base font-medium"
-                    >Evento Storico</span
-                  >
-                  <span
-                    class="px-3 py-1 text-xs md:text-base font-medium bg-orange-100 text-orange-800 rounded-full text-base font-medium"
-                    >Appennino Centrale</span
-                  >
-                  <span
-                    class="px-3 py-1 text-xs md:text-base font-medium bg-gray-100 text-gray-800 rounded-full text-base font-medium"
-                    >1703-1705</span
-                  >
-                </div>
-              </div>
-            </div>
+  <!-- ============================================================ il nostro paese -->
+  <section class="band" aria-label="Piedelpoggio nel 1703">
+    <div class="wrap">
+      <span class="kicker" data-up>Il nostro paese</span>
+      <p class="tr-band" data-up><strong>Piedelpoggio</strong> fu tra i centri distrutti dalla scossa del 2 febbraio 1703, insieme a Viesci e San Clemente. La sequenza sismica continuò per oltre due anni, con scosse che si protrassero fino al 1705, seminando terrore e distruzione in tutto l'Appennino centrale.</p>
+    </div>
+  </section>
 
-            <div
-              class="prose prose-base sm:prose-lg max-w-none text-gray-600 leading-relaxed text-justify text-base md:text-lg"
-            >
-              <p class="text-base sm:text-lg mb-6 font-medium text-gray-800">
-                La sequenza sismica del 1703 rappresenta uno dei più devastanti
-                eventi sismici della storia italiana, che colpì duramente
-                l'Appennino centrale tra Umbria, Lazio e Abruzzo.
-              </p>
-
-              <p class="mb-6">
-                La crisi sismica iniziò il <strong>14 gennaio 1703</strong> con una
-                violenta scossa che interessò l'Umbria meridionale e i territori limitrofi
-                del Lazio settentrionale e dell'Abruzzo orientale. Due giorni dopo,
-                il <strong>16 gennaio</strong>, una nuova devastante scossa
-                colpì la stessa area, causando ulteriori distruzioni.
-              </p>
-
-              <p class="mb-6">
-                Il culmine della sequenza si raggiunse il <strong
-                  >2 febbraio 1703</strong
-                >, quando alle ore 11:05 circa un terremoto di magnitudo stimata
-                6.65 devastò L'Aquila e il suo territorio. All'Aquila crollarono
-                interi isolati, tutte le abitazioni subirono danni e il 35%
-                delle case crollò completamente.
-              </p>
-
-              <p class="mb-6">
-                Nel complesso, le scosse del 14 e 16 gennaio causarono gravi
-                danni in numerosissimi paesi dell'area circostante Cascia,
-                Norcia, Cerreto di Spoleto e nella provincia di Rieti.
-                Diciannove centri furono pressoché rasi al suolo, tra cui
-                Accumoli, Amatrice, Cittareale e molti altri borghi montani.
-              </p>
-
-              <p class="mb-6">
-                <strong>Piedelpoggio</strong> fu tra i centri distrutti dalla scossa
-                del 2 febbraio 1703, insieme a Viesci e San Clemente. La sequenza
-                sismica continuò per oltre due anni, con scosse che si protrassero
-                fino al 1705, seminando terrore e distruzione in tutto l'Appennino
-                centrale.
-              </p>
-
-              <p
-                class="text-base sm:text-lg font-small text-red-800 bg-red-50 p-4 rounded-xl border border-gray-200 shadow-md"
-              >
-                Si stima che l'intera sequenza sismica del 1703 abbia causato
-                circa 22.000 vittime, rappresentando una delle catastrofi
-                naturali più gravi della storia italiana.
-              </p>
-            </div>
-
-            <!-- Timeline degli eventi sismici -->
-            <div class="mt-12 pt-8 border-t border-gray-200">
-              <h3 class="text-xl font-bold text-gray-900 mb-8 text-center">
-                Cronologia degli Eventi Principali
-              </h3>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- 14 Gennaio 1703 -->
-                <div
-                  class="bg-red-50 rounded-xl p-6 border border-gray-200 shadow-md hover:shadow-lg transition-all duration-300"
-                >
-                  <div class="flex items-center justify-between mb-4">
-                    <h4 class="text-xl font-bold text-red-900">
-                      14 Gennaio 1703
-                    </h4>
-                    <span
-                      class="px-3 py-1 text-xs font-semibold bg-red-200 text-red-800 rounded-full"
-                    >
-                      Prima Scossa
-                    </span>
-                  </div>
-                  <p
-                    class="text-red-800 text-base leading-relaxed text-justify"
-                  >
-                    Violenta scossa alle ore 3 del mattino. Colpisce Umbria
-                    meridionale, Lazio settentrionale e Abruzzo orientale. 800
-                    morti nel distretto di Leonessa.
-                  </p>
-                </div>
-
-                <!-- 16 Gennaio 1703 -->
-                <div
-                  class="bg-orange-50 rounded-xl p-6 border border-gray-200 shadow-md hover:shadow-lg transition-all duration-300"
-                >
-                  <div class="flex items-center justify-between mb-4">
-                    <h4 class="text-xl font-bold text-orange-900">
-                      16 Gennaio 1703
-                    </h4>
-                    <span
-                      class="px-3 py-1 text-xs font-semibold bg-orange-200 text-orange-800 rounded-full"
-                    >
-                      Seconda Scossa
-                    </span>
-                  </div>
-                  <p
-                    class="text-orange-800 text-base leading-relaxed text-justify"
-                  >
-                    Nuova devastante scossa nella stessa area. Ulteriori
-                    distruzioni e crolli. Diciannove centri rasi al suolo.
-                  </p>
-                </div>
-
-                <!-- 2 Febbraio 1703 -->
-                <div
-                  class="bg-yellow-50 rounded-xl p-6 border border-gray-200 shadow-md hover:shadow-lg transition-all duration-300"
-                >
-                  <div class="flex items-center justify-between mb-4">
-                    <h4 class="text-xl font-bold text-yellow-900">
-                      2 Febbraio 1703
-                    </h4>
-                    <span
-                      class="px-3 py-1 text-xs font-semibold bg-amber-100 text-amber-800 rounded-full"
-                    >
-                      Scossa Principale
-                    </span>
-                  </div>
-                  <p
-                    class="text-yellow-900 text-base leading-relaxed text-justify"
-                  >
-                    <strong>Ore 11:05</strong> - Magnitudo 6.65. Devastazione di L'Aquila.
-                    <strong>Piedelpoggio distrutto</strong> insieme a Viesci e San
-                    Clemente.
-                  </p>
-                </div>
-
-                <!-- 1703-1705 -->
-                <div
-                  class="bg-stone-50 rounded-xl p-6 border border-gray-200 shadow-md hover:shadow-lg transition-all duration-300"
-                >
-                  <div class="flex items-center justify-between mb-4">
-                    <h4 class="text-xl font-bold text-stone-900">1703-1705</h4>
-                    <span
-                      class="px-3 py-1 text-xs font-semibold bg-stone-200 text-stone-800 rounded-full"
-                    >
-                      Sequenza Sismica
-                    </span>
-                  </div>
-                  <p
-                    class="text-stone-800 text-base leading-relaxed text-justify"
-                  >
-                    La sequenza sismica continua per oltre due anni con scosse
-                    frequenti fino al 1705, seminando terrore in tutto
-                    l'Appennino centrale.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Sezione Documenti Storici -->
-            <div class="mt-12 pt-8 border-t border-gray-200">
-              <h3 class="text-xl font-bold text-gray-900 mb-8 text-center">
-                Documenti Storici
-              </h3>
-
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Terremoto effetti ambiente.pdf -->
-                <div
-                  class="group bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6 border border-gray-200 shadow-md hover:shadow-lg transition-all duration-300 flex flex-col h-full"
-                >
-                  <div class="flex items-start space-x-4 mb-4 flex-1">
-                    <div
-                      class="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300"
-                    >
-                      <svg
-                        class="w-6 h-6 text-white"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"
-                        ></path>
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 class="text-lg font-semibold text-green-900 mb-1">
-                        Effetti Ambientali
-                      </h3>
-                      <p class="text-green-700 text-base">
-                        Impatto del terremoto sull'ambiente e territorio
-                      </p>
-                    </div>
-                  </div>
-                  <div class="pl-16 mt-auto">
-                    <a
-                      href="/documents/Terremoto/Terremoto%20effetti%20ambiente.pdf"
-                      target="_blank"
-                      class="pdf-button inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 text-base font-medium w-full justify-center sm:w-auto shadow-sm hover:shadow-md"
-                    >
-                      <svg
-                        class="w-4 h-4 mr-2"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        ></path>
-                      </svg>
-                      Visualizza PDF
-                    </a>
-                  </div>
-                </div>
-
-                <!-- terremoto notizie demografiche.pdf -->
-                <div
-                  class="group bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6 border border-gray-200 shadow-md hover:shadow-lg transition-all duration-300 flex flex-col h-full"
-                >
-                  <div class="flex items-start space-x-4 mb-4 flex-1">
-                    <div
-                      class="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300"
-                    >
-                      <svg
-                        class="w-6 h-6 text-white"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                        ></path>
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 class="text-lg font-semibold text-blue-900 mb-1">
-                        Notizie Demografiche
-                      </h3>
-                      <p class="text-blue-700 text-base">
-                        Dati demografici e statistiche delle vittime
-                      </p>
-                    </div>
-                  </div>
-                  <div class="pl-16 mt-auto">
-                    <a
-                      href="/documents/Terremoto/terremoto%20notizie%20demografiche.pdf"
-                      target="_blank"
-                      class="pdf-button inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200 text-base font-medium w-full justify-center sm:w-auto shadow-sm hover:shadow-md"
-                    >
-                      <svg
-                        class="w-4 h-4 mr-2"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        ></path>
-                      </svg>
-                      Visualizza PDF
-                    </a>
-                  </div>
-                </div>
-
-                <!-- terremoto risposte istituzioniali.pdf -->
-                <div
-                  class="group bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6 border border-gray-200 shadow-md hover:shadow-lg transition-all duration-300 flex flex-col h-full"
-                >
-                  <div class="flex items-start space-x-4 mb-4 flex-1">
-                    <div
-                      class="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300"
-                    >
-                      <svg
-                        class="w-6 h-6 text-white"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                        ></path>
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 class="text-lg font-semibold text-purple-900 mb-1">
-                        Risposte Istituzionali
-                      </h3>
-                      <p class="text-purple-700 text-base">
-                        Interventi e misure adottate dalle istituzioni
-                      </p>
-                    </div>
-                  </div>
-                  <div class="pl-16 mt-auto">
-                    <a
-                      href="/documents/Terremoto/terremoto%20risposte%20istituzioniali.pdf"
-                      target="_blank"
-                      class="pdf-button inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors duration-200 text-base font-medium w-full justify-center sm:w-auto shadow-sm hover:shadow-md"
-                    >
-                      <svg
-                        class="w-4 h-4 mr-2"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        ></path>
-                      </svg>
-                      Visualizza PDF
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Documento storico -->
-        <div class="max-w-6xl mx-auto mb-16">
-          <div
-            class="bg-white/90 backdrop-blur-sm rounded-xl sm:rounded-2xl shadow-xl border border-gray-200 p-6 md:p-12"
-          >
-            <div class="flex items-start space-x-6 mb-8">
-              <div class="flex-shrink-0">
-                <div
-                  class="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-amber-500 to-yellow-600 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
-                >
-                  <svg
-                    class="w-6 h-6 sm:w-8 sm:h-8 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    ></path>
-                  </svg>
-                </div>
-              </div>
-              <div class="flex-1">
-                <h2 class="text-1xl sm:text-3xl font-bold text-gray-900">
-                  Testimonianza Storica di Casanova
-                </h2>
-                <div class="flex flex-wrap gap-2 mt-4">
-                  <span
-                    class="px-3 py-1 text-xs md:text-base font-medium bg-amber-100 text-amber-800 rounded-full text-base font-medium"
-                    >Documento Originale</span
-                  >
-                  <span
-                    class="px-3 py-1 text-xs md:text-base font-medium bg-yellow-100 text-yellow-800 rounded-full text-base font-medium"
-                    >14 Gennaio 1703</span
-                  >
-                  <span
-                    class="px-3 py-1 text-xs md:text-base font-medium bg-orange-100 text-orange-800 rounded-full text-base font-medium"
-                    >Casanova</span
-                  >
-                </div>
-              </div>
-            </div>
-
-            <div class="mt-8">
-              <div class="text-center mb-10">
-                <p class="text-lg font-semibold text-gray-400 mb-2">I.M.I</p>
-                <p class="text-2xl font-bold text-gray-900 tracking-tight">
-                  Ad perpetuam rei memoriam
-                </p>
-                <p class="text-lg text-gray-500 mt-2 font-medium">
-                  14 gennaio 1703
-                </p>
-              </div>
-
-              <div
-                class="prose prose-slate max-w-none text-gray-700 leading-relaxed space-y-6 text-justify"
-              >
-                <p class="text-base md:text-lg italic text-gray-700">
-                  Circa le due ore della notte, giorno di domenica li <strong
-                    >14 gennaio 1703</strong
-                  > fù così <strong>terribile terremoto</strong>, che si credè
-                  essere già la vigilia del giorno del giudizio universale,
-                  perché con lo strepitio e sgomento dello scotimento della
-                  terra ci fù accompagnato un <strong
-                    >vento grandissimo ed una pioggia tanto grande</strong
-                  >, che convenne a molti perire sotto le macerie e ruine del
-                  terremoto per non restare annegati nell'acqua.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  Fù cosi terribile terremoto che alle prime scosse di ore tre
-                  che furono in un medesimo tempo, che restarono morti nel
-                  <strong>distretto di Leonessa ottocento persone</strong>,
-                  numero grande di animali, il castello di <strong
-                    >Terzone, S. Angelo, Pianezza, Colle Secco e Vallimpuni
-                    spianati affatto</strong
-                  >; e l'altre ville parte diroccate e parte con le case mezze
-                  rotte.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  Solo questa villa di <strong>Casanova e Vallunga</strong> con il
-                  piano di Leonessa <strong>restarono in piedi</strong>.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  <strong>Leonessa restò dannificata</strong> dentro di essa con la
-                  ruina di S.Pietro che cadè la chiesa, la tribuna di S.Francesco,
-                  il palazzo priorale, quello della cura di S.Spirito, e molte case
-                  caderono, li <strong
-                    >morti dentro di essa furono quarantadue</strong
-                  >.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  A quella sera seguì il <strong
-                    >moto continuo della terra per quarantotto ore</strong
-                  > di moto che fù forzata ogni persona uscir fuori in campagna con
-                  lasciare la casa e le sue robe in abbandono per salvare la propria
-                  vita.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  E fra le dette quarantotto ore vi furono quasi ad ogni ora
-                  scosse di terra che pare volesse aprirsi.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  Passate le quarantotto ore, ogni giorno si fecero sentire
-                  altre scosse con così grave timore che ognuno aveva la morte
-                  davanti gli occhi e seguitarono notte e giorno dedicato alla
-                  B. vergine Maria.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  Già si credeva che Dio avesse per sua misericordia placato il
-                  suo sdegno, quando circa le 18 ore del detto <strong
-                    >2 febbraio</strong
-                  > si fè sentire si terribile e così lungo terremoto con scosse in
-                  un medesimo tempo che quelle ville e case che non erano cadute nelli
-                  antecedenti terremoti, caddero e in quei interno restarono distrutte,
-                  <strong>Viesci, San Clemente e Piedelpoggio</strong>.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  Si senti poi che la <strong
-                    >città di Aquila restò subissata</strong
-                  > e vi morirono circa <strong>quattromila persone</strong> e come
-                  si dice, si è fatto il conto che nei luoghi offesi dal terremoto
-                  in tutto siano morti circa <strong>22000 persone</strong>.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  A quello del 2 febbraio oltre agli altri seguiti ogni dì
-                  mediocri e gagliardi ne seguì un altro parimenti terribile nel
-                  giorno di Pasqua e poi sempre seguirono ma non con tanta
-                  veemenza e terrore ne così spesso e ancora si vanno sentendo
-                  benché sia li 28 settembre dell'anno 1704 che si scrive questa
-                  data memorabile.
-                </p>
-
-                <p class="text-base md:text-lg">
-                  Questa villa di Casanova che <strong
-                    >rimase tutta in piedi</strong
-                  > senza perire nessuna persona fecero <strong
-                    >voto assieme al curato</strong
-                  >, e solenne giuramento di celebrare la festività del SS.mo
-                  nome di Gesù il 14 gennaio di ogni anno con quella pietà e
-                  magnificenza che lo permetterà la devozione di confessarsi e
-                  comunicarsi in ringraziamento di tanto <strong
-                    >benefizio ricevuto</strong
-                  >, per restare tutti vivi e salvi e non aver ricevuto offesa
-                  ne alla vita e ne nella roba.
-                </p>
-              </div>
-
-              <div class="mt-12 pt-8 border-t border-gray-100 italic">
-                <p class="text-base text-gray-500 text-center leading-relaxed">
-                  La presente memoria è stata copiata sull'originale fatta dal
-                  Giovannantonio Petroni, conservata nell'archivio parrocchiale
-                  di Vallunga.<br />
-                  Ricopiata da Vannimartini Don Lorenzo li 26.8.1952<br />
-                  Riscritta il 28-8-1954 da Giovanni Lalle.
-                </p>
-              </div>
-            </div>
-          </div>
+  <!-- ============================================================ cronologia -->
+  <section class="sec s-dark" id="cronologia">
+    <div class="wrap">
+      <div class="sh solo">
+        <div>
+          <p class="kicker k-acc">Dal 14 gennaio 1703 al 1705</p>
+          <h2 class="display h-l" data-split>Cronologia degli Eventi Principali</h2>
         </div>
       </div>
-    </section>
-  </main>
+      <Sismogramma class="tr-traccia" picchi={[{ x: 0.06, h: 0.6 }, { x: 0.31, h: 0.75 }, { x: 0.56, h: 1 }, { x: 0.8, h: 0.3 }, { x: 0.88, h: 0.22 }]} seme={3} alta={110} />
+      <ol class="tr-crono" data-stagger>
+        {cronologia.map((c, i) => (
+          <li class:list={{ main: i === 2 }}>
+            <span class="kicker">{c.l}</span>
+            <h3>{c.d}</h3>
+            <p set:html={c.p} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
 
-  <style>
-    .animate-fade-in {
-      animation: fadeIn 1s ease-out;
-    }
+  <!-- ============================================================ documenti -->
+  <section class="sec s-bg2" id="documenti">
+    <div class="wrap">
+      <div class="sh">
+        <div>
+          <p class="kicker k-acc">Da leggere</p>
+          <h2 class="display h-l" data-split>Documenti Storici</h2>
+        </div>
+        <p data-up>Tre documenti in PDF: si aprono in una nuova scheda.</p>
+      </div>
+      <div class="list" data-stagger>
+        {documenti.map((d) => (
+          <a href={d.h} target="_blank" rel="noopener">
+            <div><span class="li-k">PDF</span><h3>{d.t}</h3><p>{d.p}</p></div>
+            <span class="li-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18 18 6M8.5 6H18v9.5" /></svg></span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
 
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
+  <!-- ============================================================ testimonianza di Casanova -->
+  <section class="sec s-bg" id="casanova">
+    <div class="wrap">
+      <div class="sh">
+        <div>
+          <p class="dateline"><span>Documento Originale</span> <span>14 Gennaio 1703</span> <span>Casanova</span></p>
+          <h2 class="display h-l" data-split>Testimonianza Storica di Casanova</h2>
+        </div>
+        <p data-up>Una memoria scritta mentre la terra tremava ancora, conservata nell'archivio parrocchiale di Vallunga.</p>
+      </div>
 
-    /* Assicura che i pulsanti PDF siano visibili */
-    .pdf-button {
-      position: relative !important;
-      z-index: 10 !important;
-      display: inline-flex !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-      pointer-events: auto !important;
-      background-color: inherit !important;
-      color: white !important;
-      border: none !important;
-      outline: none !important;
-    }
+      <article class="tr-doc">
+        <header class="tr-doc-h" data-up>
+          <p>I.M.I</p>
+          <p class="tr-lat">Ad perpetuam rei memoriam</p>
+          <p class="kicker">14 gennaio 1703</p>
+        </header>
 
-    /* Stili specifici per ogni colore di pulsante */
-    .bg-green-600 {
-      background-color: #059669 !important;
-    }
+        <div class="tr-doc-b">
+          <div class="prose first tr-testo" data-up>
+            <p>Circa le due ore della notte, giorno di domenica li <strong>14 gennaio 1703</strong> fù così <strong>terribile terremoto</strong>, che si credè essere già la vigilia del giorno del giudizio universale, perché con lo strepitio e sgomento dello scotimento della terra ci fù accompagnato un <strong>vento grandissimo ed una pioggia tanto grande</strong>, che convenne a molti perire sotto le macerie e ruine del terremoto per non restare annegati nell'acqua.</p>
+            <p>Fù cosi terribile terremoto che alle prime scosse di ore tre che furono in un medesimo tempo, che restarono morti nel <strong>distretto di Leonessa ottocento persone</strong>, numero grande di animali, il castello di <strong>Terzone, S. Angelo, Pianezza, Colle Secco e Vallimpuni spianati affatto</strong>; e l'altre ville parte diroccate e parte con le case mezze rotte.</p>
+          </div>
+          <aside class="tr-marg" data-up><b>800</b><span>morti nel distretto di Leonessa</span></aside>
+        </div>
 
-    .bg-blue-600 {
-      background-color: #2563eb !important;
-    }
+        <blockquote class="quote tr-q" data-up>si credè essere già la vigilia del giorno del giudizio universale</blockquote>
 
-    .bg-purple-600 {
-      background-color: #9333ea !important;
-    }
+        <div class="tr-doc-b">
+          <div class="prose tr-testo" data-up>
+            <p>Solo questa villa di <strong>Casanova e Vallunga</strong> con il piano di Leonessa <strong>restarono in piedi</strong>.</p>
+            <p><strong>Leonessa restò dannificata</strong> dentro di essa con la ruina di S.Pietro che cadè la chiesa, la tribuna di S.Francesco, il palazzo priorale, quello della cura di S.Spirito, e molte case caderono, li <strong>morti dentro di essa furono quarantadue</strong>.</p>
+            <p>A quella sera seguì il <strong>moto continuo della terra per quarantotto ore</strong> di moto che fù forzata ogni persona uscir fuori in campagna con lasciare la casa e le sue robe in abbandono per salvare la propria vita.</p>
+            <p>E fra le dette quarantotto ore vi furono quasi ad ogni ora scosse di terra che pare volesse aprirsi.</p>
+            <p>Passate le quarantotto ore, ogni giorno si fecero sentire altre scosse con così grave timore che ognuno aveva la morte davanti gli occhi e seguitarono notte e giorno dedicato alla B. vergine Maria.</p>
+          </div>
+          <aside class="tr-marg" data-up><b>48</b><span>ore di moto continuo della terra</span></aside>
+        </div>
 
-    /* Assicura che il titolo sia visibile */
-    h1,
-    h2,
-    h3 {
-      visibility: visible !important;
-      opacity: 1 !important;
-      display: block !important;
-    }
+        <div class="tr-doc-b tr-crollo">
+          <div class="prose tr-testo" data-up>
+            <p>Già si credeva che Dio avesse per sua misericordia placato il suo sdegno, quando circa le 18 ore del detto <strong>2 febbraio</strong> si fè sentire si terribile e così lungo terremoto con scosse in un medesimo tempo che quelle ville e case che non erano cadute nelli antecedenti terremoti, caddero e in quei interno restarono distrutte, <strong class="hl">Viesci, San Clemente e Piedelpoggio</strong>.</p>
+            <p>Si senti poi che la <strong>città di Aquila restò subissata</strong> e vi morirono circa <strong>quattromila persone</strong> e come si dice, si è fatto il conto che nei luoghi offesi dal terremoto in tutto siano morti circa <strong>22000 persone</strong>.</p>
+            <p>A quello del 2 febbraio oltre agli altri seguiti ogni dì mediocri e gagliardi ne seguì un altro parimenti terribile nel giorno di Pasqua e poi sempre seguirono ma non con tanta veemenza e terrore ne così spesso e ancora si vanno sentendo benché sia li 28 settembre dell'anno 1704 che si scrive questa data memorabile.</p>
+          </div>
+          <aside class="tr-marg" data-up><b>2 febbraio</b><span>Viesci, San Clemente e Piedelpoggio restano distrutte</span></aside>
+        </div>
 
-    /* Forza la visibilità di tutti gli elementi di testo */
-    .text-transparent {
-      background-clip: text !important;
-      -webkit-background-clip: text !important;
-      color: transparent !important;
-      background-image: linear-gradient(
-        to right,
-        #7f1d1d,
-        #dc2626,
-        #ea580c
-      ) !important;
-    }
+        <div class="tr-voto mt-l" data-up>
+          <p class="kicker">Il voto</p>
+          <p>Questa villa di Casanova che <strong>rimase tutta in piedi</strong> senza perire nessuna persona fecero <strong>voto assieme al curato</strong>, e solenne giuramento di celebrare la festività del SS.mo nome di Gesù il 14 gennaio di ogni anno con quella pietà e magnificenza che lo permetterà la devozione di confessarsi e comunicarsi in ringraziamento di tanto <strong>benefizio ricevuto</strong>, per restare tutti vivi e salvi e non aver ricevuto offesa ne alla vita e ne nella roba.</p>
+        </div>
 
-    /* Migliora la giustificazione del testo */
-    .text-justify {
-      text-align: justify !important;
-      text-justify: inter-word;
-      hyphens: auto;
-    }
-  </style>
-</DefaultLayout>
+        <footer class="tr-fonte" data-up>
+          <p>La presente memoria è stata copiata sull'originale fatta dal Giovannantonio Petroni, conservata nell'archivio parrocchiale di Vallunga.<br /> Ricopiata da Vannimartini Don Lorenzo li 26.8.1952<br /> Riscritta il 28-8-1954 da Giovanni Lalle.</p>
+        </footer>
+      </article>
+    </div>
+  </section>
+
+  <Next href="/info/universita-agraria" title="Università Agraria" theme="ginestra" />
+</PageLayout>
+
+<style is:global>
+  /* testata: il tracciato del sismografo attraversa il fondo */
+  .tr-sismo { position: absolute; left: 0; right: 0; bottom: 30%; z-index: 1; color: var(--acc2); opacity: .55; pointer-events: none; }
+  @media (max-width: 900px) { .tr-sismo { bottom: 34px; opacity: .45; } }
+
+  .tr-seq { margin-top: 0; }
+  .tr-band { font: 800 clamp(26px, 3.3vw, 58px)/1.06 var(--f-display); font-stretch: 80%; letter-spacing: -.012em; max-width: 30ch; }
+  .tr-band strong { font-weight: 900; text-transform: uppercase; }
+
+  /* cronologia: quattro colonne sotto la traccia del sismografo */
+  .tr-traccia { color: var(--acc2); margin-bottom: 26px; }
+  .tr-crono { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2vw, 34px); }
+  .tr-crono li { border-top: 3px solid color-mix(in srgb, var(--on-dark) 30%, transparent); padding-top: 22px; }
+  .tr-crono li.main { border-top-color: var(--acc2); }
+  .tr-crono .kicker { color: var(--acc2); }
+  .tr-crono h3 { font: 900 clamp(34px, 3.4vw, 60px)/.88 var(--f-display); font-stretch: 64%; text-transform: uppercase; margin: 14px 0 14px; }
+  .tr-crono p { opacity: .85; font-size: 16px; }
+  .tr-crono li.main h3 { color: var(--acc2); }
+  @media (max-width: 900px) { .tr-crono { grid-template-columns: 1fr 1fr; row-gap: 40px; } }
+  @media (max-width: 560px) { .tr-crono { grid-template-columns: minmax(0, 1fr); } }
+
+  /* la testimonianza: impaginata come un documento d'archivio, con i numeri a margine */
+  .tr-doc { max-width: 1100px; margin: 0 auto; }
+  .tr-doc-h { text-align: center; padding-bottom: clamp(30px, 5vh, 56px); margin-bottom: clamp(30px, 5vh, 56px); border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+  .tr-doc-h p:first-child { font: 900 clamp(24px, 2vw, 32px)/1 var(--f-display); letter-spacing: .5em; margin-right: -.5em; }
+  .tr-lat { font: italic 600 clamp(26px, 2.6vw, 44px)/1.1 var(--f-text); margin: 14px 0 12px; color: var(--acc); }
+  .tr-doc-b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 260px); gap: clamp(24px, 5vw, 90px); align-items: start; }
+  .tr-doc-b + .tr-doc-b { margin-top: clamp(40px, 7vh, 80px); }
+  .tr-testo { max-width: 66ch; }
+  .tr-testo p { font-style: italic; }
+  .tr-testo strong { font-style: normal; }
+  .tr-marg { position: sticky; top: 110px; border-top: 3px solid var(--acc); padding-top: 16px; }
+  .tr-marg b { display: block; font: 900 clamp(54px, 5vw, 92px)/.84 var(--f-display); font-stretch: 62%; color: var(--acc); text-transform: uppercase; }
+  .tr-marg span { display: block; margin-top: 10px; font-size: 15px; opacity: .8; }
+  .tr-q { max-width: 22ch; margin: clamp(60px, 10vh, 110px) auto; text-align: center; }
+  .tr-q::before { margin: 0 auto; }
+  /* il voto: al centro, tra due filetti, come la chiusa del documento */
+  .tr-voto { max-width: 820px; margin-left: auto; margin-right: auto; padding: clamp(30px, 5vh, 50px) 0; border-top: 3px solid var(--acc); border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); text-align: center; }
+  .tr-voto .kicker { color: var(--acc); }
+  .tr-voto p:last-child { margin-top: 14px; font-size: clamp(19px, 1.45vw, 23px); line-height: 1.6; }
+  .tr-fonte { margin-top: 34px; font-size: 14.5px; opacity: .7; text-align: center; line-height: 1.7; }
+  @media (max-width: 760px) {
+    .tr-doc-b { grid-template-columns: minmax(0, 1fr); }
+    .tr-marg { position: static; order: -1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    .tr-marg span { margin-top: 0; }
+  }
+</style>

@@ -38,7 +38,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const mittente = [nome, cognome].filter(Boolean).join(' ');
-    const subject = mittente ? `💡 Nuova idea da ${mittente}` : '💡 Nuova idea (anonima)';
+    const subject = mittente ? `Nuova idea da ${mittente}` : 'Nuova idea (anonima)';
     const html = buildIdeaEmail({
       nome: nome || undefined,
       cognome: cognome || undefined,

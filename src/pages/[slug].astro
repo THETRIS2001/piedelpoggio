@@ -1,11 +1,13 @@
 ---
+// Pagine scritte in Markdown nella raccolta "pages" (oggi vuota): stessa testata e stessa tipografia del resto del sito.
 export const prerender = true;
 
-import { getCollection } from 'astro:content';
-import DefaultLayout from '../layouts/DefaultLayout.astro';
+import { getCollection } from "astro:content";
+import PageLayout from "../layouts/PageLayout.astro";
+import PageHero from "../components/site/PageHero.astro";
 
 export async function getStaticPaths() {
-  const pages = await getCollection('pages', ({ data }) => data.published);
+  const pages = await getCollection("pages", ({ data }) => data.published);
   return pages.map((item) => ({
     params: { slug: item.slug },
     props: { item },
@@ -14,32 +16,37 @@ export async function getStaticPaths() {
 
 const { item } = Astro.props;
 const { Content } = await item.render();
+// titoli lunghi su più righe, circa 14 lettere per riga
+const righe = String(item.data.title)
+  .split(" ")
+  .reduce<string[]>((r, p) => {
+    const u = r[r.length - 1];
+    u && (u + " " + p).length <= 14 ? (r[r.length - 1] = u + " " + p) : r.push(p);
+    return r;
+  }, []);
 ---
 
-<DefaultLayout 
-  title={`${item.data.title} - Piedelpoggio`} 
-  description={`${item.data.title} - Informazioni su Piedelpoggio, antico borgo nel cuore del Lazio`}
->
-  <article class="container mx-auto px-4 py-8">
-    <!-- Breadcrumb -->
-    <nav class="mb-8">
-      <ol class="flex items-center space-x-2 text-sm text-gray-500">
-        <li><a href="/" class="hover:text-primary-600">Home</a></li>
-        <li>/</li>
-        <li class="text-gray-900">{item.data.title}</li>
-      </ol>
-    </nav>
-
-    <!-- Header della pagina -->
-    <header class="mb-8">
-      <h1 class="text-4xl font-bold text-gray-900 mb-4">
-        {item.data.title}
-      </h1>
-    </header>
-
-    <!-- Contenuto della pagina -->
-    <div class="prose prose-base sm:prose-lg max-w-none">
-      <Content />
+<PageLayout title={item.data.title} description={`${item.data.title} - Informazioni su Piedelpoggio, antico borgo nel cuore del Lazio`} theme="cielo">
+  <PageHero title={righe.join("\n")} crumb={null} maxVh={24} />
+  <section class="sec s-bg">
+    <div class="wrap">
+      <article class="prose md-prosa" data-up>
+        <Content />
+      </article>
     </div>
-  </article>
-</DefaultLayout>
+  </section>
+</PageLayout>
+
+<style is:global>
+  .md-prosa { max-width: 70ch; font-size: clamp(17px, 1.2vw, 19px); line-height: 1.7; }
+  .md-prosa > * + * { margin-top: 1em; }
+  .md-prosa h2 { margin-top: 2em; font: 900 clamp(32px, 3.4vw, 56px)/.92 var(--f-display); font-stretch: 64%; text-transform: uppercase; }
+  .md-prosa h3 { margin-top: 1.6em; font: 900 clamp(24px, 2.2vw, 34px)/.95 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+  .md-prosa a { color: var(--acc); text-decoration: underline; text-underline-offset: 4px; }
+  .md-prosa ul, .md-prosa ol { padding-left: 1.3em; }
+  .md-prosa ul { list-style: none; padding-left: 0; }
+  .md-prosa ul li { position: relative; padding-left: 22px; }
+  .md-prosa ul li::before { content: ""; position: absolute; left: 0; top: .78em; width: 10px; height: 2px; background: var(--acc); }
+  .md-prosa blockquote { padding-left: 22px; border-left: 3px solid var(--acc); font-style: italic; }
+  .md-prosa img { border-radius: 4px; }
+</style>

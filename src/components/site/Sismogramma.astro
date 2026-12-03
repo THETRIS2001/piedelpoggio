@@ -1,0 +1,30 @@
+---
+// Traccia di un sismografo disegnata in SVG: rumore di fondo e picchi nei punti indicati (0..1 sulla larghezza).
+// Si disegna da sinistra a destra quando entra in vista.
+interface Props { picchi?: { x: number; h: number }[]; seme?: number; class?: string; alta?: number }
+const { picchi = [{ x: 0.2, h: 0.55 }, { x: 0.34, h: 0.7 }, { x: 0.62, h: 1 }], seme = 7, alta = 120 } = Astro.props;
+let s = seme;
+const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+const W = 1600, H = alta, mid = H / 2;
+const pts: string[] = [];
+for (let i = 0; i <= 400; i++) {
+  const x = i / 400;
+  let amp = 0.035 + rnd() * 0.04;
+  for (const p of picchi) {
+    const d = (x - p.x) / 0.018;
+    if (d > -0.6) amp += p.h * Math.exp(-Math.max(0, d) * 0.55) * (d < 0 ? 0 : 1);
+  }
+  const y = mid + (rnd() * 2 - 1) * amp * (H / 2) * 0.96;
+  pts.push(`${(x * W).toFixed(1)},${y.toFixed(1)}`);
+}
+---
+<svg class:list={["sismo", Astro.props.class]} data-up viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+  <polyline points={pts.join(" ")} pathLength="1" />
+</svg>
+<style is:global>
+  .sismo { display: block; width: 100%; height: auto; overflow: visible; }
+  .sismo polyline { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .js .sismo polyline { stroke-dashoffset: 1; }
+  .js .sismo.in polyline { stroke-dashoffset: 0; transition: stroke-dashoffset 3.2s cubic-bezier(.45, 0, .2, 1) .2s; }
+  .reduce .sismo polyline { stroke-dashoffset: 0 !important; }
+</style>
