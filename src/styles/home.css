@@ -1058,3 +1058,24 @@ body.pdp { overscroll-behavior-x: none; }
 /* dall'alto: su iPhone le barre di Safari si chiudono mentre scorri e lo schermo si allunga.
    Con 100svh il riquadro restava più corto: sotto compariva una fascia e lo scudo veniva tagliato. Ora è alto quanto lo schermo pieno */
 .alto-sticky { height: 100vh; height: 100lvh; }
+
+/* ---------------------------------------------------------------- un giro in paese: angoli veri scontornati, appoggiati sulla stessa linea */
+.giro { margin-top: clamp(64px, 11vh, 130px); }
+.giro-k { margin-bottom: clamp(18px, 3vh, 34px); }
+.giro-fila { display: flex; align-items: flex-end; justify-content: center; padding: 0 var(--pad); }
+.giro-fila .g { display: block; flex: none; height: auto; max-width: none; position: relative; filter: drop-shadow(0 14px 18px rgba(20,36,58,.12)); }
+.g-targa { width: min(7vw, 120px); margin: 0 1.2vw min(12vw, 200px) 0; rotate: -3deg; }
+.g-casa-arco { width: min(20vw, 330px); z-index: 1; }
+.g-arco { width: min(13vw, 215px); margin-left: -1.2vw; }
+.g-casa-scale { width: min(11vw, 185px); margin-left: -.6vw; }
+.g-fontanile { width: min(15vw, 250px); margin-left: -1.6vw; z-index: 2; }
+.g-carriola { width: min(14vw, 235px); margin-left: -1vw; z-index: 2; }
+@media (max-width: 760px) {
+  .giro-fila { flex-wrap: wrap; row-gap: 22px; }
+  .g-casa-arco { order: 1; width: 37vw; }
+  .g-arco { order: 2; width: 27vw; margin-left: -2vw; }
+  .g-casa-scale { order: 3; width: 23vw; margin-left: -1vw; }
+  .g-targa { order: 4; width: 17vw; margin: 0 2vw 16vw 0; }
+  .g-fontanile { order: 5; width: 37vw; margin-left: 0; }
+  .g-carriola { order: 6; width: 33vw; margin-left: -1vw; }
+}
