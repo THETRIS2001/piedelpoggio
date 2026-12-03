@@ -1119,12 +1119,14 @@ body.pdp { overscroll-behavior-x: none; }
     animation-timeline: scroll(root block); animation-range-start: var(--est-a, 0px); animation-range-end: var(--est-b, 1px);
   }
   .sda .est-pin.corre .est-track { animation-name: est-scorri; will-change: translate; }
-  .sda .est-pin.corre .est-bar i { animation-name: est-riempi; }
+  /* la barra si riempie facendo scorrere il colore da sinistra (translate, come foto e carriola): uno scaleX che parte da 0
+     Safari non lo aggiorna in tempo reale */
+  .sda .est-pin.corre .est-bar i { transform: none; animation-name: est-riempi; }
   .sda .est-pin.corre .cut-carriola { animation-name: est-spingi; }
   /* valori fissi, senza variabili: così Safari (da iOS 26.4) muove foto, carriola e barra nel processo che fa
      scorrere la pagina, in sincronia col dito, e la fascia ferma non trema. 100% = la larghezza dell'elemento stesso */
   @keyframes est-scorri { from { translate: 0 0; } to { translate: calc(100vw - 100%) 0; } }
-  @keyframes est-riempi { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes est-riempi { from { translate: -100% 0; } to { translate: 0 0; } }
   @keyframes est-spingi { from { translate: 0 0; } to { translate: calc(100vw - 2 * clamp(18px, 3.6vw, 64px) - 100%) 0; } }
 }
 
