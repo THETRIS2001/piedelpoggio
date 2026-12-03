@@ -1103,20 +1103,28 @@ body.pdp { overscroll-behavior-x: none; }
   .est-via .est-bar { margin-top: 74px; }
   .cut-carriola { width: 96px; }
 }
-/* sul telefono: scorrendo la pagina le foto vanno di lato, la carriola corre sulla barra e la barra si riempie, tutto insieme.
-   La fascia non si ferma (niente sticky: su iPhone gli elementi fermi mossi dallo scorrimento tremano), quindi il
-   giro delle foto avviene mentre la fascia attraversa lo schermo. Lo fa il browser (scroll-driven); le distanze
-   --est-dist e --est-via le misura home.ts */
+/* sul telefono, come sul computer: quando le foto arrivano a metà schermo la fascia si ferma, scorrendo le foto vanno
+   di lato (con la carriola e la barra) e la fascia riparte solo a giro finito.
+   - la fascia ferma è "sticky", più bassa dello schermo e centrata con le svh (unità che non cambiano quando
+     Safari mostra o nasconde le barre): così iPhone non la fa tremare;
+   - il movimento lo fa il browser (scroll-driven) sulla posizione di scorrimento della pagina, tra due punti
+     esatti in pixel (--est-a, --est-b) che misura home.ts insieme a --est-h, --est-dist e --est-via */
 @media (max-width: 900px), (pointer: coarse) {
-  .sda .est-pin.corre { view-timeline-name: --est; }
+  .sda .est-pin.corre { height: calc(var(--est-h, 480px) + var(--est-dist, 0px)); }
+  .sda .est-pin.corre .est-sticky { position: sticky; top: calc((100svh - var(--est-h, 480px)) / 2); transform: translateZ(0); }
   .sda .est-pin.corre .est-scroller { overflow: visible; scroll-snap-type: none; }
-  .sda .est-pin.corre .est-track { will-change: translate; animation: est-scorri linear both; animation-timeline: --est; animation-range: cover 10% cover 85%; }
-  .sda .est-pin.corre .est-bar i { animation: est-riempi linear both; animation-timeline: --est; animation-range: cover 10% cover 85%; }
-  .sda .est-pin.corre .cut-carriola { animation: est-spingi linear both; animation-timeline: --est; animation-range: cover 10% cover 85%; }
+  .sda .est-pin.corre :is(.est-track, .est-bar i, .cut-carriola) {
+    animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both;
+    animation-timeline: scroll(root block); animation-range-start: var(--est-a, 0px); animation-range-end: var(--est-b, 1px);
+  }
+  .sda .est-pin.corre .est-track { animation-name: est-scorri; will-change: translate; }
+  .sda .est-pin.corre .est-bar i { animation-name: est-riempi; }
+  .sda .est-pin.corre .cut-carriola { animation-name: est-spingi; }
   @keyframes est-scorri { from { translate: 0 0; } to { translate: calc(-1 * var(--est-dist, 0px)) 0; } }
   @keyframes est-riempi { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes est-spingi { from { translate: 0 0; } to { translate: var(--est-via, 0px) 0; } }
 }
+
 
 
 

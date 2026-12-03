@@ -426,21 +426,45 @@ if (track && bar && scroller) {
     });
   });
   mm.add("(max-width: 900px), (pointer: coarse)", () => {
-    // sul telefono: scorrendo la pagina le foto vanno di lato, la carriola corre e la barra si riempie
-    // (lo fa il browser, CSS scroll-driven). Qui si misurano solo le distanze.
+    // sul telefono, come sul computer: la fascia si ferma a metà schermo e scorrendo le foto vanno di lato.
+    // Il movimento lo fa il browser (CSS scroll-driven); qui si misurano le distanze e i due punti di scorrimento
+    // (in pixel) tra cui la fascia resta ferma. Si rimisura se cambia l'altezza della pagina (foto che si caricano).
     const pin = $("#est-pin");
-    if (pin && sda && !reduce) {
-      const misura = () => {
-        pin.style.setProperty("--est-dist", Math.max(0, track.scrollWidth - innerWidth).toFixed(0) + "px");
-        pin.style.setProperty("--est-via", Math.max(0, bar.offsetWidth - (carriola ? carriola.offsetWidth : 0)).toFixed(0) + "px");
+    const ferma = pin?.querySelector<HTMLElement>(".est-sticky");
+    if (pin && ferma && sda && !reduce) {
+      const sonda = document.createElement("div");
+      sonda.style.cssText = "position:absolute;top:0;left:0;width:1px;height:100svh;visibility:hidden;pointer-events:none";
+      document.body.appendChild(sonda);
+      const vals: Record<string, string> = {};
+      const metti = (k: string, v: number) => {
+        const t = Math.round(v) + "px";
+        if (vals[k] !== t) ((vals[k] = t), pin.style.setProperty(k, t));
       };
+      const misura = () => {
+        const h = ferma.offsetHeight;
+        const dist = Math.max(0, track.scrollWidth - innerWidth);
+        metti("--est-h", h);
+        metti("--est-dist", dist);
+        metti("--est-via", Math.max(0, bar.offsetWidth - (carriola ? carriola.offsetWidth : 0)));
+        const alto = Math.max(0, (sonda.offsetHeight - h) / 2);
+        const a = pin.getBoundingClientRect().top + scrollY - alto;
+        metti("--est-a", a);
+        metti("--est-b", a + Math.max(1, dist));
+      };
+      let attesa = 0;
+      const presto = () => { if (!attesa) attesa = requestAnimationFrame(() => ((attesa = 0), misura())); };
       pin.classList.add("corre");
       misura();
-      addEventListener("resize", misura);
-      carriola?.addEventListener("load", misura);
+      const ro = new ResizeObserver(presto);
+      ro.observe(document.body);
+      addEventListener("resize", presto);
+      addEventListener("load", presto);
+      carriola?.addEventListener("load", presto);
       return () => {
         pin.classList.remove("corre");
-        removeEventListener("resize", misura);
+        ro.disconnect();
+        removeEventListener("resize", presto);
+        sonda.remove();
       };
     }
     // ripiego senza CSS scroll-driven: le schede si spostano col dito, la carriola segue
