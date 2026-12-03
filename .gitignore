@@ -27,3 +27,7 @@ FOTO SITO/
 
 # script locali
 *.bat
+
+# stato locale di wrangler e cache di vite: non vanno nel repository
+.wrangler/
+.vite-cache-astro-dev/

@@ -7,11 +7,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const form = await request.formData();
 
-    const nome = (form.get('nome') || '').toString().trim();
-    const cognome = (form.get('cognome') || '').toString().trim();
-    const email = (form.get('email') || '').toString().trim();
-    const telefono = (form.get('telefono') || '').toString().trim();
-    const idea = (form.get('idea') || '').toString().trim();
+    // lunghezze massime e niente a capo nei campi brevi (finiscono nell'oggetto della mail)
+    const breve = (k: string, max: number) => (form.get(k) || '').toString().replace(/[\r\n\t]+/g, ' ').trim().slice(0, max);
+    const nome = breve('nome', 60);
+    const cognome = breve('cognome', 60);
+    const email = breve('email', 120);
+    const telefono = breve('telefono', 30);
+    const idea = (form.get('idea') || '').toString().trim().slice(0, 5000);
     const honeypot = (form.get('website') || '').toString().trim();
 
     // Anti-spam: campo nascosto compilato o link nel nome/cognome = bot.

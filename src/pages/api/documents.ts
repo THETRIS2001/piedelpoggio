@@ -35,6 +35,10 @@ export const GET: APIRoute = async ({ request, locals }) => {
         })
     }
 
+    if (!/^[\w À-ÿ'-]{1,60}$/.test(folder)) {
+        return new Response(JSON.stringify({ error: 'Invalid folder' }), { status: 400, headers: { 'Content-Type': 'application/json' } })
+    }
+
     const bucket = getBucket(locals)
     if (!bucket) {
         return new Response(JSON.stringify({ error: 'Storage not available' }), {

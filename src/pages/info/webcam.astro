@@ -8,7 +8,6 @@ import { WEBCAM, km, PIEDELPOGGIO } from "../../data/webcam";
 
 const paese = WEBCAM.filter((w) => w.paese);
 const vicine = WEBCAM.filter((w) => !w.paese).sort((a, b) => km(a) - km(b));
-const massimo = Math.ceil(km(vicine[vicine.length - 1]) / 5) * 5; // fondo scala della riga delle distanze
 const kmTesto = (n: number) => `${n.toFixed(1)} km`;
 const mappa = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>';
@@ -38,9 +37,9 @@ const datiMappa = JSON.stringify({ centro: PIEDELPOGGIO, cam: WEBCAM.map((w) => 
           <article class="wc-big" id={w.id}>
             <div class="wc-emb" data-up>
               <iframe src={w.url} title={`Webcam ${w.t}`} allowfullscreen loading={i === 0 ? "eager" : "lazy"}></iframe>
-              <span class="wc-tag"><i></i>Live</span>
             </div>
             <div class="wc-txt" data-up>
+              <p class="wc-tag"><i></i>Live</p>
               <h3>{w.t}</h3>
               <p>{w.desc}</p>
               <a class="wc-coord" href={mappa(w.lat, w.lng)} target="_blank" rel="noopener"><Fragment set:html={pin} />Coordinate: {w.coord}</a>
@@ -59,14 +58,6 @@ const datiMappa = JSON.stringify({ centro: PIEDELPOGGIO, cam: WEBCAM.map((w) => 
           <p class="kicker k-acc" data-up>Dal più vicino al più lontano</p>
           <h2 class="display h-l" data-split>Webcam Zone Limitrofe</h2>
         </div>
-      </div>
-      <!-- la riga dei chilometri: dove sta ogni webcam rispetto al paese -->
-      <div class="wc-scala" aria-hidden="true" data-up>
-        <span class="wc-zero"><b>0</b>Piedelpoggio</span>
-        {vicine.map((w, i) => (
-          <a href={`#${w.id}`} class="wc-punto" style={`--x:${(km(w) / massimo) * 100}%; --k:${i}`} data-alto={i % 2}><i></i><span>{w.t}</span></a>
-        ))}
-        {[5, 10, 15, 20].filter((n) => n <= massimo).map((n) => <span class="wc-tick" style={`--x:${(n / massimo) * 100}%`}>{n} km</span>)}
       </div>
       <div class="wc-lista">
         {vicine.map((w) => (
@@ -150,7 +141,8 @@ const datiMappa = JSON.stringify({ centro: PIEDELPOGGIO, cam: WEBCAM.map((w) => 
 
   .wc-emb { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: var(--dark); }
   .wc-emb iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .wc-tag { position: absolute; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px 6px; background: rgba(10, 20, 35, .72); color: #fff; font: 700 11px/1 var(--f-text); letter-spacing: .16em; text-transform: uppercase; border-radius: 3px; pointer-events: none; }
+  /* "live" sta sopra il nome, fuori dal riquadro: dentro coprirebbe il logo e l'ora del lettore Windy */
+  .wc-txt .wc-tag { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 700 11.5px/1 var(--f-text); letter-spacing: .16em; text-transform: uppercase; color: #e5352b; }
   .wc-txt h3 { font: 900 clamp(26px, 2.4vw, 42px)/.92 var(--f-display); font-stretch: 66%; text-transform: uppercase; }
   .wc-txt p { margin-top: 10px; max-width: 46ch; }
   .wc-coord { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font: 600 14.5px/1.2 var(--f-text); color: var(--acc); text-decoration: underline; text-underline-offset: 4px; }
@@ -162,19 +154,6 @@ const datiMappa = JSON.stringify({ centro: PIEDELPOGGIO, cam: WEBCAM.map((w) => 
   .wc-big .wc-txt { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
   @media (max-width: 900px) { .wc-paese { grid-template-columns: minmax(0, 1fr); } .wc-big:nth-child(2) { margin-top: 20px; } }
 
-  /* riga dei chilometri */
-  .wc-scala { position: relative; height: 150px; margin: 0 0 clamp(50px, 8vh, 90px); border-bottom: 2px solid currentColor; }
-  .wc-zero { position: absolute; left: 0; bottom: 12px; display: grid; font-size: 13px; }
-  .wc-zero b { font: 900 30px/1 var(--f-display); font-stretch: 66%; color: var(--acc); }
-  .wc-punto { position: absolute; left: var(--x); bottom: -8px; display: grid; justify-items: center; translate: -50% 0; }
-  .wc-punto i { order: 2; width: 14px; height: 14px; border-radius: 50%; background: var(--acc); border: 3px solid var(--bg2); }
-  .wc-punto span { order: 1; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent); font: 800 12.5px/1.1 var(--f-text); text-align: center; max-width: 13ch; }
-  .wc-punto[data-alto="1"] span { margin-bottom: 52px; }
-  .wc-tick { position: absolute; left: var(--x); top: calc(100% + 10px); translate: -50% 0; font: 700 11.5px/1 var(--f-text); letter-spacing: .1em; opacity: .6; }
-  .js .wc-scala .wc-punto { opacity: 0; translate: -50% 14px; }
-  .js .wc-scala.in .wc-punto { opacity: 1; translate: -50% 0; transition: opacity .6s ease calc(var(--k) * 90ms + .2s), translate .8s cubic-bezier(.16, 1, .3, 1) calc(var(--k) * 90ms + .2s); }
-  @media (hover: hover) and (pointer: fine) { .wc-punto:hover span { color: var(--acc); } }
-  @media (max-width: 760px) { .wc-scala { display: none; } }
 
   /* le webcam dei dintorni: chilometri enormi, testo, finestra */
   .wc-row { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 3.6fr) minmax(0, 6fr); gap: clamp(20px, 3vw, 54px); align-items: start; padding: clamp(34px, 5vh, 56px) 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); scroll-margin-top: 80px; }

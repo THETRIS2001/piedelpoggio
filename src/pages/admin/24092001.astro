@@ -1,569 +1,420 @@
 ---
+// Pannello interno per caricare ed eliminare programmi estivi, documenti e bilanci su R2.
+// Ogni operazione passa da /api/admin-upload, che vuole la password di gestione (ADMIN_PASSWORD su Cloudflare)
+// nell'intestazione X-Admin-Key. La password resta solo nella scheda aperta (sessionStorage).
 export const prerender = false;
 import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
-const fuori = '<svg class="ad-fuori" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5" /></svg>';
+
+const sezioni = [
+  {
+    id: "1",
+    n: "01",
+    t: "Programmi estivi",
+    formato: "Programma estivo AAAA.ext",
+    es: "Programma estivo 2026.png",
+    nota: "L'anno più recente diventa in automatico il programma in evidenza su /programma; gli anni più vecchi scivolano nell'archivio.",
+    vedi: "/programma",
+    accept: "image/png,image/jpeg,image/jpg,image/webp,image/*",
+    scegli: "Scegli le immagini",
+  },
+  {
+    id: "2",
+    n: "02",
+    t: "Documenti Pro Loco",
+    formato: "GG-MM-AAAA - Titolo.pdf",
+    es: "15-08-2026 - Verbale.pdf",
+    nota: "Su /info/documenti-pro-loco vengono ordinati da soli, dal più recente al più vecchio.",
+    vedi: "/info/documenti-pro-loco",
+    accept: ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    scegli: "Scegli i documenti",
+  },
+  {
+    id: "3",
+    n: "03",
+    t: "Bilanci",
+    formato: "Bilancio - AAAA.pdf",
+    es: "Bilancio - 2026.pdf",
+    nota: "L'anno più recente diventa il bilancio corrente in alto su /info/bilancio; gli altri vanno tra i precedenti.",
+    vedi: "/info/bilancio",
+    accept: ".pdf,image/png,image/jpeg,image/jpg,image/webp,application/pdf",
+    scegli: "Scegli i file",
+  },
+];
+const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8.5 7H17v8.5" /></svg>';
 ---
 
-<PageLayout title="Gestione documenti R2" description="Pannello per il caricamento dei documenti e delle locandine su Cloudflare R2" theme="carta" noindex>
-  <PageHero title={"Gestione\ndocumenti"} lead="Carica e gestisci i file ufficiali per le sezioni del sito. Supporta caricamenti multipli con personalizzazione singola file per file." crumb={null} maxVh={22}>
-    <div class="btns mt-m">
-      <button id="refreshFilesBtn" type="button" class="btn">Aggiorna Elenco</button>
+<PageLayout title="Gestione documenti" description="Pannello per il caricamento dei documenti e dei programmi del sito" theme="carta" noindex>
+  <PageHero
+    title={"Gestione\ndocumenti"}
+    lead="Carica e gestisci i file ufficiali delle sezioni del sito. Puoi caricare più file insieme, ognuno con il suo nome."
+    crumb={null}
+    maxVh={22}
+  >
+    <div class="btns mt-m ad-azioni" hidden>
+      <button id="ad-aggiorna" type="button" class="btn">Aggiorna elenco</button>
+      <button id="ad-esci" type="button" class="btn line">Esci</button>
     </div>
   </PageHero>
-  <section class="ad sec s-bg">
-    <div class="wrap space-y-5">
 
-      <!-- Feedback Alert -->
-      <div id="statusAlert" class="hidden p-3.5 rounded-xl shadow border font-medium text-xs transition-all duration-300"></div>
-
-      <!-- GRID SEZIONI (2 Colonne su Desktop) -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
-
-        <!-- ================= SEZIONE 1 (Sx) ================= -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-5">
-          <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-3">
-            <div class="flex items-center space-x-2.5">
-              <span class="w-7 h-7 bg-red-600 text-white rounded-lg font-bold flex items-center justify-center text-xs shadow-sm flex-shrink-0">1</span>
-              <h2 class="text-base font-bold text-gray-900">Programmi Estivi</h2>
-            </div>
-            <a href="/programma" target="_blank" class="text-xs text-blue-600 hover:underline font-medium">Vedi /programma<Fragment set:html={fuori} /></a>
-          </div>
-
-          <p class="text-xs text-amber-800 bg-amber-50 border-l-3 border-amber-500 px-3 py-1.5 rounded-r mb-3">
-            <strong>Formato:</strong> <code class="font-mono font-semibold">Programma estivo AAAA.ext</code> (Es. <code class="font-mono">Programma estivo 2026.png</code>). L'anno più recente diventa in automatico il <strong>Programma Estivo Attuale</strong> su <code class="font-mono">/programma</code>, mentre gli anni più vecchi scivolano nell'archivio storico.
-          </p>
-
-          <form class="upload-form space-y-3" data-section="1">
-            <div>
-              <label class="block text-[11px] font-bold uppercase text-gray-600 mb-0.5">Seleziona Immagini (puoi selezionarne più di una)</label>
-              <input type="file" name="file" accept="image/png,image/jpeg,image/jpg,image/webp,image/*" multiple required class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 border border-gray-200 rounded-lg bg-gray-50 p-1" />
-            </div>
-
-            <!-- Contenitore dinamico singoli file selezionati -->
-            <div id="fileListContainer-sec1" class="space-y-3"></div>
-
-            <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100 flex flex-col items-stretch justify-between gap-2 text-xs">
-              <button type="submit" disabled class="submit-btn-sec1 w-full bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-lg shadow transition-all opacity-50 cursor-not-allowed">
-                Carica File
-              </button>
-            </div>
-          </form>
-
-          <div class="mt-4 pt-3 border-t border-gray-100">
-            <h4 class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">File su R2:</h4>
-            <ul id="files-sec1" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono text-gray-700">
-              <li class="italic text-gray-400 col-span-2">Caricamento...</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- ================= SEZIONE 2 (Dx) ================= -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-5">
-          <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-3">
-            <div class="flex items-center space-x-2.5">
-              <span class="w-7 h-7 bg-blue-600 text-white rounded-lg font-bold flex items-center justify-center text-xs shadow-sm flex-shrink-0">2</span>
-              <h2 class="text-base font-bold text-gray-900">Documenti Pro Loco</h2>
-            </div>
-            <a href="/info/documenti-pro-loco" target="_blank" class="text-xs text-blue-600 hover:underline font-medium">Vedi /info/documenti-pro-loco<Fragment set:html={fuori} /></a>
-          </div>
-
-          <p class="text-xs text-amber-800 bg-amber-50 border-l-3 border-amber-500 px-3 py-1.5 rounded-r mb-3">
-            <strong>Formato:</strong> <code class="font-mono font-semibold">GG-MM-AAAA - Titolo.pdf</code>. Ordinati automaticamente dal più recente al più vecchio su <code class="font-mono">/info/documenti-pro-loco</code>.
-          </p>
-
-          <form class="upload-form space-y-3" data-section="2">
-            <div>
-              <label class="block text-[11px] font-bold uppercase text-gray-600 mb-0.5">Seleziona File (puoi selezionarne più di uno)</label>
-              <input type="file" name="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border border-gray-200 rounded-lg bg-gray-50 p-1" />
-            </div>
-
-            <!-- Contenitore dinamico singoli file selezionati -->
-            <div id="fileListContainer-sec2" class="space-y-3"></div>
-
-            <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100 flex flex-col items-stretch justify-between gap-2 text-xs">
-              <button type="submit" disabled class="submit-btn-sec2 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg shadow transition-all opacity-50 cursor-not-allowed">
-                Carica File
-              </button>
-            </div>
-          </form>
-
-          <div class="mt-4 pt-3 border-t border-gray-100">
-            <h4 class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">File su R2:</h4>
-            <ul id="files-sec2" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono text-gray-700">
-              <li class="italic text-gray-400 col-span-2">Caricamento...</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- ================= SEZIONE 3 (Sx) ================= -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-5">
-          <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-3">
-            <div class="flex items-center space-x-2.5">
-              <span class="w-7 h-7 bg-emerald-600 text-white rounded-lg font-bold flex items-center justify-center text-xs shadow-sm flex-shrink-0">3</span>
-              <h2 class="text-base font-bold text-gray-900">Bilanci Pro Loco</h2>
-            </div>
-            <a href="/info/bilancio" target="_blank" class="text-xs text-blue-600 hover:underline font-medium">Vedi /info/bilancio<Fragment set:html={fuori} /></a>
-          </div>
-
-          <p class="text-xs text-amber-800 bg-amber-50 border-l-3 border-amber-500 px-3 py-1.5 rounded-r mb-3">
-            <strong>Formato:</strong> <code class="font-mono font-semibold">Bilancio - AAAA.pdf</code>. L'anno più recente diventa in automatico il <strong>"Bilancio Corrente"</strong> in alto su <code class="font-mono">/info/bilancio</code>, mentre gli anni più vecchi scivolano in basso tra i bilanci precedenti.
-          </p>
-
-          <form class="upload-form space-y-3" data-section="3">
-            <div>
-              <label class="block text-[11px] font-bold uppercase text-gray-600 mb-0.5">Seleziona File (puoi selezionarne più di uno)</label>
-              <input type="file" name="file" accept=".pdf,image/png,image/jpeg,image/jpg,image/webp,application/pdf" multiple required class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-gray-200 rounded-lg bg-gray-50 p-1" />
-            </div>
-
-            <!-- Contenitore dinamico singoli file selezionati -->
-            <div id="fileListContainer-sec3" class="space-y-3"></div>
-
-            <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-100 flex flex-col items-stretch justify-between gap-2 text-xs">
-              <button type="submit" disabled class="submit-btn-sec3 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg shadow transition-all opacity-50 cursor-not-allowed">
-                Carica File
-              </button>
-            </div>
-          </form>
-
-          <div class="mt-4 pt-3 border-t border-gray-100">
-            <h4 class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">File su R2:</h4>
-            <ul id="files-sec3" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono text-gray-700">
-              <li class="italic text-gray-400 col-span-2">Caricamento...</li>
-            </ul>
-          </div>
-        </div>
-
+  <!-- accesso -->
+  <section class="sec s-bg ad" id="ad-accesso">
+    <div class="wrap ad-acc">
+      <div>
+        <h2 class="display h-l" data-split>Accesso</h2>
+        <p class="lead mt-m">Per caricare o eliminare file serve la password di gestione della Pro Loco.</p>
       </div>
-
+      <form class="form ad-login" id="ad-login" novalidate>
+        <div class="field">
+          <label for="ad-pw">Password di gestione</label>
+          <input type="password" id="ad-pw" name="password" autocomplete="current-password" required />
+          <div class="err" id="ad-login-err" hidden></div>
+        </div>
+        <button type="submit" class="go wide" id="ad-entra">Entra</button>
+      </form>
     </div>
   </section>
+
+  <!-- pannello -->
+  <section class="sec s-bg ad" id="ad-pannello" hidden>
+    <div class="wrap">
+      {sezioni.map((s) => (
+        <div class="chap-sec ad-s" id={`ad-sec${s.id}`}>
+          <div class="chap-h">
+            <span class="n">{s.n}</span>
+            <h2 class="display h-l">{s.t}</h2>
+          </div>
+          <div class="ad-g">
+            <div class="ad-info">
+              <p class="ad-k">Nome del file</p>
+              <p class="ad-formato">{s.formato}</p>
+              <p class="ad-es">Per esempio: <code>{s.es}</code></p>
+              <p class="ad-nota">{s.nota}</p>
+              <a class="ad-vedi" href={s.vedi} target="_blank" rel="noopener">Vedi la pagina<Fragment set:html={freccia} /></a>
+            </div>
+
+            <div class="ad-lavoro">
+              <form class="ad-form" data-section={s.id} novalidate>
+                <label class="ad-scegli">
+                  <input type="file" name="file" accept={s.accept} multiple />
+                  <span class="ad-scegli-t">{s.scegli}</span>
+                  <span class="ad-scegli-n" data-conta>Nessun file scelto</span>
+                </label>
+                <div class="ad-sel" data-sel></div>
+                <button type="submit" class="go wide" data-invia disabled>Carica i file</button>
+              </form>
+
+              <p class="ad-k mt-l">Sul sito adesso</p>
+              <ul class="ad-file" id={`ad-file${s.id}`}><li class="ad-vuoto">Caricamento…</li></ul>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <p class="ad-stato" id="ad-stato" role="status" aria-live="polite" hidden></p>
 </PageLayout>
 
 <script>
-  // Patterns Regex per le 4 sezioni dinamiche del sito
-  const SECTION_PATTERNS: Record<string, { regex: RegExp, expectedFormat: string }> = {
-    '1': { regex: /^Programma estivo \d{4}\.(png|jpg|jpeg|webp)$/i, expectedFormat: 'Programma estivo AAAA.ext' },
-    '2': { regex: /^\d{2}-\d{2}-\d{4} - .+\.(pdf|doc|docx)$/i, expectedFormat: 'GG-MM-AAAA - Titolo.pdf' },
-    '3': { regex: /^Bilancio - \d{4}\.(pdf|png|jpg|jpeg|webp)$/i, expectedFormat: 'Bilancio - AAAA.pdf' },
+  type Voce = { file: File; usaOriginale: boolean; anno: string; data: string; titolo: string };
+
+  const CHIAVE = "pdp-admin";
+  const PREFISSI: Record<string, string> = { "1": "documents/Programmi estivi/", "2": "documents/proloco/", "3": "documents/Bilanci/" };
+  const SEZ_JSON: Record<string, string> = { "1": "sec1", "2": "sec2", "3": "sec3" };
+  const FORMATI: Record<string, { rx: RegExp; atteso: string }> = {
+    "1": { rx: /^Programma estivo \d{4}\.(png|jpg|jpeg|webp)$/i, atteso: "Programma estivo AAAA.ext" },
+    "2": { rx: /^\d{2}-\d{2}-\d{4} - .+\.(pdf|doc|docx)$/i, atteso: "GG-MM-AAAA - Titolo.pdf" },
+    "3": { rx: /^Bilancio - \d{4}\.(pdf|png|jpg|jpeg|webp)$/i, atteso: "Bilancio - AAAA.pdf" },
   };
+  const scelti: Record<string, Voce[]> = { "1": [], "2": [], "3": [] };
 
-  function formatDateDDMMYYYY(dateStr: string): string {
-    if (!dateStr) return '';
-    const parts = dateStr.split('-');
-    if (parts.length !== 3) return dateStr;
-    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T | null;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const chiave = () => { try { return sessionStorage.getItem(CHIAVE) || ""; } catch { return ""; } };
+  const salvaChiave = (k: string) => { try { k ? sessionStorage.setItem(CHIAVE, k) : sessionStorage.removeItem(CHIAVE); } catch {} };
+
+  // ------------------------------------------------------------------ messaggi in basso
+  let tStato = 0;
+  function stato(msg: string, errore = false) {
+    const el = $<HTMLParagraphElement>("#ad-stato");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("ko", errore);
+    el.hidden = false;
+    clearTimeout(tStato);
+    tStato = window.setTimeout(() => (el.hidden = true), errore ? 9000 : 5000);
   }
 
-  function getExt(file?: File | null): string {
-    if (!file) return '';
-    const name = file.name || '';
-    const idx = name.lastIndexOf('.');
-    if (idx >= 0) return name.slice(idx).toLowerCase();
-    
-    if (file.type?.includes('pdf')) return '.pdf';
-    if (file.type?.includes('png')) return '.png';
-    if (file.type?.includes('jpeg') || file.type?.includes('jpg')) return '.jpg';
-    if (file.type?.includes('webp')) return '.webp';
-    return '';
-  }
-
-  function showStatus(msg: string, isError = false) {
-    const box = document.getElementById('statusAlert');
-    if (!box) return;
-    box.innerHTML = msg.replace(/\n/g, '<br/>');
-    box.className = isError
-      ? 'p-3.5 rounded-xl shadow border font-medium text-xs bg-red-50 border-red-300 text-red-900 block mb-5 animate-fade-in'
-      : 'p-3.5 rounded-xl shadow border font-medium text-xs bg-emerald-50 border-emerald-300 text-emerald-900 block mb-5 animate-fade-in';
-    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-
-  // Struttura dati in memoria per i file attualmente selezionati e i loro parametri individuali
-  const selectedFilesMap: Record<string, { file: File, useOriginal: boolean, anno?: string, data?: string, titolo?: string, luogo?: string }[]> = {
-    '1': [], '2': [], '3': []
-  };
-
-  function renderFileListUI(section: string) {
-    const container = document.getElementById(`fileListContainer-sec${section}`);
-    const form = document.querySelector(`.upload-form[data-section="${section}"]`) as HTMLFormElement;
-    const submitBtn = form?.querySelector('button[type="submit"]') as HTMLButtonElement;
-    
-    const list = selectedFilesMap[section] || [];
-
-    if (submitBtn) {
-      if (list.length === 0) {
-        submitBtn.disabled = true;
-        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
-        submitBtn.classList.remove('active:scale-95');
-      } else {
-        submitBtn.disabled = false;
-        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-        submitBtn.classList.add('active:scale-95');
-      }
+  // ------------------------------------------------------------------ chiamate protette
+  async function api(input: string, init: RequestInit = {}) {
+    const headers = new Headers(init.headers);
+    headers.set("X-Admin-Key", chiave());
+    const res = await fetch(input, { ...init, headers, cache: "no-store" });
+    if (res.status === 401 || res.status === 503) {
+      const d = await res.json().catch(() => ({}));
+      esci(d.error || "Accesso scaduto: inserisci di nuovo la password.");
+      throw new Error("non autorizzato");
     }
+    return res;
+  }
 
-    if (!container) return;
+  function mostraPannello(si: boolean) {
+    $<HTMLElement>("#ad-accesso")!.hidden = si;
+    $<HTMLElement>("#ad-pannello")!.hidden = !si;
+    $<HTMLElement>(".ad-azioni")!.hidden = !si;
+    (window as any).pdp?.refresh?.();
+  }
 
-    if (list.length === 0) {
-      container.innerHTML = '';
+  function esci(messaggio?: string) {
+    salvaChiave("");
+    mostraPannello(false);
+    const err = $<HTMLElement>("#ad-login-err");
+    if (err && messaggio) { err.textContent = messaggio; err.hidden = false; }
+  }
+
+  // ------------------------------------------------------------------ elenco dei file su R2
+  async function caricaElenco() {
+    const res = await api("/api/admin-upload");
+    if (!res.ok) { stato("Non riesco a leggere l'elenco dei file.", true); return false; }
+    const data = await res.json();
+    for (const sez of ["1", "2", "3"]) {
+      const ul = $<HTMLUListElement>(`#ad-file${sez}`);
+      if (!ul) continue;
+      const files: string[] = data[SEZ_JSON[sez]] || [];
+      if (!files.length) { ul.innerHTML = '<li class="ad-vuoto">Ancora nessun file.</li>'; continue; }
+      ul.innerHTML = files
+        .map((f) => {
+          const key = PREFISSI[sez] + f;
+          const url = "/" + key.split("/").map(encodeURIComponent).join("/");
+          return `<li><span class="ad-nome">${esc(f)}</span><a href="${url}" target="_blank" rel="noopener">Apri</a><button type="button" class="ad-elimina" data-key="${esc(key)}">Elimina</button></li>`;
+        })
+        .join("");
+    }
+    return true;
+  }
+
+  // eliminare chiede una seconda conferma sul pulsante stesso
+  document.addEventListener("click", async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(".ad-elimina");
+    if (!btn) return;
+    const key = btn.dataset.key || "";
+    if (!btn.classList.contains("conferma")) {
+      document.querySelectorAll(".ad-elimina.conferma").forEach((b) => { b.classList.remove("conferma"); b.textContent = "Elimina"; });
+      btn.classList.add("conferma");
+      btn.textContent = "Conferma";
+      setTimeout(() => { btn.classList.remove("conferma"); btn.textContent = "Elimina"; }, 4000);
       return;
     }
-
-    const pattern = SECTION_PATTERNS[section];
-
-    container.innerHTML = list.map((item, idx) => {
-      const f = item.file;
-      const isAutoMatching = pattern ? pattern.regex.test(f.name) : false;
-
-      let fieldsHtml = '';
-      if (!item.useOriginal) {
-        if (section === '1') {
-          fieldsHtml = `
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-              <div>
-                <label class="block text-[10px] font-bold uppercase text-gray-500">Anno Programma</label>
-                <input type="number" data-idx="${idx}" name="item-anno" value="${item.anno || ''}" min="1990" max="2050" placeholder="Es. 2026" class="w-full px-2 py-1 border border-gray-300 rounded text-xs outline-none" />
-              </div>
-            </div>
-          `;
-        } else if (section === '2') {
-          fieldsHtml = `
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-              <div>
-                <label class="block text-[10px] font-bold uppercase text-gray-500">Data</label>
-                <input type="date" data-idx="${idx}" name="item-data" value="${item.data || ''}" class="w-full px-2 py-1 border border-gray-300 rounded text-xs outline-none" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[10px] font-bold uppercase text-gray-500">Titolo Documento</label>
-                <input type="text" data-idx="${idx}" name="item-titolo" value="${item.titolo || ''}" placeholder="Es. Verbale Assemblea" class="w-full px-2 py-1 border border-gray-300 rounded text-xs outline-none" />
-              </div>
-            </div>
-          `;
-        } else if (section === '3') {
-          fieldsHtml = `
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-              <div>
-                <label class="block text-[10px] font-bold uppercase text-gray-500">Anno Bilancio</label>
-                <input type="number" data-idx="${idx}" name="item-anno" value="${item.anno || ''}" min="1990" max="2050" placeholder="Es. 2026" class="w-full px-2 py-1 border border-gray-300 rounded text-xs outline-none" />
-              </div>
-            </div>
-          `;
-        }
-      }
-
-      const targetRes = calculateSingleFileTarget(section, item, idx);
-
-      return `
-        <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-2">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
-            <span class="font-bold text-gray-800 truncate" title="${f.name}">📄 ${f.name}</span>
-            <span class="text-[10px] text-gray-500 font-mono flex-shrink-0 ml-2">${(f.size / 1024).toFixed(1)} KB</span>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <input type="checkbox" id="item-useOrig-${section}-${idx}" data-idx="${idx}" class="item-orig-checkbox w-3.5 h-3.5 text-blue-600 rounded border-gray-300 cursor-pointer" ${item.useOriginal ? 'checked' : ''} />
-            <label for="item-useOrig-${section}-${idx}" class="text-[11px] text-gray-700 font-medium cursor-pointer select-none">
-              Usa nome originale ${isAutoMatching ? '<span class="text-emerald-600 font-bold">(Rilevato corretto)</span>' : ''}
-            </label>
-          </div>
-
-          ${fieldsHtml}
-
-          <div class="pt-1 text-[11px]">
-            Nome finale: ${targetRes.error 
-              ? `<strong class="font-mono text-red-600 font-bold break-all">Errore: ${targetRes.error}</strong>` 
-              : `<strong class="font-mono text-blue-700 font-bold break-all">${targetRes.filename}</strong>`}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    container.querySelectorAll<HTMLInputElement>('.item-orig-checkbox').forEach(chk => {
-      chk.addEventListener('change', (e) => {
-        const idx = parseInt((e.target as HTMLElement).getAttribute('data-idx') || '0');
-        if (selectedFilesMap[section][idx]) {
-          selectedFilesMap[section][idx].useOriginal = chk.checked;
-          renderFileListUI(section);
-        }
-      });
-    });
-
-    container.querySelectorAll<HTMLInputElement>('input[name^="item-"]').forEach(inp => {
-      const handler = () => {
-        const idx = parseInt(inp.getAttribute('data-idx') || '0');
-        const item = selectedFilesMap[section][idx];
-        if (item) {
-          const name = inp.getAttribute('name');
-          if (name === 'item-anno') item.anno = inp.value;
-          if (name === 'item-data') item.data = inp.value;
-          if (name === 'item-titolo') item.titolo = inp.value;
-          if (name === 'item-luogo') item.luogo = inp.value;
-
-          const parentCard = inp.closest('.p-3');
-          if (parentCard) {
-            const targetRes = calculateSingleFileTarget(section, item, idx);
-            const previewEl = parentCard.querySelector('.pt-1');
-            if (previewEl) {
-              previewEl.innerHTML = `Nome finale: ${targetRes.error 
-                ? `<strong class="font-mono text-red-600 font-bold break-all">Errore: ${targetRes.error}</strong>` 
-                : `<strong class="font-mono text-blue-700 font-bold break-all">${targetRes.filename}</strong>`}`;
-            }
-          }
-        }
-      };
-      inp.addEventListener('input', handler);
-      inp.addEventListener('change', handler);
-    });
-  }
-
-  function calculateSingleFileTarget(section: string, item: { file: File, useOriginal: boolean, anno?: string, data?: string, titolo?: string, luogo?: string }, idx: number): { filename: string, error?: string } {
-    const f = item.file;
-    const ext = getExt(f);
-    const pattern = SECTION_PATTERNS[section];
-
-    if (item.useOriginal) {
-      if (pattern && !pattern.regex.test(f.name)) {
-        return {
-          filename: f.name,
-          error: `Non conforme al formato richiesto (${pattern.expectedFormat})`
-        };
-      }
-      return { filename: f.name };
-    }
-
-    if (section === '1') {
-      const anno = item.anno?.trim() || '';
-      if (!anno || !/^\d{4}$/.test(anno) || parseInt(anno) < 1990 || parseInt(anno) > 2050) {
-        return { filename: '', error: 'Inserisci un anno valido a 4 cifre per il programma (es. 2026).' };
-      }
-      const extension = ext || '.png';
-      return { filename: `Programma estivo ${anno}${extension}` };
-    }
-
-    if (section === '2') {
-      const dateStr = formatDateDDMMYYYY(item.data?.trim() || '');
-      const title = item.titolo?.trim() || '';
-      const extension = ext || '.pdf';
-      const valid = ['.pdf', '.doc', '.docx'].includes(extension);
-
-      if (!dateStr || !title) {
-        return { filename: '', error: 'Compila Data e Titolo del documento.' };
-      }
-      if (!valid) {
-        return { filename: '', error: 'Formato non valido. Ammessi solo PDF, DOC o DOCX.' };
-      }
-      return { filename: `${dateStr} - ${title}${extension}` };
-    }
-
-    if (section === '3') {
-      const anno = item.anno?.trim() || '';
-      if (!anno || !/^\d{4}$/.test(anno) || parseInt(anno) < 1990 || parseInt(anno) > 2050) {
-        return { filename: '', error: 'Inserisci un anno valido a 4 cifre (es. 2026).' };
-      }
-      const extension = ext || '.pdf';
-      return { filename: `Bilancio - ${anno}${extension}` };
-    }
-
-    return { filename: f.name };
-  }
-
-  function setupFileSelection() {
-    ['1', '2', '3'].forEach((section) => {
-      const form = document.querySelector(`.upload-form[data-section="${section}"]`) as HTMLFormElement;
-      if (!form) return;
-
-      const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
-      if (!fileInput) return;
-
-      fileInput.addEventListener('change', () => {
-        const files = Array.from(fileInput.files || []);
-        const pattern = SECTION_PATTERNS[section];
-
-        selectedFilesMap[section] = files.map((f) => {
-          const isMatchingPattern = pattern ? pattern.regex.test(f.name) : false;
-          return {
-            file: f,
-            useOriginal: isMatchingPattern,
-            anno: '',
-            data: '',
-            titolo: '',
-            luogo: ''
-          };
-        });
-
-        renderFileListUI(section);
-      });
-    });
-  }
-
-  async function loadFileList() {
+    btn.disabled = true;
+    btn.textContent = "Elimino…";
     try {
-      const res = await fetch('/api/admin-upload');
-      if (!res.ok) return;
-      const data = await res.json();
-
-      const prefixesMap: Record<string, string> = {
-        '1': 'documents/Programmi estivi/',
-        '2': 'documents/proloco/',
-        '3': 'documents/Bilanci/'
-      };
-
-      ['sec1', 'sec2', 'sec3'].forEach((secKey, idx) => {
-        const secNum = String(idx + 1);
-        const ul = document.getElementById(`files-${secKey}`);
-        if (!ul) return;
-
-        const files: string[] = data[secKey] || [];
-        if (files.length === 0) {
-          ul.innerHTML = '<li class="text-gray-400 italic col-span-2">Nessun file su R2</li>';
-          return;
-        }
-
-        const prefix = prefixesMap[secNum];
-        ul.innerHTML = files
-          .map((f) => {
-            const fullKey = `${prefix}${f}`;
-            const fileUrl = `/${fullKey.split('/').map(encodeURIComponent).join('/')}`;
-            return `
-              <li class="flex items-center justify-between p-1.5 bg-gray-50 hover:bg-gray-100 rounded border border-gray-200 gap-1.5">
-                <span class="truncate font-mono text-[11px] text-gray-700" title="${f}">${f}</span>
-                <div class="flex items-center gap-1 flex-shrink-0">
-                  <a href="${fileUrl}" target="_blank" class="text-blue-600 hover:text-blue-800 text-[10px] font-bold uppercase px-1.5 py-0.5 bg-blue-50 hover:bg-blue-100 rounded transition-colors flex items-center gap-0.5">
-                    Apri
-                  </a>
-                  <button type="button" class="delete-btn text-red-600 hover:text-red-800 text-[10px] font-bold uppercase px-1.5 py-0.5 bg-red-100 hover:bg-red-200 rounded transition-colors" data-key="${fullKey}">
-                    Elimina
-                  </button>
-                </div>
-              </li>
-            `;
-          })
-          .join('');
-      });
-
-      document.querySelectorAll<HTMLButtonElement>('.delete-btn').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const key = btn.getAttribute('data-key');
-          if (!key || !confirm(`Eliminare definitivamente da R2 il file:\n${key}?`)) return;
-
-          try {
-            showStatus('Eliminazione in corso...');
-            const delRes = await fetch(`/api/admin-upload?key=${encodeURIComponent(key)}`, {
-              method: 'DELETE'
-            });
-            const delData = await delRes.json();
-            if (delRes.ok && delData.success) {
-              showStatus(`File eliminato da R2: "${key}"`);
-              loadFileList();
-            } else {
-              showStatus(`Errore eliminazione: ${delData.error || 'Fallito'}`, true);
-            }
-          } catch (err: any) {
-            showStatus(`Errore: ${err.message}`, true);
-          }
-        });
-      });
-    } catch {
-    }
-  }
-
-  function setupForms() {
-    document.querySelectorAll<HTMLFormElement>('.upload-form').forEach((form) => {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const section = form.getAttribute('data-section') || '';
-        const items = selectedFilesMap[section] || [];
-
-        if (items.length === 0) {
-          showStatus('Seleziona prima uno o più file da caricare.', true);
-          return;
-        }
-
-        const plan: { file: File, targetFilename: string, error?: string }[] = [];
-        for (let i = 0; i < items.length; i++) {
-          const res = calculateSingleFileTarget(section, items[i], i);
-          plan.push({ file: items[i].file, targetFilename: res.filename, error: res.error });
-        }
-
-        const firstErrorItem = plan.find(p => p.error);
-        if (firstErrorItem) {
-          showStatus(`Impossibile procedere:\nFile "${firstErrorItem.file.name}": ${firstErrorItem.error}`, true);
-          return;
-        }
-
-        const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
-        const originalBtnText = submitBtn.textContent || '';
-        submitBtn.disabled = true;
-
-        let successCount = 0;
-        let failCount = 0;
-
-        try {
-          for (let i = 0; i < plan.length; i++) {
-            const item = plan[i];
-            submitBtn.textContent = `Caricamento ${i + 1}/${plan.length}...`;
-            showStatus(`Inviando file ${i + 1} di ${plan.length}: "${item.targetFilename}"...`);
-
-            const fd = new FormData();
-            fd.append('section', section);
-            fd.append('filename', item.targetFilename);
-            fd.append('file', item.file, item.file.name);
-
-            const res = await fetch('/api/admin-upload', {
-              method: 'POST',
-              body: fd
-            });
-
-            const data = await res.json();
-            if (res.ok && data.success) {
-              successCount++;
-            } else {
-              failCount++;
-              showStatus(`Errore caricamento file "${item.targetFilename}": ${data.error || 'Fallito'}`, true);
-            }
-          }
-
-          if (successCount > 0 && failCount === 0) {
-            showStatus(`CARICAMENTO COMPLETATO CON SUCCESSO!\n${successCount} file inviati e verificati su R2.`);
-            form.reset();
-            selectedFilesMap[section] = [];
-            renderFileListUI(section);
-            loadFileList();
-          } else if (successCount > 0 && failCount > 0) {
-            showStatus(`CARICAMENTO PARZIALE:\n${successCount} file caricati, ${failCount} falliti.`, true);
-            loadFileList();
-          }
-        } catch (err: any) {
-          showStatus(`Errore di rete: ${err.message}`, true);
-        } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalBtnText;
-        }
-      });
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    setupFileSelection();
-    setupForms();
-    loadFileList();
-
-    ['1', '2', '3'].forEach(renderFileListUI);
-
-    const refreshBtn = document.getElementById('refreshFilesBtn');
-    if (refreshBtn) {
-      refreshBtn.addEventListener('click', () => {
-        loadFileList();
-        showStatus('Elenco file aggiornato.');
-      });
+      const res = await api(`/api/admin-upload?key=${encodeURIComponent(key)}`, { method: "DELETE" });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.success) { stato(`Eliminato: ${key.split("/").pop()}`); await caricaElenco(); }
+      else { stato(`Non eliminato: ${d.error || "errore"}`, true); btn.disabled = false; btn.textContent = "Elimina"; }
+    } catch (err: any) {
+      if (err?.message !== "non autorizzato") stato("Errore di rete durante l'eliminazione.", true);
     }
   });
+
+  // ------------------------------------------------------------------ nomi dei file da caricare
+  const estensione = (f: File) => {
+    const i = f.name.lastIndexOf(".");
+    if (i >= 0) return f.name.slice(i).toLowerCase();
+    if (f.type.includes("pdf")) return ".pdf";
+    if (f.type.includes("png")) return ".png";
+    if (f.type.includes("jpeg") || f.type.includes("jpg")) return ".jpg";
+    if (f.type.includes("webp")) return ".webp";
+    return "";
+  };
+  const annoValido = (a: string) => /^\d{4}$/.test(a) && +a >= 1990 && +a <= 2050;
+
+  function nomeFinale(sez: string, v: Voce): { nome: string; errore?: string } {
+    const fmt = FORMATI[sez];
+    if (v.usaOriginale) {
+      return fmt.rx.test(v.file.name) ? { nome: v.file.name } : { nome: v.file.name, errore: `Il nome non segue il formato ${fmt.atteso}` };
+    }
+    const ext = estensione(v.file);
+    if (sez === "1") return annoValido(v.anno.trim()) ? { nome: `Programma estivo ${v.anno.trim()}${ext || ".png"}` } : { nome: "", errore: "Inserisci l'anno a 4 cifre (es. 2026)" };
+    if (sez === "3") return annoValido(v.anno.trim()) ? { nome: `Bilancio - ${v.anno.trim()}${ext || ".pdf"}` } : { nome: "", errore: "Inserisci l'anno a 4 cifre (es. 2026)" };
+    const [y, m, d] = v.data.split("-");
+    const titolo = v.titolo.replace(/[\\/]/g, "-").trim();
+    if (!y || !titolo) return { nome: "", errore: "Compila data e titolo del documento" };
+    if (![".pdf", ".doc", ".docx"].includes(ext || ".pdf")) return { nome: "", errore: "Sono ammessi solo PDF, DOC o DOCX" };
+    return { nome: `${d}-${m}-${y} - ${titolo}${ext || ".pdf"}` };
+  }
+
+  function rigaFinale(sez: string, v: Voce) {
+    const r = nomeFinale(sez, v);
+    return r.errore ? `<span class="ko">${esc(r.errore)}</span>` : `<code>${esc(r.nome)}</code>`;
+  }
+
+  function disegnaScelti(sez: string) {
+    const form = $<HTMLFormElement>(`.ad-form[data-section="${sez}"]`)!;
+    const box = $<HTMLElement>("[data-sel]", form)!;
+    const lista = scelti[sez];
+    $<HTMLButtonElement>("[data-invia]", form)!.disabled = lista.length === 0;
+    $<HTMLElement>("[data-conta]", form)!.textContent = lista.length ? `${lista.length} ${lista.length === 1 ? "file scelto" : "file scelti"}` : "Nessun file scelto";
+    box.innerHTML = lista
+      .map((v, i) => {
+        const giusto = FORMATI[sez].rx.test(v.file.name);
+        let campi = "";
+        if (!v.usaOriginale) {
+          campi =
+            sez === "2"
+              ? `<div class="ad-campi"><div class="field"><label for="d-${sez}-${i}">Data</label><input type="date" id="d-${sez}-${i}" data-i="${i}" data-campo="data" value="${esc(v.data)}" /></div><div class="field"><label for="t-${sez}-${i}">Titolo del documento</label><input type="text" id="t-${sez}-${i}" data-i="${i}" data-campo="titolo" value="${esc(v.titolo)}" placeholder="Es. Verbale assemblea" /></div></div>`
+              : `<div class="ad-campi uno"><div class="field"><label for="a-${sez}-${i}">Anno</label><input type="number" id="a-${sez}-${i}" data-i="${i}" data-campo="anno" value="${esc(v.anno)}" min="1990" max="2050" placeholder="Es. 2026" /></div></div>`;
+        }
+        return `<div class="ad-voce">
+          <p class="ad-voce-t"><span>${esc(v.file.name)}</span><small>${Math.max(1, Math.round(v.file.size / 1024))} KB</small></p>
+          <label class="ad-orig"><input type="checkbox" data-i="${i}" data-campo="orig" ${v.usaOriginale ? "checked" : ""} /> Usa il nome originale${giusto ? " <em>già nel formato giusto</em>" : ""}</label>
+          ${campi}
+          <p class="ad-finale" data-finale="${i}">Nome sul sito: ${rigaFinale(sez, v)}</p>
+        </div>`;
+      })
+      .join("");
+  }
+
+  document.querySelectorAll<HTMLFormElement>(".ad-form").forEach((form) => {
+    const sez = form.dataset.section!;
+    const input = $<HTMLInputElement>('input[type="file"]', form)!;
+    const box = $<HTMLElement>("[data-sel]", form)!;
+
+    input.addEventListener("change", () => {
+      scelti[sez] = Array.from(input.files || []).map((file) => ({ file, usaOriginale: FORMATI[sez].rx.test(file.name), anno: "", data: "", titolo: "" }));
+      disegnaScelti(sez);
+    });
+
+    box.addEventListener("change", (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.dataset.campo !== "orig") return;
+      scelti[sez][+el.dataset.i!].usaOriginale = el.checked;
+      disegnaScelti(sez);
+    });
+    box.addEventListener("input", (e) => {
+      const el = e.target as HTMLInputElement;
+      const v = scelti[sez][+el.dataset.i!];
+      const campo = el.dataset.campo as "anno" | "data" | "titolo" | undefined;
+      if (!v || !campo || campo === ("orig" as any)) return;
+      v[campo] = el.value;
+      const fin = $<HTMLElement>(`[data-finale="${el.dataset.i}"]`, box);
+      if (fin) fin.innerHTML = `Nome sul sito: ${rigaFinale(sez, v)}`;
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const piano = scelti[sez].map((v) => ({ v, ...nomeFinale(sez, v) }));
+      if (!piano.length) return stato("Scegli prima uno o più file.", true);
+      const sbagliato = piano.find((p) => p.errore);
+      if (sbagliato) return stato(`${sbagliato.v.file.name}: ${sbagliato.errore}`, true);
+
+      const btn = $<HTMLButtonElement>("[data-invia]", form)!;
+      btn.disabled = true;
+      let ok = 0, ko = 0;
+      try {
+        for (let i = 0; i < piano.length; i++) {
+          const p = piano[i];
+          btn.textContent = `Carico ${i + 1} di ${piano.length}…`;
+          const fd = new FormData();
+          fd.append("section", sez);
+          fd.append("filename", p.nome);
+          fd.append("file", p.v.file, p.v.file.name);
+          const res = await api("/api/admin-upload", { method: "POST", body: fd });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d.success) ok++;
+          else { ko++; stato(`${p.nome}: ${d.error || "caricamento non riuscito"}`, true); }
+        }
+        if (ok && !ko) {
+          stato(ok === 1 ? "File caricato e verificato." : `${ok} file caricati e verificati.`);
+          form.reset();
+          scelti[sez] = [];
+          disegnaScelti(sez);
+        } else if (ok && ko) stato(`Caricati ${ok} file, non caricati ${ko}.`, true);
+        await caricaElenco();
+      } catch (err: any) {
+        if (err?.message !== "non autorizzato") stato("Errore di rete durante il caricamento.", true);
+      } finally {
+        btn.textContent = "Carica i file";
+        btn.disabled = scelti[sez].length === 0;
+      }
+    });
+  });
+
+  // ------------------------------------------------------------------ accesso
+  $<HTMLFormElement>("#ad-login")!.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pw = $<HTMLInputElement>("#ad-pw")!;
+    const err = $<HTMLElement>("#ad-login-err")!;
+    const btn = $<HTMLButtonElement>("#ad-entra")!;
+    err.hidden = true;
+    if (!pw.value) { err.textContent = "Inserisci la password."; err.hidden = false; return; }
+    salvaChiave(pw.value);
+    btn.disabled = true;
+    try {
+      if (await caricaElenco()) { pw.value = ""; mostraPannello(true); }
+    } catch {
+      /* il messaggio lo mostra esci() */
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $<HTMLButtonElement>("#ad-esci")!.addEventListener("click", () => esci());
+  $<HTMLButtonElement>("#ad-aggiorna")!.addEventListener("click", async () => {
+    try { if (await caricaElenco()) stato("Elenco aggiornato."); } catch {}
+  });
+
+  // se la scheda ha già la password, si entra direttamente
+  if (chiave()) caricaElenco().then((ok) => ok && mostraPannello(true)).catch(() => {});
 </script>
 
 <style is:global>
-  /* pannello interno: resta il suo impianto, con i colori e i caratteri del sito */
-  .ad .bg-white { background: #fffdf8; }
-  .ad h2 { font: 900 22px/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
-  .ad-fuori { display: inline-block; width: 13px; height: 13px; margin-left: 4px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  .ad #statusAlert { white-space: pre-line; }
+  .ad-acc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: clamp(30px, 6vw, 110px); align-items: end; }
+  @media (max-width: 900px) { .ad-acc { grid-template-columns: minmax(0, 1fr); } }
+
+  .ad-g { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); gap: clamp(28px, 5vw, 90px); align-items: start; }
+  @media (max-width: 900px) { .ad-g { grid-template-columns: minmax(0, 1fr); } }
+  .ad-k { font: 700 12.5px/1.25 var(--f-text); letter-spacing: .16em; text-transform: uppercase; opacity: .7; margin-bottom: 12px; }
+  .ad-formato { font: 900 clamp(26px, 2.6vw, 40px)/.95 var(--f-display); font-stretch: 70%; text-transform: uppercase; color: var(--acc); }
+  .ad-es { margin-top: 12px; font-size: 15px; opacity: .75; }
+  .ad-es code, .ad-finale code { font: 600 .95em/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+  .ad-nota { margin-top: 18px; font-size: 16px; line-height: 1.55; max-width: 38ch; }
+  .ad-vedi { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+  .ad-vedi svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* scelta dei file: una riga grande, non il controllo grigio del browser */
+  .ad-scegli { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 22px 0; border-top: 2px solid currentColor; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); cursor: pointer; }
+  .ad-scegli input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .ad-scegli-t { font: 900 clamp(26px, 2.6vw, 40px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
+  .ad-scegli-n { font-size: 15px; opacity: .7; }
+  .ad-scegli:has(:focus-visible) .ad-scegli-t { color: var(--acc); text-decoration: underline; text-underline-offset: 6px; }
+  @media (hover: hover) and (pointer: fine) { .ad-scegli:hover .ad-scegli-t { color: var(--acc); } }
+
+  .ad-sel { display: grid; }
+  .ad-voce { padding: 20px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); display: grid; gap: 14px; }
+  .ad-voce-t { display: flex; justify-content: space-between; gap: 16px; font-weight: 700; }
+  .ad-voce-t span { overflow-wrap: anywhere; }
+  .ad-voce-t small { font-weight: 500; opacity: .6; white-space: nowrap; }
+  .ad-orig { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; }
+  .ad-orig input { width: 18px; height: 18px; accent-color: var(--acc); }
+  .ad-orig em { font-style: normal; font-weight: 700; color: var(--acc); }
+  .ad-campi { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 16px; }
+  .ad-campi.uno { grid-template-columns: minmax(0, 200px); }
+  @media (max-width: 560px) { .ad-campi { grid-template-columns: minmax(0, 1fr); } }
+  .ad-finale { font-size: 15px; }
+  .ad-finale .ko { color: #c8321e; font-weight: 700; }
+  .ad-form .go { margin-top: 24px; }
+
+  .ad-file { list-style: none; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+  .ad-file li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 14px 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 15.5px; }
+  .ad-file .ad-nome { overflow-wrap: anywhere; }
+  .ad-file a, .ad-file button { font: 700 12.5px/1 var(--f-text); letter-spacing: .14em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; padding: 8px 0; }
+  .ad-file button { color: #c8321e; cursor: pointer; }
+  .ad-file button.conferma { color: #fff; background: #c8321e; text-decoration: none; padding: 8px 12px; border-radius: 3px; }
+  .ad-file .ad-vuoto { display: block; opacity: .6; }
+
+  .ad-stato { position: fixed; z-index: 60; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(560px, calc(100vw - 2 * var(--pad))); padding: 16px 20px; background: var(--dark); color: var(--on-dark); font-weight: 600; line-height: 1.4; border-left: 5px solid #3c8c5a; box-shadow: 0 18px 40px rgba(0, 0, 0, .25); }
+  .ad-stato.ko { border-left-color: #c8321e; }
+  .ad-stato[hidden], .ad[hidden], .ad-azioni[hidden] { display: none !important; }
 </style>

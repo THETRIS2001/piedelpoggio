@@ -128,13 +128,13 @@ const uba = [
             <p>Esistono territori gestiti promiscuamente con altre frazioni (S. Clemente, Vallimpuni, Corno). Le perizie storiche (Fedi, Schiavone) attribuiscono quote specifiche a Piedelpoggio.</p>
           </div>
           <div class="tbl-wrap mt-m" data-up>
-            <table class="tbl">
+            <table class="tbl tbl-stack">
               <thead><tr><th>Territorio (Sesto)</th><th class="n">Sup. Totale</th><th class="n">Attrib. Piedelpoggio</th><th>Note</th></tr></thead>
               <tbody>
-                <tr><td><strong>Macchia Porana</strong></td><td class="n">312.95.00 ha</td><td class="n">50.03.10 ha</td><td>Prevalenza Faggio Alto Fusto (91%)</td></tr>
-                <tr><td><strong>Prato Piccinino</strong></td><td class="n">164.59.80 ha</td><td class="n">39.35.10 ha</td><td>Bosco alto fusto (80%)</td></tr>
+                <tr><td><strong>Macchia Porana</strong></td><td class="n" data-l="Sup. Totale">312.95.00 ha</td><td class="n" data-l="Attrib. Piedelpoggio">50.03.10 ha</td><td data-l="Note">Prevalenza Faggio Alto Fusto (91%)</td></tr>
+                <tr><td><strong>Prato Piccinino</strong></td><td class="n" data-l="Sup. Totale">164.59.80 ha</td><td class="n" data-l="Attrib. Piedelpoggio">39.35.10 ha</td><td data-l="Note">Bosco alto fusto (80%)</td></tr>
               </tbody>
-              <tfoot><tr><td>TOTALE Attribuito</td><td class="n">-</td><td class="n">89.38.20 ha</td><td>Secondo perizia Fedi (1971)</td></tr></tfoot>
+              <tfoot><tr><td>TOTALE Attribuito</td><td class="n" data-l="Sup. Totale">-</td><td class="n" data-l="Attrib. Piedelpoggio">89.38.20 ha</td><td data-l="Note">Secondo perizia Fedi (1971)</td></tr></tfoot>
             </table>
           </div>
           <div class="note ua-nota mt-m" data-up>
@@ -307,7 +307,8 @@ const uba = [
   .ua-when { display: block; font: 900 clamp(26px, 2.4vw, 40px)/.9 var(--f-display); font-stretch: 66%; text-transform: uppercase; color: var(--acc); margin-bottom: 10px; }
   .ua-iter h4 { font: 800 17px/1.2 var(--f-text); margin-bottom: 6px; }
   @media (max-width: 800px) { .ua-iter { grid-template-columns: minmax(0, 1fr); } }
-  .ua-h4 { font: 900 clamp(24px, 2vw, 34px)/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
+  .ua-h4 { font: 900 clamp(24px, 2vw, 34px)/1 var(--f-display); font-stretch: 72%; text-transform: uppercase; color: var(--acc); }
+  .ua-h4 + .cols-rule { margin-top: clamp(24px, 3.5vh, 36px); }
 
   /* analisi economica: lettere grandi e barre che si riempiono */
   .ua-lettera { display: flex; align-items: center; gap: 18px; font: 900 clamp(26px, 2.4vw, 40px)/.95 var(--f-display); font-stretch: 72%; text-transform: uppercase; }
@@ -329,6 +330,6 @@ const uba = [
   .ua-pot { display: flex; align-items: baseline; gap: 14px; }
   .ua-pot b { font: 900 clamp(28px, 2.6vw, 44px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; color: var(--acc); }
   @media (max-width: 700px) { .ua-bar-row { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
-  .ua-opp { margin-top: 8px; }
+  .ua-opp { margin-top: 20px; }
   .ua-opp .kicker { display: block; margin-bottom: 6px; color: var(--acc); }
 </style>

@@ -1,292 +1,203 @@
 import type { APIRoute } from 'astro';
-import { getBookings, createBooking, deleteBooking, checkBookingConflict, getBookingById, type Booking } from '../../lib/d1';
+import {
+  createBooking,
+  deleteBooking,
+  checkBookingConflict,
+  getBookingById,
+  getPublicBookings,
+  normalizePhone,
+  toPublic,
+} from '../../lib/d1';
 import { buildNewBookingEmail, buildCancelBookingEmail } from '../../utils/emailTemplates';
 
 export const prerender = false;
 
-function resolveDb(_request: Request, locals: any): { db: any; source: string; envKeys: string[] } {
-  const runtimeLocals = locals?.runtime;
-  const envLocals = runtimeLocals?.env || locals?.env || locals?.cloudflare?.env || {};
-  if (envLocals && (envLocals as any).DB) {
-    return { db: (envLocals as any).DB, source: 'locals', envKeys: Object.keys(envLocals) };
-  }
-  return { db: null, source: 'none', envKeys: Object.keys(envLocals || {}) };
+// Le prenotazioni sono pubbliche solo per quel che serve al calendario (giorno, orario, nome mascherato):
+// telefono ed email restano nel database e arrivano solo alla Pro Loco per email.
+// Per cancellare serve il numero usato per prenotare, verificato qui sul server.
+
+const PHONE_RX = /^(\+39\s?)?((3[0-9]{2}|32[0-9]|33[0-9]|34[0-9]|36[0-9]|37[0-9]|38[0-9]|39[0-9])\s?\d{6,7}|0[1-9]\d{1,3}\s?\d{6,8})$/;
+const DATE_RX = /^\d{4}-\d{2}-\d{2}$/;
+const HOUR_RX = /^([01]\d|2[0-3]):00$/;
+const URL_RX = /https?:|:\/\/|www\./i;
+const FIRST_HOUR = 7;
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+function getDb(locals: any): D1Database | null {
+  const env = locals?.runtime?.env || locals?.env || locals?.cloudflare?.env || {};
+  return env?.DB || null;
+}
+
+function getEnv(locals: any, key: string): string | undefined {
+  return (locals as any)?.runtime?.env?.[key] || (import.meta.env as any)[key];
+}
+
+/** Oggi in Italia, come AAAA-MM-GG. */
+function todayRome(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
+function isRealDate(s: string): boolean {
+  if (!DATE_RX.test(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+const hourOf = (t: string) => (t === '00:00' ? 24 : Number(t.slice(0, 2)));
+
+async function sendMail(locals: any, subject: string, html: string) {
+  const key = getEnv(locals, 'RESEND_API_KEY');
+  if (!key) return;
+  await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: 'Prenotazioni Pro Loco <onboarding@resend.dev>',
+      to: ['pro.piedelpoggio@gmail.com'],
+      subject,
+      html,
+    }),
+  });
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
+  const db = getDb(locals);
+  if (!db) return json({ error: 'Prenotazioni non disponibili in questo momento' }, 503);
   try {
-    const { db, source, envKeys } = resolveDb(request, locals);
-    if (!db) {
-      return new Response(JSON.stringify({
-        error: 'Database configuration error',
-        details: 'DB binding missing',
-        source,
-        envKeys
-      }), {
-        status: 500,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }
-
-    const url = new URL(request.url);
-    const date = url.searchParams.get('date');
-
-    const bookings = await getBookings(db);
-
-    // Filtra per data se specificata
-    const filteredBookings = date
-      ? bookings.filter(booking => booking.date === date)
-      : bookings;
-
-    return new Response(JSON.stringify({
-      bookings: filteredBookings
-    }), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    const date = new URL(request.url).searchParams.get('date');
+    const bookings = await getPublicBookings(db, date && DATE_RX.test(date) ? date : null);
+    return json({ bookings });
   } catch (error) {
-    console.error('Error in GET /api/bookings:', error);
-    return new Response(JSON.stringify({
-      error: 'Failed to fetch bookings',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }), {
-      status: 500,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    console.error('GET /api/bookings', error);
+    return json({ error: 'Impossibile leggere le prenotazioni' }, 500);
   }
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
+  const db = getDb(locals);
+  if (!db) return json({ error: 'Prenotazioni non disponibili in questo momento' }, 503);
+
+  let body: any;
   try {
-    const { db, source, envKeys } = resolveDb(request, locals);
-    if (!db) {
-      return new Response(JSON.stringify({
-        error: 'Database configuration error',
-        details: 'DB binding missing',
-        source,
-        envKeys
-      }), {
-        status: 500,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }
-    const body = await request.json();
+    const raw = await request.text();
+    if (raw.length > 4000) return json({ error: 'Richiesta troppo grande' }, 413);
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: 'Richiesta non valida' }, 400);
+  }
 
-    // Validazione dei dati richiesti
-    const requiredFields = ['date', 'start', 'end', 'customerName', 'customerPhone'];
-    for (const field of requiredFields) {
-      if (!body[field]) {
-        return new Response(JSON.stringify({
-          error: `Missing required field: ${field}`
-        }), {
-          status: 400,
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-      }
+  const date = String(body?.date || '');
+  const start = String(body?.start || '');
+  const end = String(body?.end || '');
+  const name = String(body?.customerName || '').replace(/\s+/g, ' ').trim();
+  const phone = String(body?.customerPhone || '').trim();
+  const title = String(body?.title || '').replace(/\s+/g, ' ').trim();
+  const email = String(body?.customerEmail || '').trim();
+
+  if (!isRealDate(date)) return json({ error: 'Data non valida' }, 400);
+  if (date < todayRome()) return json({ error: 'Non si può prenotare un giorno già passato' }, 400);
+  if (!HOUR_RX.test(start) || !(HOUR_RX.test(end) || end === '00:00')) return json({ error: 'Orario non valido: solo ore intere' }, 400);
+  if (hourOf(start) < FIRST_HOUR || hourOf(end) <= hourOf(start)) return json({ error: "Orario non valido: l'inizio deve venire prima della fine, dalle 07:00 a mezzanotte" }, 400);
+  if (name.length < 2 || name.length > 60 || URL_RX.test(name)) return json({ error: 'Inserisci un nome valido' }, 400);
+  if (!PHONE_RX.test(phone)) return json({ error: 'Formato numero non valido (es: 3331234567 o 0612345678)' }, 400);
+  if (title.length > 100 || URL_RX.test(title)) return json({ error: 'Descrizione troppo lunga o non valida' }, 400);
+  if (email && (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return json({ error: 'Email non valida' }, 400);
+
+  try {
+    if (await checkBookingConflict(db, date, start, end)) {
+      return json({ error: "Orario già occupato: scegli un'altra fascia" }, 409);
     }
 
-    // Validazione formato data
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateRegex.test(body.date)) {
-      return new Response(JSON.stringify({
-        error: 'Invalid date format. Use YYYY-MM-DD'
-      }), {
-        status: 400,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }
-
-    // Validazione formato orario
-    const timeRegex = /^\d{2}:\d{2}$/;
-    if (!timeRegex.test(body.start) || !timeRegex.test(body.end)) {
-      return new Response(JSON.stringify({
-        error: 'Invalid time format. Use HH:mm'
-      }), {
-        status: 400,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }
-
-    // Controlla conflitti di orario
-    const hasConflict = await checkBookingConflict(db, body.date, body.start, body.end);
-    if (hasConflict) {
-      return new Response(JSON.stringify({
-        error: 'Time slot conflict. This time is already booked.'
-      }), {
-        status: 409,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }
-
-    // Crea la prenotazione
-    const newBooking = await createBooking(db, {
-      date: body.date,
-      start: body.start,
-      end: body.end,
-      title: body.title || `Prenotazione`,
-      customer_name: body.customerName,
-      customer_phone: body.customerPhone,
-      customer_email: body.customerEmail,
+    const booking = await createBooking(db, {
+      date,
+      start,
+      end,
+      title: title || 'Prenotazione',
+      customer_name: name,
+      customer_phone: phone,
+      customer_email: email || undefined,
     });
 
     try {
-      const RESEND_API_KEY = (locals as any)?.runtime?.env?.RESEND_API_KEY || import.meta.env.RESEND_API_KEY;
-      if (RESEND_API_KEY) {
-        const subject = `Nuova prenotazione campo: ${newBooking.date} ${newBooking.start}–${newBooking.end}`;
-        const html = buildNewBookingEmail({
-          customerName: newBooking.customer_name,
-          customerPhone: newBooking.customer_phone,
-          customerEmail: newBooking.customer_email || undefined,
-          date: newBooking.date,
-          start: newBooking.start,
-          end: newBooking.end,
-          title: newBooking.title || undefined,
-        });
-        const payload = {
-          from: 'Prenotazioni Pro Loco <onboarding@resend.dev>',
-          to: ['pro.piedelpoggio@gmail.com'],
-          subject,
-          html,
-        };
-        await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${RESEND_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-      }
+      await sendMail(
+        locals,
+        `Nuova prenotazione campo: ${booking.date} ${booking.start}–${booking.end}`,
+        buildNewBookingEmail({
+          customerName: booking.customer_name,
+          customerPhone: booking.customer_phone,
+          customerEmail: booking.customer_email || undefined,
+          date: booking.date,
+          start: booking.start,
+          end: booking.end,
+          title: booking.title || undefined,
+        })
+      );
     } catch (e) {
-      console.error('Email send error (create booking):', e);
+      console.error('Email prenotazione', e);
     }
 
-    return new Response(JSON.stringify({
-      booking: newBooking,
-      message: 'Booking created successfully'
-    }), {
-      status: 201,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
+    return json({ booking: toPublic(booking), message: 'Prenotazione creata' }, 201);
   } catch (error) {
-    console.error('Error in POST /api/bookings:', error);
-    return new Response(JSON.stringify({
-      error: 'Failed to create booking',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }), {
-      status: 500,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    console.error('POST /api/bookings', error);
+    return json({ error: 'Errore nel salvataggio della prenotazione' }, 500);
   }
 };
 
 export const DELETE: APIRoute = async ({ request, locals }) => {
+  const db = getDb(locals);
+  if (!db) return json({ error: 'Prenotazioni non disponibili in questo momento' }, 503);
+
+  const id = new URL(request.url).searchParams.get('id') || '';
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'Prenotazione non valida' }, 400);
+
+  let phone = '';
   try {
-    const { db, source, envKeys } = resolveDb(request, locals);
-    if (!db) {
-      return new Response(JSON.stringify({
-        error: 'Database configuration error',
-        details: 'DB binding missing',
-        source,
-        envKeys
-      }), {
-        status: 500,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }
-    const url = new URL(request.url);
-    const id = url.searchParams.get('id');
+    const raw = await request.text();
+    if (raw.length > 1000) return json({ error: 'Richiesta troppo grande' }, 413);
+    phone = String(JSON.parse(raw || '{}')?.phone || '');
+  } catch {
+    return json({ error: 'Richiesta non valida' }, 400);
+  }
+  if (!phone.trim()) return json({ error: 'Inserisci il numero di telefono' }, 400);
 
-    if (!id) {
-      return new Response(JSON.stringify({
-        error: 'Missing booking ID'
-      }), {
-        status: 400,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-    }
-
+  try {
     const booking = await getBookingById(db, id);
+    if (!booking) return json({ error: 'Prenotazione non trovata' }, 404);
+
+    const atteso = normalizePhone(booking.customer_phone);
+    if (!atteso || normalizePhone(phone) !== atteso) {
+      return json({ error: 'Il numero inserito non corrisponde a quello della prenotazione' }, 403);
+    }
+
     await deleteBooking(db, id);
 
     try {
-      if (booking) {
-        const RESEND_API_KEY = (locals as any)?.runtime?.env?.RESEND_API_KEY || import.meta.env.RESEND_API_KEY;
-        if (RESEND_API_KEY) {
-          const subject = `Cancellazione prenotazione campo: ${booking.date} ${booking.start}–${booking.end}`;
-          const html = buildCancelBookingEmail({
-            customerName: booking.customer_name,
-            customerPhone: booking.customer_phone,
-            customerEmail: booking.customer_email || undefined,
-            date: booking.date,
-            start: booking.start,
-            end: booking.end,
-            title: booking.title || undefined,
-          });
-          const payload = {
-            from: 'Prenotazioni Pro Loco <onboarding@resend.dev>',
-            to: ['pro.piedelpoggio@gmail.com'],
-            subject,
-            html,
-          };
-          await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${RESEND_API_KEY}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(payload),
-          });
-        }
-      }
+      await sendMail(
+        locals,
+        `Cancellazione prenotazione campo: ${booking.date} ${booking.start}–${booking.end}`,
+        buildCancelBookingEmail({
+          customerName: booking.customer_name,
+          customerPhone: booking.customer_phone,
+          customerEmail: booking.customer_email || undefined,
+          date: booking.date,
+          start: booking.start,
+          end: booking.end,
+          title: booking.title || undefined,
+        })
+      );
     } catch (e) {
-      console.error('Email send error (delete booking):', e);
+      console.error('Email cancellazione', e);
     }
 
-    return new Response(JSON.stringify({
-      message: 'Booking deleted successfully'
-    }), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
+    return json({ message: 'Prenotazione cancellata' });
   } catch (error) {
-    console.error('Error in DELETE /api/bookings:', error);
-    return new Response(JSON.stringify({
-      error: 'Failed to delete booking',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }), {
-      status: 500,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    console.error('DELETE /api/bookings', error);
+    return json({ error: 'Errore nella cancellazione della prenotazione' }, 500);
   }
 };

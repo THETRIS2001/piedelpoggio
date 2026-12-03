@@ -1773,6 +1773,7 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
   .md-cerca input { font: 900 clamp(24px, 2.2vw, 36px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
   .md-cerca input::placeholder { color: color-mix(in srgb, currentColor 35%, transparent); }
   .md-filtri input:focus { outline: none; border-bottom-color: var(--acc); }
+  .md-filtri label:focus-within > span { color: var(--acc); opacity: 1; }
   .md-ord { display: flex; align-items: center; gap: 18px; }
   .md-ord button, .md-modo button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 0 9px; color: inherit; cursor: pointer; font: 800 15px/1 var(--f-display); font-stretch: 78%; letter-spacing: .06em; text-transform: uppercase; opacity: .5; min-height: 0; }
   .md-ord button[aria-pressed="true"], .md-modo button[aria-pressed="true"] { opacity: 1; color: var(--acc); border-color: var(--acc); }

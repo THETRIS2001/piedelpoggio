@@ -2,23 +2,24 @@ import type { APIRoute } from 'astro'
 
 export const prerender = false
 
-function absUrl(req: Request, src: string): string {
-  const base = new URL(req.url)
-  if (/^https?:\/\//i.test(src)) return src
-  const path = src.startsWith('/') ? src : '/' + src
-  return `${base.origin}${path}`
+// Solo immagini di questo sito: un indirizzo esterno trasformerebbe l'API in un ridimensionatore gratuito per chiunque.
+function absUrl(req: Request, src: string): string | null {
+  if (!/^\/(media|documents|home|images|assets)\//.test(src) || src.includes('..') || src.includes('//')) return null
+  return `${new URL(req.url).origin}${src}`
 }
+const limita = (v: number, min: number, max: number, def: number) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : def)
 
 export const GET: APIRoute = async ({ request }) => {
   try {
     const u = new URL(request.url)
     const src = u.searchParams.get('src') || ''
     if (!src) return new Response('Not found', { status: 404 })
-    const w = Number(u.searchParams.get('w') || '500')
-    const q = Number(u.searchParams.get('q') || '80')
-    const f = (u.searchParams.get('f') || 'auto').toLowerCase()
-    const fit = (u.searchParams.get('fit') || 'scale-down') as any
+    const w = limita(Number(u.searchParams.get('w') || '500'), 16, 2400, 500)
+    const q = limita(Number(u.searchParams.get('q') || '80'), 30, 95, 80)
+    const f = ['auto', 'webp', 'avif', 'jpeg', 'png'].includes((u.searchParams.get('f') || 'auto').toLowerCase()) ? (u.searchParams.get('f') || 'auto').toLowerCase() : 'auto'
+    const fit = ['scale-down', 'contain', 'cover', 'crop', 'pad'].includes(u.searchParams.get('fit') || '') ? u.searchParams.get('fit') : 'scale-down'
     const originSrc = absUrl(request, src)
+    if (!originSrc) return new Response('Not found', { status: 404 })
     const base = new URL(request.url)
     const cfUrl = `${base.origin}/cdn-cgi/image/width=${w},quality=${q},format=${f},fit=${fit}/${originSrc}`
     const res = await fetch(cfUrl, { cache: 'no-store' })

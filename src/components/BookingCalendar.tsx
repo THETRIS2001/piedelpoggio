@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { formatDate, removeSecondsFromTime } from '../utils/date';
 
+// Quello che il server rende pubblico: il nome arriva già mascherato, telefono ed email non arrivano mai.
 type Booking = {
   id: string;
   date: string; // YYYY-MM-DD
@@ -9,9 +10,6 @@ type Booking = {
   end: string;   // HH:mm
   title?: string;
   customer_name: string;
-  customer_phone: string;
-  customer_email?: string;
-  created_at: string;
 };
 
 type BookingFormData = {
@@ -21,17 +19,6 @@ type BookingFormData = {
 };
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
-
-// Funzione per mascherare il nome con asterischi
-function maskCustomerName(name: string): string {
-  if (!name || name.length <= 2) return name;
-
-  const words = name.trim().split(' ');
-  return words.map(word => {
-    if (word.length <= 2) return word;
-    return word.charAt(0) + '*'.repeat(word.length - 2) + word.charAt(word.length - 1);
-  }).join(' ');
-}
 
 function toDateKey(d: Date) {
   const y = d.getFullYear();
@@ -355,16 +342,13 @@ const BookingCalendar: React.FC = () => {
       return;
     }
 
-    // Verifica che il telefono corrisponda a quello della prenotazione
-    if (cancelPhone.trim() !== showCancelDialog.booking.customer_phone) {
-      setCancelError('NUMERO SBAGLIATO: Il telefono inserito non corrisponde a quello della prenotazione');
-      return;
-    }
-
+    // il numero lo verifica il server: qui non c'è, e non deve esserci
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/bookings?id=${showCancelDialog.bookingId}`, {
+      const response = await fetch(`/api/bookings?id=${encodeURIComponent(showCancelDialog.bookingId)}`, {
         method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cancelPhone.trim() }),
       });
 
       const result = await response.json();
@@ -540,13 +524,9 @@ const BookingCalendar: React.FC = () => {
             ) : (
               <ul className="bk-lista">
                 {occupiedForDate.map((b, i) => {
-                  const masked = maskCustomerName(b.customer_name);
-                  const titleRaw = b.title || '';
-                  const titleSanitized = titleRaw && b.customer_name ? titleRaw.split(b.customer_name).join(masked) : titleRaw;
-                  let cleanedTitle = titleSanitized ? titleSanitized.split(masked).join('').trim() : '';
-                  if (cleanedTitle.toLowerCase().startsWith('prenotazione')) {
-                    cleanedTitle = cleanedTitle.replace(/^prenotazione\s*/i, '').trim();
-                  }
+                  // nome e descrizione arrivano già ripuliti dal server
+                  const masked = b.customer_name;
+                  const cleanedTitle = (b.title || '').trim();
                   return (
                     <li key={i}>
                       <b className="bk-li-ora">{removeSecondsFromTime(b.start)} – {removeSecondsFromTime(b.end)}</b>
@@ -622,7 +602,7 @@ const BookingCalendar: React.FC = () => {
           <div className="bk-box bk-box-canc">
             <button type="button" className="bk-x" aria-label="Chiudi" onClick={() => { setShowCancelDialog(null); setCancelPhone(''); setCancelError(''); }}><Freccia d="M6 6l12 12M18 6 6 18" /></button>
             <h3 className="bk-tit" id="bk-c-t">Conferma cancellazione</h3>
-            <p className="bk-sotto">Stai per rimuovere definitivamente la prenotazione di <strong>{maskCustomerName(showCancelDialog.booking.customer_name)}</strong></p>
+            <p className="bk-sotto">Stai per rimuovere definitivamente la prenotazione di <strong>{showCancelDialog.booking.customer_name}</strong></p>
             <p className="bk-k">Riepilogo Prenotazione</p>
             <p className="bk-riep"><span className="bk-cap">{dataLunga(showCancelDialog.booking.date)}</span><b>{removeSecondsFromTime(showCancelDialog.booking.start)} - {removeSecondsFromTime(showCancelDialog.booking.end)}</b></p>
             <label className={`bk-campo ${cancelError ? 'bad' : ''}`}>

@@ -218,6 +218,7 @@ const romani = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
   .dc-cerca input { font: 900 clamp(24px, 2.2vw, 36px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
   .dc-cerca input::placeholder { color: color-mix(in srgb, currentColor 35%, transparent); }
   .dc-filtri input:focus { outline: none; border-bottom-color: var(--acc); }
+  .dc-filtri label:focus-within > span { color: var(--acc); opacity: 1; }
   .dc-ord { display: flex; align-items: center; gap: 18px; }
   .dc-ord button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 0 9px; color: inherit; cursor: pointer; font: 800 15px/1 var(--f-display); font-stretch: 78%; letter-spacing: .06em; text-transform: uppercase; opacity: .5; }
   .dc-ord button.on { opacity: 1; color: var(--acc); border-color: var(--acc); }

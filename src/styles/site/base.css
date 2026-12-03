@@ -71,7 +71,9 @@ body.pdp {
   .pdp :is(a, button):not(.btn):not(.field *) { min-height: 0; }
 }
 /* focus visibile solo con la tastiera */
-.pdp :focus-visible { outline: 3px solid var(--acc) !important; outline-offset: 3px; border-radius: 6px; }
+.pdp :focus-visible:not(input, textarea, select) { outline: 3px solid var(--acc) !important; outline-offset: 3px; border-radius: 6px; }
+/* i campi in cui si scrive hanno il loro segno, più quieto: solo il bordo che cambia colore */
+.pdp :is(input, textarea, select):focus, .pdp :is(input, textarea, select):focus-visible { outline: none !important; }
 
 .wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; }
 .wrap-s { max-width: 1180px; }

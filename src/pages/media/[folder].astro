@@ -115,7 +115,7 @@ const righe = titolo.length > 16 ? titolo.split(" ").reduce<string[]>((r, p) => 
 ---
 <PageLayout title={titolo} description="Galleria immagini dell'evento" theme="notte">
   <PageHero title={righe.join("\n")} lead={meta?.description || undefined} crumb="Galleria foto" dark maxVh={22} fitw={copertine.length === 3 ? "56%" : undefined}>
-    <p class="dateline al-meta" data-up><span class:list={{ ignota: !meta?.date }}>{formattedDate}</span> <span>Foto: {foto}</span></p>
+    <p class="al-meta" data-up><span class:list={{ ignota: !meta?.date }}>{formattedDate}</span><span>{foto} foto</span></p>
     <div class="btns mt-m" data-up>
       <a href="/media" id="backLink" class="btn line back al-back">Torna indietro</a>
       <button id="downloadFolder" type="button" data-folder={folder} class="btn down al-dl">Scarica cartella</button>
@@ -261,7 +261,8 @@ const righe = titolo.length > 16 ? titolo.split(" ").reduce<string[]>((r, p) => 
 </script>
 
 <style is:global>
-  .al-meta { margin-top: 18px; color: var(--acc2); }
+  .al-meta { margin-top: 18px; display: grid; gap: 2px; font-size: 17px; line-height: 1.4; }
+  .al-meta span + span { opacity: .7; }
   @media (max-width: 900px) { .al-mazzo { display: none; } }
   .al-meta .ignota { opacity: .6; }
   .al-dl { cursor: pointer; }

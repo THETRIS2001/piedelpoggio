@@ -31,7 +31,6 @@
   @keyframes cornice-in { from { scale: .86; } to { scale: 1; } }
   @keyframes foto-zoom { from { scale: 1.5; } to { scale: 1.26; } }
   @keyframes foto-par { from { translate: 0 -10%; } to { translate: 0 10%; } }
-  @keyframes ph-esce-t { to { translate: 0 34%; } }
   @keyframes ph-esce-top { to { translate: 0 -30%; opacity: 0; } }
   @keyframes ph-esce-c { to { translate: 0 -12%; scale: 1.06; } }
   @keyframes riempi { from { transform: scaleY(0); } to { transform: scaleY(1); } }
@@ -48,9 +47,13 @@
 
   /* testata: scorrendo il titolo scende e sfuma, il ritaglio sale */
   .sda .ph { view-timeline-name: --ph-t; }
-  .sda .ph-bottom { animation: ph-esce-t linear both; animation-timeline: --ph-t; animation-range: exit 0% exit 100%; }
+  /* il titolo resta fermo: se scendesse finirebbe sotto il ritaglio o sotto la sezione dopo */
   .sda .ph-top { animation: ph-esce-top linear both; animation-timeline: --ph-t; animation-range: exit 0% exit 80%; }
   .sda.js .ph-cut { transform-origin: 50% 100%; animation: ph-cut-in 1.4s cubic-bezier(.16, 1, .3, 1) .25s backwards, ph-esce-c linear both; animation-timeline: auto, --ph-t; animation-range: normal, exit 0% exit 100%; }
+  /* sul telefono titolo e ritaglio stanno uno sotto l'altro: uscendo non devono incrociarsi */
+  @media (max-width: 900px) {
+    .sda.js .ph-cut { animation: ph-cut-in 1.4s cubic-bezier(.16, 1, .3, 1) .25s backwards; animation-timeline: auto; }
+  }
 
   /* linea del tempo */
   .sda .tl-fill { animation: riempi linear both; animation-timeline: view(); animation-range: cover 40vh cover calc(100% - 60vh); }

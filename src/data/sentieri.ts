@@ -1,6 +1,23 @@
 // Sentieri: dati delle due raccolte della pagina /info/montagna-sentieri.
 // liv: tacche di difficoltà su 5; n: numero del sentiero segnato (C.A.I.), dove noto.
-export type Sentiero = { id: string; t: string; dif: string; liv: number; dur: string; da: string; a: string; dis: string; p: string; img?: string; n?: string };
+/** come si muove il passo: via = partenza, su = dritto, dx/sx = svolta, x = attraversare, bivio, p = parcheggio, ok = arrivo */
+export type Dir = "via" | "su" | "dx" | "sx" | "x" | "bivio" | "p" | "ok";
+/**
+ * p: descrizione in un solo paragrafo (sentieri della Comunità).
+ * passi: il percorso diviso in tappe, con [[svolte]], **luoghi** e __tempi o distanze__ messi in evidenza.
+ */
+export type Sentiero = {
+  id: string; t: string; dif: string; liv: number; dur: string; da: string; a: string; dis: string;
+  p?: string; intro?: string; passi?: [Dir, string][]; fine?: string; img?: string; n?: string;
+};
+
+/** testo di una tappa in HTML: [[svolta]], **luogo**, __tempo o distanza__ */
+export const tappa = (t: string) =>
+  t
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\[\[(.+?)\]\]/g, '<strong class="sv">$1</strong>')
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/__(.+?)__/g, "<mark>$1</mark>");
 
 /** quota in metri scritta tra parentesi nel nome del luogo, es. "Lugnano (735m)" */
 export const quota = (luogo: string): number | null => {
@@ -20,7 +37,14 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Piedelpoggio",
     a: "Torre del Lupo (ruderi)",
     dis: "Moderato",
-    p: "Dalla fonte situata a metà dell'abitato di Piedelpoggio, prendere la prima traversa sulla destra passando davanti ad una fonte del 1600 (detta la fonte vecchia), proseguire dritti fino ad incrociare la strada dei passanti, che congiungeva Leonessa a Posta, attraversarla e proseguire dritti fino ad imboccare il sentiero che porta alla croce che costeggia il canalone sulla destra, seguirlo per un tratto fino a portarsi all'altezza dei ruderi, imboccare sulla sinistra lo stretto sentiero che conduce ai ruderi della torre che è tutto ciò che rimane del castello di Poggio-Lupo, che sovrastava l'abitato di Piedelpoggio.",
+    passi: [
+      ["via", "Dalla **fonte situata a metà dell'abitato** di Piedelpoggio,"],
+      ["dx", "prendere la prima traversa [[sulla destra]] passando davanti ad una fonte del 1600 (detta **la fonte vecchia**),"],
+      ["su", "proseguire [[dritti]] fino ad incrociare **la strada dei passanti**, che congiungeva Leonessa a Posta,"],
+      ["x", "[[attraversarla]] e proseguire dritti fino ad imboccare il sentiero che porta alla croce che costeggia **il canalone** sulla destra,"],
+      ["su", "seguirlo per un tratto fino a portarsi all'altezza dei ruderi,"],
+      ["sx", "imboccare [[sulla sinistra]] lo stretto sentiero che conduce ai **ruderi della torre** che è tutto ciò che rimane del castello di Poggio-Lupo, che sovrastava l'abitato di Piedelpoggio."],
+    ],
     img: "sen-torre",
   },
   {
@@ -32,7 +56,16 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Fonte del pero",
     a: "Fonte del peccato",
     dis: "Elevato",
-    p: "Dalla fonte del pero (una ora da Piedelpoggio), prendere il sentiero che si trova alla destra della fonte, dopo circa 10 minuti il sentiero ha un breve tratto di pianura, lasciare il sentiero in questo punto e salire sul crinale alla destra, dopo circa 10 minuti si giungerà al bottino di raccolta delle acque detto la monna, di qui proseguendo dritti per la ripida salita si giungerà in cima al colle detto le cimate (30-40 minuti dal bottino) in fondo alla spianata delle cimate prendere il sentiero sulla sinistra appena accennato e seguirlo dopo altri 10 minuti si giungerà alla fonte del peccato in mezzo a faggi secolari.",
+    passi: [
+      ["via", "Dalla **fonte del pero** (__una ora__ da Piedelpoggio),"],
+      ["dx", "prendere il sentiero che si trova [[alla destra]] della fonte,"],
+      ["su", "dopo __circa 10 minuti__ il sentiero ha un breve tratto di pianura,"],
+      ["dx", "lasciare il sentiero in questo punto e salire sul crinale [[alla destra]],"],
+      ["su", "dopo __circa 10 minuti__ si giungerà al **bottino di raccolta delle acque** detto **la monna**,"],
+      ["su", "di qui proseguendo [[dritti]] per la ripida salita si giungerà in cima al colle detto **le cimate** (__30-40 minuti__ dal bottino)"],
+      ["sx", "in fondo alla spianata delle cimate prendere il sentiero [[sulla sinistra]] appena accennato e seguirlo"],
+      ["ok", "dopo __altri 10 minuti__ si giungerà alla **fonte del peccato** in mezzo a faggi secolari."],
+    ],
     img: "sen-terminillo",
   },
   {
@@ -44,7 +77,14 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Piedelpoggio",
     a: "Fonte degli Amedesi",
     dis: "Moderato",
-    p: "Dalla fine dell'abitato di Piedelpoggio proseguire dritti costeggiando il campo sportivo, arrivati al primo bivio prendere la strada di sinistra fino ad incrociare la strada dei passanti, prendere a sinistra e proseguire dritti dopo circa due km la strada si restringe fino a diventare un viottolo, proseguire dritti per altri 3-400m circa fino ad arrivare alla strada che sulla sinistra scende verso il fosso, percorrerla per circa 300m fino ad arrivare al piccolo spiazzo dove si trova la fonte.",
+    passi: [
+      ["su", "Dalla fine dell'abitato di Piedelpoggio proseguire [[dritti]] costeggiando il **campo sportivo**,"],
+      ["sx", "arrivati al **primo bivio** prendere [[la strada di sinistra]] fino ad incrociare **la strada dei passanti**,"],
+      ["sx", "prendere [[a sinistra]] e proseguire dritti"],
+      ["su", "dopo __circa due km__ la strada si restringe fino a diventare un viottolo,"],
+      ["su", "proseguire [[dritti]] per __altri 3-400m circa__ fino ad arrivare alla strada che sulla sinistra scende verso **il fosso**,"],
+      ["ok", "percorrerla per __circa 300m__ fino ad arrivare al piccolo spiazzo dove si trova **la fonte**."],
+    ],
     img: "sen-fonte",
   },
   {
@@ -56,7 +96,15 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Piedelpoggio",
     a: "Posta",
     dis: "Variabile",
-    p: "L'antica strada che univa l'altipiano leonessano con la Salaria, all'altezza delle gole sul Velino. Dalla fine dell'abitato di Piedelpoggio proseguire dritti costeggiando il campo sportivo, arrivati al primo bivio prendere la strada di sinistra fino ad incrociare la strada dei passanti, prendere a sinistra e proseguire dritti dopo circa due km la strada si restringe fino a diventare un viottolo, proseguire dritti cercando di evitare di lasciare il sentiero principale che seguendo l'andamento altimetrico della valle scende, sempre ai piedi del monte di cambio, fino ad arrivare a Posta dopo aver percorso circa dagli 8 ai 10km.",
+    intro: "L'antica strada che univa l'altipiano leonessano con la Salaria, all'altezza delle gole sul Velino.",
+    passi: [
+      ["su", "Dalla fine dell'abitato di Piedelpoggio proseguire [[dritti]] costeggiando il **campo sportivo**,"],
+      ["sx", "arrivati al **primo bivio** prendere [[la strada di sinistra]] fino ad incrociare **la strada dei passanti**,"],
+      ["sx", "prendere [[a sinistra]] e proseguire dritti"],
+      ["su", "dopo __circa due km__ la strada si restringe fino a diventare un viottolo,"],
+      ["su", "proseguire [[dritti]] cercando di evitare di lasciare il sentiero principale che seguendo l'andamento altimetrico della valle scende, sempre ai piedi del **monte di cambio**,"],
+      ["ok", "fino ad arrivare a **Posta** dopo aver percorso circa __dagli 8 ai 10km__."],
+    ],
     img: "sen-cresta",
   },
   {
@@ -68,7 +116,16 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Piedelpoggio",
     a: "Monte la Croce (chiesetta-rifugio)",
     dis: "Elevato",
-    p: "Dalla fonte situata a metà dell'abitato di Piedelpoggio, prendere la prima traversa sulla destra passando davanti ad una fonte del 1600 (detta la fonte vecchia), proseguire dritti fino ad incrociare la strada dei passanti, che congiungeva Leonessa a Posta, attraversarla e proseguire dritti fino ad imboccare il sentiero che costeggia il canalone sulla destra, seguirlo passando sotto le rocce dello scoglio dell'aquila, così chiamato perché fino agli anni 60 ci nidificavano le aquile, fino a sbucare sui pascoli in prossimità del laghetto, girare a destra fino ad arrampicarsi sulla carrozzabile proveniente da Leonessa, seguirla fino a giungere in cima al monte la croce dove è situata la chiesetta-rifugio costruita da San Giuseppe. Dalla balconata intorno alla chiesa è visibile l'intero altipiano.",
+    passi: [
+      ["via", "Dalla **fonte situata a metà dell'abitato** di Piedelpoggio,"],
+      ["dx", "prendere la prima traversa [[sulla destra]] passando davanti ad una fonte del 1600 (detta **la fonte vecchia**),"],
+      ["su", "proseguire [[dritti]] fino ad incrociare **la strada dei passanti**, che congiungeva Leonessa a Posta,"],
+      ["x", "[[attraversarla]] e proseguire dritti fino ad imboccare il sentiero che costeggia **il canalone** sulla destra,"],
+      ["su", "seguirlo passando sotto le rocce dello **scoglio dell'aquila**, così chiamato perché fino agli anni 60 ci nidificavano le aquile, fino a sbucare sui pascoli in prossimità del **laghetto**,"],
+      ["dx", "[[girare a destra]] fino ad arrampicarsi sulla carrozzabile proveniente da Leonessa,"],
+      ["ok", "seguirla fino a giungere in cima al **monte la croce** dove è situata la chiesetta-rifugio costruita da San Giuseppe."],
+    ],
+    fine: "Dalla balconata intorno alla chiesa è visibile l'intero altipiano.",
     img: "sen-crocetta",
   },
   {
@@ -80,7 +137,15 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Piedelpoggio",
     a: "Fonte di Macchia Porana",
     dis: "Moderato",
-    p: "Dalla fine dell'abitato di Piedelpoggio proseguire dritto costeggiando il campo sportivo fino ad una piccola costruzione contenente un'immagine sacra (detta immaginetta), prendere il sentiero sulla destra fino ad incrociare la strada dei passanti, attraversarla e proseguire dritto per il sentiero che comincia a salire. Dopo circa 700-800m il sentiero si biforca: quello di sinistra porta alla fonte dei Renari sulla cui destra il sentiero prosegue costeggiando il canalone, quello di destra prosegue molto più ripido lungo una pietraia. Passato un muro di cemento che attraversa il canalone, dopo un centinaio di metri si giunge alla fonte del Pero (circa una ora da Piedelpoggio). Sulla destra della fonte il sentiero prosegue per giungere dopo circa 40 minuti alla fonte di Macchia Porana, fatta con tronchi di albero scavati. Bellissima la vista della valle sottostante.",
+    passi: [
+      ["su", "Dalla fine dell'abitato di Piedelpoggio proseguire [[dritto]] costeggiando il **campo sportivo** fino ad una piccola costruzione contenente un'immagine sacra (detta **immaginetta**),"],
+      ["dx", "prendere il sentiero [[sulla destra]] fino ad incrociare **la strada dei passanti**,"],
+      ["x", "[[attraversarla]] e proseguire dritto per il sentiero che comincia a salire."],
+      ["bivio", "Dopo __circa 700-800m__ il sentiero [[si biforca]]: quello di sinistra porta alla **fonte dei Renari** sulla cui destra il sentiero prosegue costeggiando il canalone, quello di destra prosegue molto più ripido lungo una pietraia."],
+      ["su", "Passato un **muro di cemento** che attraversa il canalone, dopo __un centinaio di metri__ si giunge alla **fonte del Pero** (__circa una ora__ da Piedelpoggio)."],
+      ["ok", "[[Sulla destra]] della fonte il sentiero prosegue per giungere dopo __circa 40 minuti__ alla **fonte di Macchia Porana**, fatta con tronchi di albero scavati."],
+    ],
+    fine: "Bellissima la vista della valle sottostante.",
     img: "sen-rio",
   },
   {
@@ -92,7 +157,16 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Piedelpoggio",
     a: "Monte di Cambio (2080m)",
     dis: "Elevato",
-    p: "Seguire il percorso per la Fonte di Macchia Porana fino alla fonte stessa. Dalla fonte di Macchia Porana prendere il sentiero sulla sinistra che attraversato il canalone costeggia il prato, per rientrare quasi subito nel bosco dove dopo un breve tratto pianeggiante, il sentiero ricomincia a salire in mezzo ad una faggeta stupenda. Ne esce dopo circa quaranta minuti sui pascoli avendo di fronte il Monte di Cambio. Seguendo il crinale si giunge al rifugio di Valle Bona ai piedi della ripida cima di Cambio alla quale si accede salendo sulla selletta alla destra del rifugio e arrampicandosi lungo la pietraia si giunge alla cima, una delle più alte dei Monti Reatini con i suoi 2080m. Sotto di essa la valle spartiacque che congiunge Leonessa a Posta.",
+    passi: [
+      ["via", "Seguire il percorso per la **Fonte di Macchia Porana** fino alla fonte stessa."],
+      ["sx", "Dalla fonte di Macchia Porana prendere il sentiero [[sulla sinistra]] che attraversato il canalone costeggia il prato,"],
+      ["su", "per rientrare quasi subito nel bosco dove dopo un breve tratto pianeggiante, il sentiero ricomincia a salire in mezzo ad una **faggeta** stupenda."],
+      ["su", "Ne esce dopo __circa quaranta minuti__ sui pascoli avendo di fronte il **Monte di Cambio**."],
+      ["su", "Seguendo il crinale si giunge al **rifugio di Valle Bona** ai piedi della ripida cima di Cambio"],
+      ["dx", "alla quale si accede salendo sulla selletta [[alla destra]] del rifugio"],
+      ["ok", "e arrampicandosi lungo la pietraia si giunge alla cima, una delle più alte dei Monti Reatini con i suoi __2080m__."],
+    ],
+    fine: "Sotto di essa la valle spartiacque che congiunge Leonessa a Posta.",
     img: "sen-cambio",
   },
   {
@@ -104,7 +178,15 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Piedelpoggio",
     a: "Leonessa (Porta Aquilana)",
     dis: "Minimo",
-    p: "Dalla fonte situata a metà dell'abitato di Piedelpoggio, prendere la prima traversa sulla destra passando davanti ad una fonte del 1600 (detta la fonte vecchia), proseguire dritti fino ad incrociare una larga carrareccia (strada dei passanti), svoltando a destra seguire la strada che si snoda lungo le pendici del Monte la Croce. Dopo circa 3km il sentiero scende verso la strada asfaltata all'altezza del ponte sul Tascino, attraversato il quale si imbocca il ciottolato sulla sinistra che sale verso l'abitato di Leonessa per uscire sulla piazza principale passando sotto le mura di Porta Aquilana.",
+    passi: [
+      ["via", "Dalla **fonte situata a metà dell'abitato** di Piedelpoggio,"],
+      ["dx", "prendere la prima traversa [[sulla destra]] passando davanti ad una fonte del 1600 (detta **la fonte vecchia**),"],
+      ["su", "proseguire [[dritti]] fino ad incrociare una larga carrareccia (**strada dei passanti**),"],
+      ["dx", "[[svoltando a destra]] seguire la strada che si snoda lungo le pendici del **Monte la Croce**."],
+      ["su", "Dopo __circa 3km__ il sentiero scende verso la strada asfaltata all'altezza del **ponte sul Tascino**,"],
+      ["sx", "attraversato il quale si imbocca il ciottolato [[sulla sinistra]] che sale verso l'abitato di Leonessa"],
+      ["ok", "per uscire sulla piazza principale passando sotto le mura di **Porta Aquilana**."],
+    ],
     img: "sen-panorama",
   },
   {
@@ -116,7 +198,20 @@ export const SENTIERI_PDP: Sentiero[] = [
     da: "Albaneto",
     a: "Monte di Cambio (2081m)",
     dis: "Molto elevato",
-    p: "Giunti ad Albaneto sorpassarlo, giunti all'altezza del cimitero uscire dalla statale a destra. Subito dopo, in corrispondenza di un bivio tra due sterrate, girare a destra e proseguire per un vasto pianoro. Superato un primo fontanile sulla sinistra, raggiungere un incrocio con un secondo fontanile sulla destra e parcheggiare. Si imbocca all'incrocio la carrareccia a sinistra che attraversa il pianoro in direzione sud verso la boscosa bastionata del versante nord del Cambio. La strada diventa una mulattiera sempre ben visibile, guadagnando quota con moderata pendenza fino ad incrociare un'altra carrareccia. Un cartello segnala verso sinistra l'inizio del sentiero segnato per il Cambio dal CAI di Leonessa. Si segue il sentiero fino a giungere intorno ai 1400m in un prato. Si risale quindi il pendio verso sud sulla linea di massima pendenza. Quando nel bosco circa a 1700m compare un roccione, conviene salire sulla sommità del crestone. Si giunge così ad una specie di radura da cui si scorge un largo canale. Lo si raggiunge e attraversa rapidamente. Risalendo il fondo del canale si raggiunge la vetta a quota 2081m.",
+    passi: [
+      ["su", "Giunti ad **Albaneto** sorpassarlo,"],
+      ["dx", "giunti all'altezza del **cimitero** uscire dalla statale [[a destra]]."],
+      ["dx", "Subito dopo, in corrispondenza di un **bivio tra due sterrate**, [[girare a destra]] e proseguire per un vasto pianoro."],
+      ["p", "Superato un primo fontanile sulla sinistra, raggiungere un incrocio con un **secondo fontanile** sulla destra e [[parcheggiare]]."],
+      ["sx", "Si imbocca all'incrocio la carrareccia [[a sinistra]] che attraversa il pianoro in direzione sud verso la boscosa bastionata del versante nord del Cambio."],
+      ["su", "La strada diventa una mulattiera sempre ben visibile, guadagnando quota con moderata pendenza fino ad incrociare un'altra carrareccia."],
+      ["sx", "Un **cartello** segnala [[verso sinistra]] l'inizio del sentiero segnato per il Cambio dal CAI di Leonessa."],
+      ["su", "Si segue il sentiero fino a giungere intorno ai __1400m__ in un prato."],
+      ["su", "Si risale quindi il pendio verso sud sulla linea di massima pendenza."],
+      ["su", "Quando nel bosco circa a __1700m__ compare un **roccione**, conviene [[salire]] sulla sommità del crestone."],
+      ["x", "Si giunge così ad una specie di radura da cui si scorge un largo **canale**. Lo si raggiunge e [[attraversa]] rapidamente."],
+      ["ok", "Risalendo il fondo del canale si raggiunge la vetta a quota __2081m__."],
+    ],
     img: "monte-cambio",
   },
 ];

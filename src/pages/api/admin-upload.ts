@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro'
+import { richiediAdmin } from '../../lib/admin'
 
 export const prerender = false
 
@@ -51,7 +52,9 @@ const FILENAME_PATTERNS: Record<string, { regex: RegExp, allowedExts: string[], 
 }
 
 // GET: Elenco flessibile (case-insensitive) dei file presenti in R2 per le 3 sezioni
-export const GET: APIRoute = async ({ locals }) => {
+export const GET: APIRoute = async ({ request, locals }) => {
+    const negato = await richiediAdmin(request, locals)
+    if (negato) return negato
     const bucket = getBucket(locals)
     if (!bucket) {
         return new Response(JSON.stringify({ error: 'Storage R2 non disponibile' }), { status: 500 })
@@ -88,12 +91,14 @@ export const GET: APIRoute = async ({ locals }) => {
             headers: { 'Content-Type': 'application/json' }
         })
     } catch (err: any) {
-        return new Response(JSON.stringify({ error: err?.message || 'Errore lettura R2' }), { status: 500 })
+        return new Response(JSON.stringify({ error: 'Errore nella lettura dei file' }), { status: 500 })
     }
 }
 
 // POST: Caricamento file con verifica formati, supporto iOS/iPhone e controllo di scrittura
 export const POST: APIRoute = async ({ request, locals }) => {
+    const negato = await richiediAdmin(request, locals)
+    if (negato) return negato
     const bucket = getBucket(locals)
     if (!bucket) {
         return new Response(JSON.stringify({ error: 'Storage R2 non disponibile. Assicurati che l\'ambiente Cloudflare Pages sia configurato con MEDIA_BUCKET.' }), { status: 503 })
@@ -184,12 +189,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
         })
 
     } catch (err: any) {
-        return new Response(JSON.stringify({ error: err?.message || 'Errore imprevisto durante l\'upload su R2.' }), { status: 500 })
+        return new Response(JSON.stringify({ error: 'Errore imprevisto durante il caricamento.' }), { status: 500 })
     }
 }
 
 // DELETE: Eliminazione file da R2
+// si possono eliminare solo i file delle tre cartelle gestite da qui, mai il resto del bucket (foto comprese)
+const CARTELLE_GESTITE = ['documents/Programmi estivi/', 'documents/proloco/', 'documents/Bilanci/']
+
 export const DELETE: APIRoute = async ({ request, locals }) => {
+    const negato = await richiediAdmin(request, locals)
+    if (negato) return negato
     const bucket = getBucket(locals)
     if (!bucket) {
         return new Response(JSON.stringify({ error: 'Storage R2 non disponibile.' }), { status: 500 })
@@ -201,6 +211,11 @@ export const DELETE: APIRoute = async ({ request, locals }) => {
         if (!key) {
             return new Response(JSON.stringify({ error: 'Parametro key mancante per l\'eliminazione.' }), { status: 400 })
         }
+        const cartella = CARTELLE_GESTITE.find((c) => key.startsWith(c))
+        const resto = cartella ? key.slice(cartella.length) : ''
+        if (!resto || resto.includes('/') || resto.includes('..')) {
+            return new Response(JSON.stringify({ error: 'Si possono eliminare solo programmi, documenti e bilanci.' }), { status: 400 })
+        }
 
         await bucket.delete(key)
         return new Response(JSON.stringify({ success: true, key }), {
@@ -208,6 +223,6 @@ export const DELETE: APIRoute = async ({ request, locals }) => {
             headers: { 'Content-Type': 'application/json' }
         })
     } catch (err: any) {
-        return new Response(JSON.stringify({ error: err?.message || 'Errore durante l\'eliminazione da R2.' }), { status: 500 })
+        return new Response(JSON.stringify({ error: 'Errore durante l\'eliminazione.' }), { status: 500 })
     }
 }

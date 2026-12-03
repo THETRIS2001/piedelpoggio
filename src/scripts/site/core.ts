@@ -194,15 +194,26 @@ function adatta() {
     if (ph && top && bottom) {
       const bcs = getComputedStyle(bottom);
       const sopra = top.getBoundingClientRect().bottom - ph.getBoundingClientRect().top;
-      const spazio = Math.min(innerHeight, 1060) - sopra - parseFloat(bcs.paddingTop) - parseFloat(bcs.paddingBottom) - 8;
+      // anche quel che sta sotto il titolo nello stesso blocco (es. il sismogramma) deve entrare
+      const altri = Array.from(bottom.children).reduce((h, c) => (c === el ? h : h + (c as HTMLElement).getBoundingClientRect().height + parseFloat(getComputedStyle(c).marginTop) + parseFloat(getComputedStyle(c).marginBottom)), 0);
+      const spazio = Math.min(innerHeight, 1060) - sopra - parseFloat(bcs.paddingTop) - parseFloat(bcs.paddingBottom) - altri - 8;
       const righe = Math.max(1, el.querySelectorAll(".ln").length);
       size = Math.min(size, Math.max(64, spazio / (righe * 0.86)));
+      // e non deve finire sotto il ritaglio (o il riquadro) che sta a destra: resta un margine libero tra i due
+      const destra = ph.querySelector<HTMLElement>(":scope > .ph-cut, :scope > .mazzo, :scope > .vd-hero");
+      if (destra && destra.offsetWidth > 0) {
+        const sinistra = el.getBoundingClientRect().left - ph.getBoundingClientRect().left;
+        const libero = destra.offsetLeft - sinistra - Math.max(28, innerWidth * 0.025);
+        if (libero > 0) size = Math.min(size, (100 * libero) / w);
+      }
     }
     el.style.fontSize = size.toFixed(2) + "px";
   });
 }
 adatta();
 document.fonts?.ready.then(adatta);
+// il ritaglio ha larghezza vera solo quando l'immagine è arrivata: allora si rifà il conto
+$$<HTMLImageElement>(".ph-cut").forEach((img) => !img.complete && img.addEventListener("load", adatta, { once: true }));
 let rAdatta = 0;
 addEventListener("resize", () => {
   cancelAnimationFrame(rAdatta);
@@ -239,7 +250,7 @@ if (jsScroll) {
     const d = parseFloat(el.dataset.par || "0") * k;
     gsap.fromTo(el, { y: -d * 0.9 }, { y: d * 0.9, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } });
   });
-  $$<HTMLImageElement>(":is(.frame, .arch, .pillv).mov > img").forEach((img) => {
+  $$<HTMLImageElement>(":is(.frame, .arch, .pillv).mov > img, .par-bg > img").forEach((img) => {
     gsap.set(img, { scale: 1.2 });
     gsap.fromTo(img, { yPercent: -8 }, { yPercent: 8, ease: "none", scrollTrigger: { trigger: img.parentElement!, start: "top bottom", end: "bottom top", scrub: true } });
   });
@@ -260,6 +271,22 @@ const ioTl = new IntersectionObserver((es) => es.forEach((e) => e.target.classLi
   rootMargin: "0px 0px -55% 0px",
 });
 $$(".tl-it").forEach((it) => ioTl.observe(it));
+
+// ------------------------------------------------------------------ indici a striscia appiccicati in alto: quando sono attaccati
+// si allungano (con l'ombra piena) fin sotto i pulsanti della testata, così il testo non si vede scorrere tra i due
+const strisce = $$<HTMLElement>(".toc-bar, .toc");
+if (strisce.length) {
+  const segna = () =>
+    strisce.forEach((t) => {
+      const cs = getComputedStyle(t);
+      const ok = cs.position === "sticky" && cs.flexDirection === "row";
+      const r = t.getBoundingClientRect();
+      t.classList.toggle("attaccata", ok && Math.abs(r.top - (parseFloat(cs.top) || 0)) < 1.5);
+    });
+  addEventListener("scroll", segna, { passive: true });
+  addEventListener("resize", segna);
+  segna();
+}
 
 // ------------------------------------------------------------------ indice dei capitoli: segna dove sei, sul telefono la voce attiva resta in vista
 $$(".toc").forEach((toc) => {

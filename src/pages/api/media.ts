@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro'
 import { createSlug } from '../../utils/slug'
 import { VIDEO_EXTS, isAllowedMedia, isVideoName, contentTypeForName } from '../../lib/mediaTypes'
 import { buildMediaUploadEmail } from '../../utils/emailTemplates'
+import { richiediAdmin } from '../../lib/admin'
 
 export const prerender = false
 
@@ -78,7 +79,9 @@ async function resolveFolder(
 ): Promise<FolderResolution> {
   const prefix = 'media/'
   const dateRegex = /^\d{4}-\d{2}-\d{2}$/
-  const { eventName = '', date = '', description } = opts
+  const eventName = String(opts.eventName || '').slice(0, 80)
+  const date = String(opts.date || '')
+  const description = typeof opts.description === 'undefined' ? undefined : String(opts.description).slice(0, 300)
   let folder = opts.existingFolder && opts.existingFolder.length > 0 ? opts.existingFolder : ''
   let meta: Meta | null = null
 
@@ -100,7 +103,8 @@ async function resolveFolder(
       meta = { eventName, date, description }
       await bucket.put(metaKey, JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } })
     }
-    if (meta && typeof description !== 'undefined') {
+    // chi carica in un evento esistente può aggiungere la descrizione se manca, non riscrivere quella che c'è
+    if (meta && typeof description !== 'undefined' && !String(meta.description || '').trim()) {
       meta = { ...meta, description }
       await bucket.put(metaKey, JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } })
     }
@@ -296,7 +300,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         }
       } catch { }
       const folderInput = String(data?.folder || '')
-      const eventNameInput = String(data?.eventName || '')
+      const eventNameInput = String(data?.eventName || '').slice(0, 80)
       const dateInput = String(data?.date || '')
       const descriptionInput = typeof data?.description !== 'undefined' ? String(data.description) : undefined
       const uploaderInput = sanitizeUploader(data?.uploader)
@@ -322,8 +326,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
           meta = JSON.parse(cleanTxt)
         }
       } catch { }
-      if (meta && typeof descriptionInput !== 'undefined') {
-        meta = { ...meta, description: descriptionInput }
+      if (!isSafeFolder(folder)) {
+        return new Response(JSON.stringify({ error: 'invalid folder' }), { status: 400 })
+      }
+      // la descrizione si aggiunge solo se l'evento non ne ha già una
+      if (meta && typeof descriptionInput !== 'undefined' && !String(meta.description || '').trim()) {
+        meta = { ...meta, description: descriptionInput.slice(0, 300) }
         await bucket.put(`${prefix}${folder}/meta.txt`, JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } })
       }
       // Supporta sia string[] che {name, size}[] dal client
@@ -506,9 +514,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(JSON.stringify({ error: 'storage unavailable' }), { status: 503 })
       }
 
-      const eventName = String(url.searchParams.get('eventName') || '')
+      const eventName = String(url.searchParams.get('eventName') || '').slice(0, 80)
       const date = String(url.searchParams.get('date') || '')
-      const description = url.searchParams.get('description') ? String(url.searchParams.get('description')) : undefined
+      const description = url.searchParams.get('description') ? String(url.searchParams.get('description')).slice(0, 300) : undefined
       const existingFolder = url.searchParams.get('existingFolder') ? String(url.searchParams.get('existingFolder')) : undefined
       const filename = String(url.searchParams.get('filename') || '')
       const contentTypeHint = String(url.searchParams.get('contentType') || '')
@@ -555,9 +563,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const form = await request.formData()
-    const eventName = String(form.get('eventName') || '')
+    const eventName = String(form.get('eventName') || '').slice(0, 80)
     const date = String(form.get('date') || '')
-    const description = form.get('description') ? String(form.get('description')) : undefined
+    const description = form.get('description') ? String(form.get('description')).slice(0, 300) : undefined
     const existingFolder = form.get('existingFolder') ? String(form.get('existingFolder')) : undefined
     const uploader = sanitizeUploader(form.get('uploader'))
     const files = form.getAll('files') as File[]
@@ -577,6 +585,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const prefix = 'media/'
 
     if (folder) {
+      if (!isSafeFolder(folder)) {
+        return new Response(JSON.stringify({ error: 'invalid folder' }), { status: 400 })
+      }
       const metaKey = `${prefix}${folder}/meta.txt`
       try {
         const metaObj = await bucket.get(metaKey)
@@ -594,7 +605,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
           await bucket.put(metaKey, JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } })
         }
       }
-      if (meta && typeof description !== 'undefined') {
+      // chi carica in un evento esistente può aggiungere la descrizione se manca, non riscrivere quella che c'è
+      if (meta && typeof description !== 'undefined' && !String(meta.description || '').trim()) {
         meta = { ...meta, description }
         await bucket.put(metaKey, JSON.stringify(meta), { httpMetadata: { contentType: 'application/json' } })
       }
@@ -657,7 +669,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 }
 
+// pulizia delle miniature .webp: solo per chi gestisce il sito
 export const DELETE: APIRoute = async ({ request, locals }) => {
+  const negato = await richiediAdmin(request, locals)
+  if (negato) return negato
   try {
     const url = new URL(request.url)
     const purge = url.searchParams.get('purge')

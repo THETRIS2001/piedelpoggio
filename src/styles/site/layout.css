@@ -57,6 +57,8 @@
   min-height: min(100svh, 1060px); display: flex; flex-direction: column;
 }
 .ph.ph-dark { --ph: var(--dark); --ph-ink: var(--on-dark); --ph2: var(--acc); }
+/* senza ritaglio la testata non ha bisogno di tutto lo schermo: meno vuoto tra i testi in alto e il titolo */
+.ph.no-cut { min-height: min(86svh, 920px); }
 .ph-top { position: relative; z-index: 3; padding-top: clamp(96px, 15vh, 150px); }
 .ph-crumb { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; opacity: .85; }
 .ph-crumb a { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
@@ -76,7 +78,8 @@
   .ph { min-height: 0; }
   .ph-top { padding-top: 104px; }
   .ph-bottom { padding-top: 34px; padding-bottom: 0; }
-  .ph-cut { position: relative; right: auto; display: block; width: var(--cw, 70vw); height: auto; margin: -2vw var(--pad) 0 auto; }
+  /* sul telefono il ritaglio sta sotto il titolo, staccato: niente lettere coperte */
+  .ph-cut { position: relative; right: auto; display: block; width: var(--cw, 70vw); height: auto; margin: 18px var(--pad) 0 auto; }
   .ph-num { top: auto; bottom: -.06em; translate: none; font-size: 64vw; }
   .ph.no-cut .ph-bottom { padding-bottom: 14px; }
 }
@@ -108,16 +111,10 @@
 .ft-lead { max-width: 17ch; font: 800 clamp(28px, 3vw, 48px)/1.04 var(--f-display); font-stretch: 84%; letter-spacing: -.012em; }
 .ft-mail { font: 600 clamp(17px, 1.45vw, 22px)/1.2 var(--f-text); color: var(--acc2); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; padding: 10px 0; }
 .ft-mail span { font-size: .85em; margin-left: .15em; }
-.ft-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; margin-top: clamp(56px, 9vh, 100px); }
-.ft-links h4 { color: var(--acc2); margin-bottom: 14px; }
-.ft-links a { display: block; padding: 4px 0; opacity: .82; transition: opacity .2s, color .2s; }
-@media (hover: hover) and (pointer: fine) { .ft-links a:hover { opacity: 1; color: var(--acc2); } }
 .ft-word { font-family: var(--f-display); font-weight: 900; font-stretch: 66%; text-transform: uppercase; letter-spacing: -.012em; font-size: 17vw; line-height: .8; white-space: nowrap; margin: clamp(48px, 8vh, 96px) 0 0; color: var(--acc2); text-align: center; }
 .ft-bot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-top: 22px; font-size: 13px; opacity: .6; }
 @media (max-width: 760px) {
   .ft-top { flex-direction: column; align-items: flex-start; gap: 14px; }
   .ft-lead { font-size: 30px; }
-  .ft-links { grid-template-columns: 1fr 1fr; gap: 26px 18px; }
-  .ft-links > div:last-child { grid-column: 1 / -1; }
   .ft-bot { flex-direction: column; gap: 6px; }
 }

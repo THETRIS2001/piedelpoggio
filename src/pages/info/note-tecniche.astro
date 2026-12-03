@@ -5,8 +5,8 @@ import PageHero from "../../components/site/PageHero.astro";
 import Next from "../../components/site/Next.astro";
 
 const principali = [
-  { t: "Astro 5.x", p: "Framework web con architettura Islands e supporto per rendering server-side su Cloudflare Pages", k: ["SSR", "Islands", "Cloudflare"] },
-  { t: "Tailwind CSS", p: "Framework CSS utility-first con compilazione JIT e responsive design", k: ["Utility-First", "JIT", "Responsive"] },
+  { t: "Astro 5.x", p: "Framework web con architettura Islands e supporto per rendering server-side su Cloudflare Pages" },
+  { t: "Tailwind CSS", p: "Framework CSS utility-first con compilazione JIT e responsive design" },
 ];
 const librerie = [
   ["React 19", "Componenti interattivi per calendari e mappe"],
@@ -61,7 +61,6 @@ const feedback = [
           <div>
             <h3 class="nt-big">{x.t}</h3>
             <p>{x.p}</p>
-            <p class="dateline mt-s">{x.k.map((k) => <><span>{k}</span>{" "}</>)}</p>
           </div>
         ))}
       </div>

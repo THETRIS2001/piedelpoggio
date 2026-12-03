@@ -463,9 +463,6 @@ html.natale .solo-estate { display: none !important; }
 @media (max-width: 900px) { .feste-head { grid-template-columns: 1fr; } .feste-grid { grid-template-columns: 1fr 1fr; } .fcard.f1 { grid-column: 1 / -1; } }
 
 /* fioriera appesa sul taglio tra due sezioni */
-.hang { display: flex; justify-content: flex-end; }
-.hang .cut-gerani { position: relative; display: block; width: clamp(200px, 22vw, 380px); margin: calc(-1 * clamp(100px, 14vh, 180px) - clamp(200px, 22vw, 380px) * .42) 2vw 0 0; z-index: 3; }
-@media (max-width: 900px) { .hang .cut-gerani { width: 50vw; margin-top: calc(-100px - 50vw * .42); } }
 
 /* ==========================================================================
    Sentieri
@@ -745,8 +742,6 @@ html { overflow-x: clip; overscroll-behavior-x: none; }
 body.pdp { overscroll-behavior-x: none; }
 #feste, #partecipa, .est, .ft, .hero, .nums, .arc, .sto { overflow-x: clip; }
 .est { overflow: visible; overflow-x: clip; }
-.hang .cut-gerani { margin-top: calc(-1 * clamp(100px, 14vh, 180px) + 14px); }
-@media (max-width: 900px) { .hang .cut-gerani { margin-top: -86px; } }
 
 /* sfumature tra sezioni: curva morbida (non lineare), così non si vede dove inizia */
 .sfuma::before { height: clamp(130px, 24vh, 260px);
@@ -942,7 +937,6 @@ body.pdp { overscroll-behavior-x: none; }
 .nums { padding: var(--sp) 0 0; }
 .nums-grid { padding-bottom: var(--sp); }
 .ft { padding-top: var(--sp); }
-.hang .cut-gerani, .est .hang .cut-gerani { margin-top: calc(-1 * var(--sp) + 14px); }
 /* il meteo finisce netto: il cielo resta cielo fino in fondo, le montagne arrivano al bordo */
 .cielo-sky { background: linear-gradient(180deg, var(--cielo-top) 0%, var(--t1) 12%, var(--t2) 52%, var(--t3) 100%); }
 .cielo-monti { -webkit-mask-image: none; mask-image: none; }
@@ -1068,8 +1062,6 @@ body.pdp { overscroll-behavior-x: none; }
   .intro-photos .t-caduti { width: 25%; left: 1%; top: auto; bottom: 3%; rotate: -3deg; }
 }
 /* l'estate: la casa rosa accanto al titolo, la carriola che corre sulla barra */
-.est-side .cut-casa-rosa { position: relative; float: right; width: clamp(118px, 10vw, 158px); margin: 2px -4px 8px 18px; filter: drop-shadow(0 16px 20px rgba(20,36,58,.16)); }
-.est-side .btn { clear: both; }
 .est-via { position: relative; }
 .est-via .est-bar { margin-top: clamp(96px, 13vh, 140px); }
 .cut-carriola { position: absolute; left: var(--pad); bottom: 2px; width: clamp(120px, 10vw, 170px); height: auto; scale: -1 1; pointer-events: none; z-index: 2; will-change: translate; }
@@ -1097,7 +1089,6 @@ body.pdp { overscroll-behavior-x: none; }
   .tc-museo { width: 66vw; }
 }
 @media (max-width: 700px) {
-  .est-side .cut-casa-rosa { width: 31vw; margin: -18px -2px 10px 14px; }
   .est-via .est-bar { margin-top: 74px; }
   .cut-carriola { width: 96px; }
   .cut-vallezza { left: 0; width: 31vw; }
@@ -1120,8 +1111,6 @@ body.pdp { overscroll-behavior-x: none; }
 
   /* ritagli: salgono più veloci della pagina e crescono entrando, appoggiati alla base */
   .sda [data-par] { transform-origin: 50% 100%; animation: ritaglio-par linear both, cresce linear both; animation-timeline: view(), view(); animation-range: cover 0% cover 100%, entry 0% cover 45%; }
-  /* la fioriera appesa dondola dal gancio */
-  .sda .hang .cut-gerani { transform-origin: 50% 0; animation: ritaglio-par linear both, dondola linear both; animation-timeline: view(), view(); animation-range: cover 0% cover 100%, cover 0% cover 100%; }
   /* le targhe delle piazzette oscillano appese al muro */
   .t-rosa { --r0: -11deg; --r1: 0deg; }
   .t-caduti { --r0: 10deg; --r1: -3deg; }
@@ -1135,3 +1124,29 @@ body.pdp { overscroll-behavior-x: none; }
 
 /* frecce disegnate (niente simboli di testo) */
 .par-row .go svg { width: 38%; height: 38%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* computer e tablet: la scritta sta più in alto, a metà del cielo; casetta e chiesa stanno sotto
+   e coprono solo il piede delle lettere (la chiesa un quinto dell'altezza, la casetta meno) */
+@media (min-width: 761px) {
+  .hero-word { top: calc(40% - var(--hwh, 24vh) / 2); bottom: auto; }
+  .hero-chiesa { height: min(calc(60% - var(--hwh, 24vh) * .18 - 1vh), 70vw); }
+  .hero-insegna { height: min(calc(60% - var(--hwh, 24vh) * .36 - .6vh), 50vw); }
+}
+
+/* l'estate: titolo a sinistra, la casa rosa in piedi accanto a "piazza", a destra la fioriera sopra testo e programma */
+.est-head { grid-template-columns: minmax(0, 1fr) auto minmax(0, 360px); align-items: end; gap: 0 clamp(28px, 3.6vw, 72px); }
+.est-casa { display: block; width: clamp(170px, 13.5vw, 260px); height: auto; margin-bottom: -6px; filter: drop-shadow(0 18px 24px rgba(20, 36, 58, .18)); }
+.est-side { display: grid; justify-items: start; }
+.est-side p { max-width: 34ch; }
+.est-gerani { display: block; width: clamp(190px, 15vw, 290px); height: auto; margin: 0 0 18px -12px; filter: drop-shadow(0 14px 18px rgba(20, 36, 58, .14)); transform-origin: 50% 100%; }
+@media (max-width: 900px) {
+  .est-head { grid-template-columns: minmax(0, 1fr) 36vw; gap: 28px 16px; }
+  .est-tit { grid-column: 1 / -1; }
+  .est-side { grid-column: 1; grid-row: 2; }
+  .est-casa { grid-column: 2; grid-row: 2; width: 100%; align-self: end; }
+  .est-gerani { width: 50vw; margin-left: -8px; }
+}
+@supports (animation-timeline: view()) {
+  /* i gerani ondeggiano piano sulla fioriera mentre scorri */
+  .sda .est-gerani { animation: dondola linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+}

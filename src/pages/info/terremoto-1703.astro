@@ -35,7 +35,7 @@ const documenti = [
       <a class="btn down" href="#sequenza">La sequenza sismica</a>
       <a class="btn line down" href="#casanova">La testimonianza di Casanova</a>
     </div>
-    <Sismogramma slot="art" class="tr-sismo" picchi={[{ x: 0.42, h: 0.45 }, { x: 0.5, h: 0.6 }, { x: 0.74, h: 1 }]} seme={11} alta={160} />
+    <Sismogramma slot="sotto" class="tr-sismo" picchi={[{ x: 0.42, h: 0.45 }, { x: 0.5, h: 0.6 }, { x: 0.74, h: 1 }]} seme={11} alta={160} />
   </PageHero>
 
   <!-- ============================================================ i numeri -->
@@ -52,7 +52,6 @@ const documenti = [
     <div class="wrap">
       <div class="sh">
         <div>
-          <p class="dateline"><span>Evento Storico</span> <span>Appennino Centrale</span> <span>1703-1705</span></p>
           <h2 class="display h-l" data-split>La Sequenza Sismica del 1703</h2>
         </div>
         <p class="lead" data-up>La sequenza sismica del 1703 rappresenta uno dei più devastanti eventi sismici della storia italiana, che colpì duramente l'Appennino centrale tra Umbria, Lazio e Abruzzo.</p>
@@ -126,7 +125,6 @@ const documenti = [
     <div class="wrap">
       <div class="sh">
         <div>
-          <p class="dateline"><span>Documento Originale</span> <span>14 Gennaio 1703</span> <span>Casanova</span></p>
           <h2 class="display h-l" data-split>Testimonianza Storica di Casanova</h2>
         </div>
         <p data-up>Una memoria scritta mentre la terra tremava ancora, conservata nell'archivio parrocchiale di Vallunga.</p>
@@ -185,9 +183,9 @@ const documenti = [
 </PageLayout>
 
 <style is:global>
-  /* testata: il tracciato del sismografo attraversa il fondo */
-  .tr-sismo { position: absolute; left: 0; right: 0; bottom: 30%; z-index: 1; color: var(--acc2); opacity: .55; pointer-events: none; }
-  @media (max-width: 900px) { .tr-sismo { bottom: 34px; opacity: .45; } }
+  /* testata: il tracciato del sismografo corre sotto il titolo, a tutta larghezza, senza toccare le lettere */
+  .tr-sismo { color: var(--acc2); opacity: .75; pointer-events: none; margin: clamp(18px, 3vh, 34px) calc(-1 * var(--pad)) clamp(8px, 1.5vh, 18px); width: calc(100% + 2 * var(--pad)); height: clamp(70px, 11vh, 130px); }
+  @media (max-width: 900px) { .tr-sismo { height: 64px; margin-top: 22px; margin-bottom: 26px; } }
 
   .tr-seq { margin-top: 0; }
   .tr-band { font: 800 clamp(26px, 3.3vw, 58px)/1.06 var(--f-display); font-stretch: 80%; letter-spacing: -.012em; max-width: 30ch; }

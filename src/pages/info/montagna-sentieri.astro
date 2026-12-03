@@ -4,7 +4,20 @@
 import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
 import Next from "../../components/site/Next.astro";
-import { SENTIERI_PDP, SENTIERI_COMUNITA, quota, luogo, type Sentiero } from "../../data/sentieri";
+import { SENTIERI_PDP, SENTIERI_COMUNITA, quota, luogo, tappa, type Sentiero, type Dir } from "../../data/sentieri";
+// segni delle tappe: dove si va a ogni passo
+const ICONE: Record<Dir, string> = {
+  via: "M12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z",
+  su: "M12 19V5M6.5 10.5 12 5l5.5 5.5",
+  dx: "M7 20v-7.5A4.5 4.5 0 0 1 11.5 8H19M15 4l4 4-4 4",
+  sx: "M17 20v-7.5A4.5 4.5 0 0 0 12.5 8H5M9 4 5 8l4 4",
+  x: "M4 8.5h16M4 15.5h16M12 3v18",
+  bivio: "M12 21v-7M12 14 6.5 7.5M12 14l5.5-6.5M6.5 7.5V11M6.5 7.5H10M17.5 7.5V11M17.5 7.5H14",
+  p: "M9 19V5h4.5a4 4 0 0 1 0 8H9",
+  ok: "M6.5 21V4M6.5 4.5h11l-2.6 3.8 2.6 3.8h-11",
+};
+// ogni tappa comincia con la maiuscola e senza la virgola che la legava alla successiva
+const pulisci = (t: string) => t.replace(/,\s*$/, "").replace(/^((?:\[\[|\*\*|__)?)(\p{Ll})/u, (_m, a, c) => a + c.toUpperCase());
 
 const KEY = import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY;
 const sv = (lat: string, lon: string) => `https://www.google.com/maps/embed/v1/streetview?key=${KEY}&location=${lat},${lon}&heading=210&pitch=10&fov=100`;
@@ -81,8 +94,19 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
                 <div class="sn-line" aria-hidden="true"><em>Dislivello {s.dis.toLowerCase()}</em></div>
                 <div><span>Arrivo</span><b>{s.a}</b></div>
               </div>
-              <div class="sn-ph-m arch" aria-hidden="true"><img src={`/home/${s.img}-s.webp`} alt="" loading="lazy" decoding="async" /></div>
-              <p class="sn-p" data-up>{s.p}</p>
+              <div class="sn-ph-m arch mov" aria-hidden="true"><img src={`/home/${s.img}-s.webp`} alt="" loading="lazy" decoding="async" /></div>
+              {s.intro && <p class="sn-p sn-intro" data-up>{s.intro}</p>}
+              {s.passi ? (
+                <ol class="sn-passi" aria-label={`Il percorso, tappa per tappa`}>
+                  {s.passi.map(([d, t]) => (
+                    <li class={`sn-ps d-${d}`} data-up>
+                      <span class="sn-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICONE[d]} /></svg></span>
+                      <p set:html={tappa(pulisci(t))} />
+                    </li>
+                  ))}
+                </ol>
+              ) : <p class="sn-p" data-up>{s.p}</p>}
+              {s.fine && <p class="sn-fine" data-up>{s.fine}</p>}
             </article>
           ))}
         </div>
@@ -140,7 +164,10 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
         })}
       </div>
     </div>
-    <div class="sn-monti" aria-hidden="true"><img class="fisso" src="/home/monti.webp" alt="" loading="lazy" decoding="async" data-par="-30" /></div>
+    <div class="sn-monti" aria-hidden="true">
+      <img class="fisso lontani" src="/home/monti-neve.webp" alt="" loading="lazy" decoding="async" data-par="-14" />
+      <img class="fisso vicini" src="/home/monti.webp" alt="" loading="lazy" decoding="async" data-par="-70" />
+    </div>
   </section>
 
   <!-- ============================================================ esplorare da casa -->
@@ -148,7 +175,6 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
     <div class="wrap">
       <div class="grid-2 wide-r sn-esp">
         <div class="sticky">
-          <p class="dateline" data-up><span>Street View</span> <span>Esplorazione Virtuale</span> <span>Google Maps</span></p>
           <h2 class="display h-l mt-s" data-split>Street View del Territorio</h2>
           <p class="mt-s" data-up>Esplora virtualmente le strade del territorio attraverso Google Street View. Naviga tra Piedelpoggio e Leonessa, scopri i borghi, l'architettura tradizionale e i dettagli del paesaggio senza muoverti da casa.</p>
         </div>
@@ -167,7 +193,6 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
       <div class="sn-mappe">
         <div class="sh">
           <div>
-            <p class="dateline" data-up><span>Cartografia</span> <span>Escursionismo</span></p>
             <h2 class="display h-l mt-s" data-split>Mappe Tecniche per Escursionisti</h2>
           </div>
           <p data-up>Mappe interattive specializzate per escursionisti e alpinisti, con dettagli tecnici essenziali per la pianificazione e l'esecuzione di percorsi montani.</p>
@@ -187,7 +212,8 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
   </section>
 
   <!-- ============================================================ risorse -->
-  <section class="band">
+  <section class="band sn-bosco">
+    <div class="par-bg sn-bosco-f" aria-hidden="true"><img src="/home/monte-cambio.webp" alt="" loading="lazy" decoding="async" /></div>
     <div class="wrap">
       <span class="kicker" data-up>Flora e Fauna</span>
       <p class="band-t" data-split>Il secondo comune più boscoso d'Italia, dopo la Sila</p>
@@ -198,7 +224,6 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
     <div class="wrap">
       <div class="sh">
         <div>
-          <p class="dateline" data-up><span>Flora e Fauna</span> <span>Funghi del Territorio</span> <span>Ricette</span> <span>Piante Officinali</span></p>
           <h2 class="display h-l mt-s" data-split>Risorse Aggiuntive</h2>
         </div>
         <p data-up>Scopri di più sulla ricchezza naturale del territorio di Piedelpoggio attraverso queste risorse specializzate che documentano la biodiversità e le tradizioni del nostro altopiano.</p>
@@ -302,11 +327,28 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
   .js .sn-route .sn-line { transform: scaleX(0); }
   .js .sn-route.in .sn-line { transform: none; transition: transform 1.2s cubic-bezier(.65, 0, .25, 1) .25s; }
   .sn-p { margin-top: 26px; max-width: 64ch; font-size: clamp(16px, 1.12vw, 18px); line-height: 1.65; }
+  .sn-intro { font-weight: 600; }
+  /* il percorso a tappe: un segno per ogni mossa lungo una linea tratteggiata, le svolte in rosso */
+  .sn-passi { list-style: none; margin-top: 30px; max-width: 64ch; }
+  .sn-ps { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 18px; padding-bottom: 20px; }
+  .sn-ps::before { content: ""; position: absolute; left: 19px; top: 44px; bottom: 4px; border-left: 2px dashed color-mix(in srgb, currentColor 32%, transparent); }
+  .sn-ps:last-child { padding-bottom: 0; }
+  .sn-ps:last-child::before { content: none; }
+  .sn-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 2px solid currentColor; background: var(--bg); }
+  .sn-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+  .d-via .sn-ic svg { fill: currentColor; stroke: none; width: 14px; height: 14px; }
+  .d-dx .sn-ic, .d-sx .sn-ic, .d-bivio .sn-ic { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+  .d-ok .sn-ic { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .sn-ps p { padding-top: 8px; font-size: clamp(16px, 1.12vw, 18px); line-height: 1.6; }
+  .sn-ps .sv { color: var(--acc); font-weight: 800; }
+  .sn-ps b { font-weight: 700; }
+  .sn-ps mark { color: inherit; background: linear-gradient(transparent 60%, color-mix(in srgb, var(--acc2) 26%, transparent) 60%); font-weight: 600; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .sn-fine { margin-top: 22px; padding-left: 58px; max-width: 64ch; font-size: clamp(16px, 1.12vw, 18px); line-height: 1.6; font-style: italic; }
   .sn-ph-m { display: none; }
   .sn-side { position: sticky; top: 90px; }
   .sn-foto { position: relative; aspect-ratio: 4 / 5; overflow: hidden; }
-  .sn-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; scale: 1.08; transition: opacity .7s ease, scale 1.4s cubic-bezier(.16, 1, .3, 1); }
-  .sn-foto img.on { opacity: 1; scale: 1; }
+  .sn-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; scale: 1.2; transition: opacity .7s ease, scale 1.4s cubic-bezier(.16, 1, .3, 1); }
+  .sn-foto img.on { opacity: 1; }
   .sn-cap { display: flex; align-items: baseline; gap: 14px; margin-top: 18px; font: 900 clamp(22px, 1.8vw, 30px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; }
   .sn-cap b { color: var(--acc); }
   @media (max-width: 900px) {
@@ -348,8 +390,28 @@ const freccia = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6
   .sn-cd { display: grid; gap: 10px; }
   .sn-cd .sn-liv { display: flex; }
   .sn-cd .sn-liv i.on { background: var(--acc2); }
-  .sn-monti { height: clamp(150px, 19vw, 330px); margin-top: clamp(70px, 11vh, 130px); overflow: hidden; }
-  .sn-monti img { display: block; width: 100%; height: 118%; object-fit: cover; object-position: 50% 8%; }
+  .sn-monti { position: relative; height: clamp(170px, 21vw, 360px); margin-top: clamp(70px, 11vh, 130px); overflow: hidden; }
+  .sn-monti img { position: absolute; left: 0; width: 100%; object-fit: cover; }
+  .sn-monti .lontani { top: 0; height: 100%; object-position: 50% 0; opacity: .38; }
+  .sn-monti .vicini { top: 16%; height: 104%; object-position: 50% 8%; }
+
+  /* fascia del bosco: la foto scorre più piano della pagina */
+  .sn-bosco { position: relative; overflow: hidden; isolation: isolate; background: var(--dark); color: #fff; padding: clamp(130px, 24vh, 260px) 0; }
+  .sn-bosco-f { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .sn-bosco-f img { width: 100%; height: 100%; object-fit: cover; scale: 1.3; }
+  .sn-bosco-f::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 22, 14, .2), rgba(10, 22, 14, .62)); }
+  .sn-bosco .band-t { text-shadow: 0 2px 30px rgba(0, 0, 0, .35); }
+  @supports (animation-timeline: view()) {
+    @keyframes sn-scorre { from { translate: 0 -11%; } to { translate: 0 11%; } }
+    .sda .sn-bosco-f { view-timeline-name: --bosco; }
+    .sda .sn-bosco-f img { animation: sn-scorre linear both; animation-timeline: --bosco; animation-range: cover 0% cover 100%; }
+    /* la foto fissa accanto all'elenco scorre piano mentre leggi */
+    @keyframes sn-lato { from { translate: 0 -5%; } to { translate: 0 5%; } }
+    .sda .sn-grid { view-timeline-name: --sn-grid; }
+    .sda .sn-foto img { animation: sn-lato linear both; animation-timeline: --sn-grid; animation-range: cover 0% cover 100%; }
+  }
+  .sn-foto { --fs: 1.12; }
+  .sn-foto img.on { scale: var(--fs); }
   @media (max-width: 1100px) {
     .sn-board { --cols: 62px minmax(0, 1fr) 150px; }
     .sn-head { display: none; }

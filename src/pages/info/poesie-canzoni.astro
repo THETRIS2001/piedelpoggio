@@ -504,6 +504,8 @@ const fonte = BRIGATA.fonte.replace(/^<strong>Fonte:<\/strong>\s*/, "");
   .pc-reg-h .fact b { color: var(--acc2); }
   .pc-reg-h .fact p { margin-top: 8px; }
   .pc-reg-h h4 { font: 900 clamp(22px, 2.3vw, 40px)/1 var(--f-display); font-stretch: 70%; text-transform: uppercase; max-width: 30ch; text-wrap: balance; }
+  /* sul telefono il numero sta sopra e il titolo prende tutta la riga */
+  @media (max-width: 640px) { .pc-reg-h { grid-template-columns: minmax(0, 1fr); gap: 14px; } .pc-reg-h .fact { width: auto; display: flex; align-items: baseline; gap: 12px; } .pc-reg-h .fact p { margin-top: 0; } }
   .pc-tab { width: 100%; border-collapse: collapse; }
   .pc-tab th { text-align: left; font: 700 11.5px/1 var(--f-text); letter-spacing: .16em; text-transform: uppercase; opacity: .6; padding: 16px 12px 12px 0; }
   .pc-tab td { padding: 13px 12px 13px 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 16px; vertical-align: baseline; }

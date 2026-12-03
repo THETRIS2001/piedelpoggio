@@ -30,6 +30,7 @@ interface Props {
   fitw?: string;
 }
 const { title, lead, cut, num, dark = false, maxVh = 30, fitw } = Astro.props;
+// slot "sotto": qualcosa che sta sotto il titolo e si muove insieme a lui (es. il sismogramma)
 const crumb = Astro.props.crumb === undefined ? gruppoDi(Astro.url.pathname) : Astro.props.crumb;
 const righe = title.split("\n");
 const ws = cut?.ws ?? [520, 900];
@@ -51,6 +52,7 @@ const ws = cut?.ws ?? [520, 900];
     <h1 class="display ph-t" data-split="pre" data-fit={maxVh} aria-label={righe.join(" ")} style={fitw ? `--fitw:${fitw}` : undefined}>
       <span class="ph-fit" aria-hidden="true">{righe.map((r, i) => <span class="ln-mask"><span class="ln" style={`--i:${i}`}>{r}</span></span>)}</span>
     </h1>
+    <slot name="sotto" />
   </div>
   <slot name="art" />
   {cut && (
