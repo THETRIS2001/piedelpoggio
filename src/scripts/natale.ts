@@ -376,11 +376,28 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
       metti("regalo", hc[10], hc[10].el, { scala: 0.36, variante: 1, at: 0.55 });
       cap(hc[11], { scala: 1.1, tilt: 0.2, dir: -1, at: 0.35 });
     } else {
-      metti("albero", hc[3], hc[3].el, { scala: 1.12, at: 0.15 });
-      metti("regalo", hc[4], hc[4].el, { scala: 0.42, variante: 1, at: 0.65 });
-      metti("regalo", hc[4], hc[4].el, { scala: 0.26, variante: 3, at: 0.8, dx: 0.42 });
-      cap(hc[0], { scala: 1.12, tilt: -0.16, dir: 1, at: 0.3 });
-      cap(hc[hc.length - 1], { scala: 1.12, tilt: 0.18, dir: -1, at: 0.42 });
+      // albero, regali e cappelli stanno nello spazio fra le lucine appese e la cima delle lettere, senza toccare le
+      // luci né finire sotto la barra in alto: si rimpiccioliscono quanto serve. Le lucine arrivano fino a circa il 7,5%
+      // della larghezza sotto il loro chiodo (vedi costruisciFile); a Natale la scritta scende (home.css)
+      const barra = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdbar")) || 84;
+      const luci = barra + 18 + innerWidth * 0.075 + 12;
+      const fs = hc[3].fs;
+      // le lettere possono essere ancora in movimento (entrata all'apertura della pagina): si conta la loro posizione
+      // ferma, senza le trasformazioni
+      const ferma = (el: HTMLElement) => {
+        let y = 0;
+        for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+        return y - scrollY;
+      };
+      const posto = (c: Car) => Math.max(0, appoggio(c).y - (c.el.getBoundingClientRect().top - ferma(c.el)) - luci);
+      // altezze sopra la lettera con le misure piene: albero 0,81, regalo grande 0,46, cappello 0,56 del corpo
+      const k = (c: Car, alto: number) => Math.min(1, Math.max(0.4, posto(c) / (alto * fs)));
+      const ka = k(hc[3], 0.81), kr = k(hc[4], 0.46);
+      metti("albero", hc[3], hc[3].el, { scala: 1.12 * ka, at: 0.15 });
+      metti("regalo", hc[4], hc[4].el, { scala: 0.42 * kr, variante: 1, at: 0.65 });
+      metti("regalo", hc[4], hc[4].el, { scala: 0.26 * kr, variante: 3, at: 0.8, dx: 0.42 });
+      cap(hc[0], { scala: 1.12 * k(hc[0], 0.56), tilt: -0.16, dir: 1, at: 0.3 });
+      cap(hc[hc.length - 1], { scala: 1.12 * k(hc[hc.length - 1], 0.56), tilt: 0.18, dir: -1, at: 0.42 });
     }
   }
   function oggettiPiede() {

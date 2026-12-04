@@ -1354,3 +1354,7 @@ body.pdp { overscroll-behavior-x: none; }
 @media (hover: none) and (pointer: coarse) {
   .xm-fiocchi, .xm-sbuffi { inset: 0 0 28px 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent); }
 }
+
+/* computer e tablet, a Natale: la scritta scende sotto la metà, così sopra c'è posto per le lucine appese e, sotto di
+   loro, per albero, regali e cappelli (che si misurano su questo spazio, natale.ts) */
+@media (min-width: 761px) { .xmas-on .hero-word { top: calc(57% - var(--hwh, 24vh) / 2); } }
