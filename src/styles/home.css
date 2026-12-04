@@ -1341,3 +1341,12 @@ body.pdp { overscroll-behavior-x: none; }
    pallina e Menu; ora sta centrato in altezza, e le maiuscole sono centrate sulla riga */
 .hd .hd-logo, .mn-top .hd-logo, .mn-top .mn-logo { min-height: 0; align-self: center; }
 .hd-logo b { translate: 0 .04em; }
+
+/* iPhone, Safari 26: un elemento fisso appoggiato al bordo basso dello schermo fa riempire a Safari la zona della sua
+   barra col colore che ci trova (anche se non si tocca: la striscia del sito di Andrea ha pointer-events:none e funziona).
+   La neve che cade e gli sbuffi sono livelli fissi a tutto schermo: ogni volta che un fiocco bianco passava sul bordo
+   basso, sotto compariva la barra bianca, e quando non passava spariva. Si fermano 28px sopra il fondo, sfumando,
+   così in fondo non c'è mai nulla di fisso e la pagina continua sotto la barra */
+@media (hover: none) and (pointer: coarse) {
+  .xm-fiocchi, .xm-sbuffi { inset: 0 0 28px 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent); }
+}

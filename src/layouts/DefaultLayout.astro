@@ -97,5 +97,38 @@ const fullTitle =
       })();
     </script>
     <slot />
+    <script is:inline>
+      // iPhone, Safari 26: se in fondo allo schermo c'è un elemento fisso o "appiccicato" (sticky), Safari riempie la zona
+      // della sua barra con un colore pieno (la striscia chiara sotto). Lo ricalcola solo quando un elemento fisso compare
+      // o sparisce, quindi dopo aver passato una sezione appiccicata la striscia restava. A scorrimento finito, se in fondo
+      // non c'è niente di fisso, si fa comparire e sparire un puntino fisso invisibile: Safari ricalcola e la pagina torna
+      // a continuare sotto la barra (lo stesso principio usato sul sito di Andrea)
+      (function () {
+        if (!matchMedia("(pointer: coarse)").matches) return;
+        var p = document.createElement("i");
+        p.setAttribute("aria-hidden", "true");
+        p.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;opacity:0;display:none";
+        document.body.appendChild(p);
+        var fisso = function (e) {
+          for (; e && e !== document.documentElement; e = e.parentElement) {
+            var q = getComputedStyle(e).position;
+            if (q === "fixed" || q === "sticky") return true;
+          }
+          return false;
+        };
+        var prima = null, t = 0;
+        var guarda = function () {
+          var e = document.elementFromPoint(innerWidth / 2, innerHeight - 4);
+          var ora = fisso(e);
+          if (ora !== prima) {
+            prima = ora;
+            p.style.display = "block";
+            requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.display = "none"; }); });
+          }
+        };
+        addEventListener("scroll", function () { clearTimeout(t); t = setTimeout(guarda, 160); }, { passive: true });
+        addEventListener("load", guarda);
+      })();
+    </script>
   </body>
 </html>
