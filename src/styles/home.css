@@ -1233,20 +1233,24 @@ body.pdp { overscroll-behavior-x: none; }
    L'apertura finisce con un bordo netto, senza sfumature
    ========================================================================== */
 /* dietro la scritta: il Terminillo, un po' velato dall'aria (è lontano) così le lettere bianche si staccano */
-.hero-lontano { position: absolute; z-index: 0; max-width: none; height: auto; pointer-events: none; transition: filter 1.6s var(--ease);
+.hero-lontano { position: absolute; z-index: 0; max-width: none; height: auto; pointer-events: none;
   left: -6%; width: 112%; top: 14%; filter: saturate(.7) brightness(.82) contrast(.85); }
 /* un'ombra appena accennata stacca le lettere bianche dalla roccia chiara che sta dietro */
 .hero-word { text-shadow: 0 2px 22px rgba(12, 32, 58, .28); }
-.hero-monti { position: absolute; z-index: 1; max-width: none; height: auto; pointer-events: none; transition: filter 1.6s var(--ease);
+.hero-monti { position: absolute; z-index: 1; max-width: none; height: auto; pointer-events: none;
   /* posto qui solo finché il JavaScript non ha misurato le lettere: poi left, top e width li mette lui */
   left: -3%; width: 106%; top: 52%; filter: drop-shadow(0 -10px 30px rgba(20, 50, 90, .16)); }
 @media (max-width: 760px) {
   .hero-monti { left: -40%; width: 180%; top: 58%; }
   .hero-lontano { left: -60%; width: 240%; top: 22%; }
 }
-/* a Natale la sera scende anche sui monti */
-.xmas-on .hero-lontano { filter: saturate(.5) brightness(.5) contrast(.9); }
-.xmas-on .hero-monti { filter: saturate(.55) brightness(.42) drop-shadow(0 -10px 30px rgba(0, 0, 0, .25)); }
+/* a Natale la sera scende anche sui monti. Non si cambia il filtro della foto (Safari su iPhone, finito il passaggio, la
+   lasciava scura anche spegnendo il Natale): sopra ogni monte c'è la stessa foto già scura, ferma, che compare e
+   sparisce solo con l'opacità. Prende posizione e misure dalla foto sotto (home.ts) */
+.hero-notte { opacity: 0; transition: opacity 1.6s var(--ease); }
+.hero-lontano.hero-notte { filter: saturate(.5) brightness(.5) contrast(.9); }
+.hero-monti.hero-notte { filter: saturate(.55) brightness(.42) drop-shadow(0 -10px 30px rgba(0, 0, 0, .25)); }
+.xmas-on .hero-notte { opacity: 1; }
 /* scorrendo via: il monte davanti sale un poco e si mangia la scritta che scende, quello dietro scende piano */
 @supports (animation-timeline: view()) {
   .sda .hero-monti { animation: monti-su linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }

@@ -128,7 +128,7 @@ if (!reduce && heroWord) {
 
   // il cursore sposta i livelli: il monte davanti e quello dietro in versi opposti alla scritta
   if (finePointer) {
-    const layers: [HTMLElement | null, number][] = [[$("#hero-lontano"), 8], [heroInner, 16], [$("#hero-monti"), -14], [badge, 52], [card, 64]];
+    const layers: [HTMLElement | null, number][] = [[$("#hero-lontano"), 8], [$("#hero-lontano-n"), 8], [heroInner, 16], [$("#hero-monti"), -14], [$("#hero-monti-n"), -14], [badge, 52], [card, 64]];
     const movers = layers
       .filter(([el]) => el)
       .map(([el, k]) => ({ k, x: gsap.quickTo(el!, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(el!, "y", { duration: 0.9, ease: "power3" }) }));
@@ -153,6 +153,8 @@ if (!reduce && heroWord) {
 // su qualunque schermo. Se poi la foto non arriva al fondo dell'apertura, si allarga finché ci arriva.
 const fronte = $("#hero-monti") as HTMLImageElement | null;
 const dietro = $("#hero-lontano") as HTMLImageElement | null;
+// le stesse foto già scure per il Natale: stanno sempre esattamente sopra
+const fronteN = $("#hero-monti-n"), dietroN = $("#hero-lontano-n");
 let profilo: Float32Array | null = null, profiloD: Float32Array | null = null;
 function leggiProfilo(img: HTMLImageElement) {
   const N = 320, h = Math.max(8, Math.round((N * img.naturalHeight) / img.naturalWidth));
@@ -223,6 +225,7 @@ function sovrapponi() {
     w *= 1.06; // non arriva al fondo: più grande e si rifà il conto
   }
   Object.assign(fronte.style, { left: left.toFixed(1) + "px", width: w.toFixed(1) + "px", top: top.toFixed(1) + "px", bottom: "auto" });
+  if (fronteN) Object.assign(fronteN.style, { left: fronte.style.left, width: fronte.style.width, top: fronte.style.top, bottom: "auto" });
 
   // dietro: la cima più alta del Terminillo sale sopra le lettere (sul telefono dietro la seconda riga) e la foto
   // scende almeno fin sotto la cresta del monte davanti, così tra i due non resta mai una striscia di cielo
@@ -251,6 +254,7 @@ function sovrapponi() {
     w2 *= 1.06;
   }
   Object.assign(dietro.style, { left: left2.toFixed(1) + "px", width: w2.toFixed(1) + "px", top: top2.toFixed(1) + "px" });
+  if (dietroN) Object.assign(dietroN.style, { left: dietro.style.left, width: dietro.style.width, top: dietro.style.top });
 }
 if (fronte) {
   const via = () => requestAnimationFrame(sovrapponi);
@@ -266,18 +270,6 @@ if (fronte) {
     prima = ora;
     via();
     setTimeout(via, 450);
-    // Safari su iPhone: finito il passaggio di luce, il monte poteva restare scuro anche spegnendo il Natale (il livello
-    // che scorre con la pagina non si ridisegnava col filtro nuovo). Si rifà da capo il livello, così prende il colore giusto
-    setTimeout(() => {
-      for (const el of [fronte, dietro]) {
-        if (!el) continue;
-        el.style.animation = "none";
-        el.style.filter = getComputedStyle(el).filter;
-        void el.offsetWidth;
-        el.style.animation = "";
-        requestAnimationFrame(() => (el.style.filter = ""));
-      }
-    }, 1750);
   }).observe(html, { attributes: true, attributeFilter: ["class"] });
   addEventListener("orientationchange", () => setTimeout(via, 300));
 }

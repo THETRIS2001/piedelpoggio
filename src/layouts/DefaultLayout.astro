@@ -98,17 +98,18 @@ const fullTitle =
     </script>
     <slot />
     <script is:inline>
-      // iPhone, Safari 26: se in fondo allo schermo c'è un elemento fisso o "appiccicato" (sticky), Safari riempie la zona
-      // della sua barra con un colore pieno (la striscia chiara sotto). Lo ricalcola solo quando un elemento fisso compare
-      // o sparisce, quindi dopo aver passato una sezione appiccicata la striscia restava. A scorrimento finito, se in fondo
-      // non c'è niente di fisso, si fa comparire e sparire un puntino fisso invisibile: Safari ricalcola e la pagina torna
-      // a continuare sotto la barra (lo stesso principio usato sul sito di Andrea)
+      // iPhone, Safari 26: quando in fondo allo schermo c'è un elemento fisso o "appiccicato" (sticky, come la scena
+      // "Il paese dall'alto"), Safari riempie la zona della sua barra col suo colore. Passata la scena però non lo
+      // ricalcola: la barra blu restava sotto per tutto il resto della pagina. Safari ricalcola solo quando un elemento
+      // fisso compare o sparisce (lo stesso visto sul sito di Andrea): appena in fondo non c'è più niente di fisso,
+      // compare per un attimo una striscia fissa del colore della pagina, a filo del bordo basso, e poi sparisce.
+      // Safari ricalcola e la pagina torna a continuare sotto la barra
       (function () {
         if (!matchMedia("(pointer: coarse)").matches) return;
-        var p = document.createElement("i");
-        p.setAttribute("aria-hidden", "true");
-        p.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;opacity:0;display:none";
-        document.body.appendChild(p);
+        var s = document.createElement("i");
+        s.setAttribute("aria-hidden", "true");
+        s.style.cssText = "position:fixed;left:0;right:0;bottom:-11px;height:16px;z-index:2147483000;pointer-events:none;display:none";
+        document.body.appendChild(s);
         var fisso = function (e) {
           for (; e && e !== document.documentElement; e = e.parentElement) {
             var q = getComputedStyle(e).position;
@@ -116,18 +117,32 @@ const fullTitle =
           }
           return false;
         };
-        var prima = null, t = 0;
-        var guarda = function () {
-          var e = document.elementFromPoint(innerWidth / 2, innerHeight - 4);
-          var ora = fisso(e);
-          if (ora !== prima) {
-            prima = ora;
-            p.style.display = "block";
-            requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.display = "none"; }); });
+        var fondo = function (e) {
+          for (; e; e = e.parentElement) {
+            var c = getComputedStyle(e).backgroundColor;
+            if (c && c !== "transparent" && c !== "rgba(0, 0, 0, 0)") return c;
           }
+          return getComputedStyle(document.body).backgroundColor;
         };
-        addEventListener("scroll", function () { clearTimeout(t); t = setTimeout(guarda, 160); }, { passive: true });
-        addEventListener("load", guarda);
+        var prima = null, giu = 0, occupato = false, fermo = 0;
+        var guarda = function () {
+          occupato = false;
+          var e = document.elementFromPoint(innerWidth / 2, innerHeight - 4);
+          if (!e) return;
+          var ora = fisso(e);
+          if (ora === prima) return;
+          var eraFisso = prima;
+          prima = ora;
+          if (ora || eraFisso !== true) return;
+          s.style.background = fondo(e);
+          s.style.display = "block";
+          clearTimeout(giu);
+          giu = setTimeout(function () { s.style.display = "none"; }, 600);
+        };
+        var chiedi = function () { if (!occupato) { occupato = true; requestAnimationFrame(guarda); } };
+        addEventListener("scroll", chiedi, { passive: true });
+        addEventListener("scroll", function () { clearTimeout(fermo); fermo = setTimeout(chiedi, 160); }, { passive: true });
+        addEventListener("load", chiedi);
       })();
     </script>
   </body>
