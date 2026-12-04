@@ -1336,3 +1336,8 @@ body.pdp { overscroll-behavior-x: none; }
    si vedeva la striscia della sezione dopo. Come sul sito di Andrea: lo sfondo arriva fin sotto la barra (100lvh, lo
    schermo con le barre chiuse, più 80px di margine); la scritta resta in alto, nella parte che si vede sempre */
 @media (hover: none) and (pointer: coarse) { .hero, .xmas-on .hero { height: calc(100vh + 80px); height: calc(100lvh + 80px); } }
+
+/* il nome nella barra: la regola generale dei link (altezza minima 44px sul telefono) lo spingeva verso l'alto rispetto a
+   pallina e Menu; ora sta centrato in altezza, e le maiuscole sono centrate sulla riga */
+.hd .hd-logo, .mn-top .hd-logo, .mn-top .mn-logo { min-height: 0; align-self: center; }
+.hd-logo b { translate: 0 .04em; }

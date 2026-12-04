@@ -195,3 +195,8 @@ main:has(> section:last-of-type.s-dark) + .ft { border-top: 1px solid color-mix(
 /* le testate delle pagine cominciano sotto la barra più alta */
 .ph-top { padding-top: clamp(118px, 16vh, 176px); }
 @media (max-width: 900px) { .ph-top { padding-top: 112px; } }
+
+/* il nome nella barra: la regola generale dei link (altezza minima 44px sul telefono) lo spingeva verso l'alto rispetto a
+   pallina e Menu; ora sta centrato in altezza, e le maiuscole sono centrate sulla riga */
+.hd .hd-logo, .mn-top .hd-logo, .mn-top .mn-logo { min-height: 0; align-self: center; }
+.hd-logo b { translate: 0 .04em; }

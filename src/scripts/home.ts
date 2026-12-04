@@ -266,6 +266,18 @@ if (fronte) {
     prima = ora;
     via();
     setTimeout(via, 450);
+    // Safari su iPhone: finito il passaggio di luce, il monte poteva restare scuro anche spegnendo il Natale (il livello
+    // che scorre con la pagina non si ridisegnava col filtro nuovo). Si rifà da capo il livello, così prende il colore giusto
+    setTimeout(() => {
+      for (const el of [fronte, dietro]) {
+        if (!el) continue;
+        el.style.animation = "none";
+        el.style.filter = getComputedStyle(el).filter;
+        void el.offsetWidth;
+        el.style.animation = "";
+        requestAnimationFrame(() => (el.style.filter = ""));
+      }
+    }, 1750);
   }).observe(html, { attributes: true, attributeFilter: ["class"] });
   addEventListener("orientationchange", () => setTimeout(via, 300));
 }
