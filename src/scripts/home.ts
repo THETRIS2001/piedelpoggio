@@ -850,7 +850,7 @@ function ore(h: any) {
     }
     svg.setAttribute("viewBox", `0 0 ${W} 196`);
     svg.style.width = W + "px";
-    svg.innerHTML = `<defs><linearGradient id="coGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="area" fill="url(#coGrad)" d="${d} L ${pts[pts.length - 1][0].toFixed(1)} 180 L ${pts[0][0].toFixed(1)} 180 Z"/><path class="ln" d="${d}"/>${pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/>`).join("")}`;
+    svg.innerHTML = `<path class="ln" d="${d}"/>${pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/>`).join("")}`;
   };
   $("#c-hours")!.hidden = false;
   draw();

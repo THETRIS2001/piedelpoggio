@@ -1283,3 +1283,18 @@ body.pdp { overscroll-behavior-x: none; }
 .mn-close::after { content: ""; width: 32px; height: 32px; border-radius: 50%; flex: none;
   background: #fbf9f4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11 11l10 10M21 11L11 21' stroke='%2314243a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
 @media (max-width: 620px) { .mn-top { padding: 0 12px 0 16px; } .mn-top .hd-logo span, .mn-top .mn-logo span { display: none; } .mn-top .hd-logo b, .mn-top .mn-logo b { font-size: 20px; } }
+
+/* l'apertura occupa sempre esattamente lo schermo visibile, su qualunque dispositivo: né più corta (si vedeva l'inizio
+   della sezione sotto) né più lunga (prima su schermi bassi restava almeno 620px). svh = lo schermo con le barre del
+   browser visibili, cioè quello che si vede appena si apre la pagina */
+.hero, .xmas-on .hero { box-sizing: border-box; height: 100vh; height: 100svh; min-height: 0; }
+@media (max-width: 760px) { .hero, .xmas-on .hero { padding-bottom: 0; } }
+
+/* prossime ore: solo la linea e i punti, niente velo sotto la curva e niente ombre su numeri e icone */
+.cielo-ore { text-shadow: none; }
+.co-col img { filter: none; }
+/* il Monte di Cambio in fondo al meteo sale dietro le previsioni (così la sezione non si allunga per fargli posto)
+   e diventa trasparente, perché sopra si devono leggere i giorni e i link */
+.cielo-piede { height: clamp(90px, 9vw, 170px); }
+.cielo-monti { opacity: .42; }
+@media (max-width: 900px) { .cielo-piede { height: 24vw; } }
