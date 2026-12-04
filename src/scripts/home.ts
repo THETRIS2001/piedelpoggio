@@ -1149,7 +1149,9 @@ const mettiTut = () => {
   const b = xBtns.find((x) => x.offsetParent !== null);
   if (!tut || !b) return;
   const r = b.getBoundingClientRect();
-  tut.style.top = Math.round(r.bottom + 44) + "px";
+  // la punta della freccia (40px sopra la scritta) resta sotto la barra in alto, che le passa sopra: 10px sotto il bordo
+  const barra = $(".hd")?.getBoundingClientRect().bottom ?? r.bottom;
+  tut.style.top = Math.round(Math.max(r.bottom + 44, barra + 50)) + "px";
   const destra = Math.round(innerWidth - r.left - r.width / 2 + 28);
   tut.style.right = destra + "px";
   tut.style.width = Math.min(300, innerWidth - destra - 16) + "px";
