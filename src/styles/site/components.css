@@ -415,24 +415,26 @@ a.card { cursor: pointer; }
 @keyframes mazzo-in { from { opacity: 0; translate: 0 60px; rotate: 0deg; } }
 @media (max-width: 900px) { .mazzo { position: relative; right: auto; bottom: auto; width: auto; margin: 10px var(--pad) 40px; } }
 
-/* ---------- elenchi a carte di colore (documenti, bilanci, direttivo) ----------
-   rettangoli pieni, niente angoli smussati: ogni voce ha un abbinamento forte di fondo e testo,
-   così le voci si staccano bene dalla pagina e l'una dall'altra */
-.carte > :nth-child(8n+1) { --cb: #1f2fe0; --ci: #ffd1e6; }
-.carte > :nth-child(8n+2) { --cb: #ff5b1f; --ci: #16123f; }
-.carte > :nth-child(8n+3) { --cb: #c8f03c; --ci: #3b1e8f; }
-.carte > :nth-child(8n+4) { --cb: #ff8bc4; --ci: #5c0a23; }
-.carte > :nth-child(8n+5) { --cb: #0f3d2e; --ci: #ffd43b; }
-.carte > :nth-child(8n+6) { --cb: #6a2bd9; --ci: #ffe7a3; }
-.carte > :nth-child(8n+7) { --cb: #c21a12; --ci: #fff0e0; }
-.carte > :nth-child(8n+8) { --cb: #1d1d1d; --ci: #c8f03c; }
-.list.carte { border-bottom: 0; display: grid; gap: 10px; }
-.list.carte > a, .list.carte > div, .list.carte > button { background: var(--cb); color: var(--ci); border: 0; border-radius: 0; padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.6vw, 40px); }
+/* ---------- elenchi a carte di colore (documenti, bilanci, direttivo, navetta) ----------
+   rettangoli pieni, niente angoli smussati. Colori tenui a due toni: il fondo è una tinta chiara e il testo lo
+   stesso colore molto più scuro (cielo e blu, pesca e ruggine, salvia e bosco, lilla e viola, burro e ocra, cipria
+   e vinaccia), così le voci si distinguono senza l'effetto "contrasto alto" dei colori pieni */
+.carte > :nth-child(6n+1) { --cb: #dce6f5; --ci: #22417a; }
+.carte > :nth-child(6n+2) { --cb: #f7e0d2; --ci: #8a3a16; }
+.carte > :nth-child(6n+3) { --cb: #dfe7d5; --ci: #30502f; }
+.carte > :nth-child(6n+4) { --cb: #e6dff2; --ci: #4a3482; }
+.carte > :nth-child(6n+5) { --cb: #f4e8c4; --ci: #6b4c0c; }
+.carte > :nth-child(6n+6) { --cb: #f5dde3; --ci: #7a2742; }
+.list.carte { border-bottom: 0; display: grid; gap: 8px; }
+.list.carte > a, .list.carte > div, .list.carte > button { background: var(--cb); color: var(--ci); border: 0; border-radius: 0; padding: clamp(18px, 2vw, 26px) clamp(20px, 2.4vw, 34px); transition: background-color .3s var(--ease); }
 .list.carte > a::before { display: none; }
-.list.carte .li-k, .s-dark .list.carte .li-k { color: inherit; opacity: .78; }
-.list.carte .li-go { border-color: currentColor; }
+.list.carte h3 { font-size: clamp(22px, 2.2vw, 36px); }
+.list.carte .li-k, .s-dark .list.carte .li-k { color: inherit; opacity: .72; margin-bottom: 6px; }
+.list.carte p { opacity: .8; }
+/* la freccia: un tondo pieno del colore scuro, niente contorni */
+.list.carte .li-go { width: clamp(38px, 3vw, 46px); border: 0; background: var(--ci); color: var(--cb); }
 @media (hover: hover) and (pointer: fine) {
-  .list.carte > a:hover, .list.carte > button:hover, .s-dark .list.carte > a:hover { color: var(--ci); padding-left: clamp(20px, 2.6vw, 40px); }
-  .list.carte > a:hover .li-go, .list.carte > button:hover .li-go, .s-dark .list.carte > a:hover .li-go { background: var(--ci); color: var(--cb); border-color: var(--ci); }
+  .list.carte > a:hover, .list.carte > button:hover, .s-dark .list.carte > a:hover { color: var(--ci); padding-left: clamp(20px, 2.4vw, 34px); background: color-mix(in srgb, var(--cb) 86%, var(--ci)); }
+  .list.carte > a:hover .li-go, .list.carte > button:hover .li-go, .s-dark .list.carte > a:hover .li-go { background: var(--ci); color: var(--cb); border-color: transparent; }
   .list.carte > button:hover .li-go { transform: rotate(-45deg); }
 }

@@ -1300,3 +1300,39 @@ body.pdp { overscroll-behavior-x: none; }
 .cielo-piede { height: clamp(90px, 9vw, 170px); }
 .cielo-monti { opacity: .42; }
 @media (max-width: 900px) { .cielo-piede { height: 24vw; } }
+
+/* barra in alto più alta, nome e tasti più grandi: in scala con la tipografia grande del resto del sito */
+:root { --hdbar: 84px; --hdh: 84px; }
+@media (max-width: 620px) { :root { --hdbar: 66px; --hdh: 66px; } }
+.hd-logo b { font-size: 31px; }
+.hd-logo span { font-size: 12.5px; }
+.hd-menu { height: 56px; gap: 14px; font: 600 18px/1 var(--f-text); padding-left: 16px; }
+.hd-menu i { width: 48px; height: 48px; }
+.hd-menu i::before, .hd-menu i::after { left: 15px; right: 15px; height: 2px; top: 20px; }
+.hd-menu i::after { top: 26px; }
+.mn-top .hd-logo b, .mn-top .mn-logo b { font-size: 31px; }
+.mn-close { height: 56px; gap: 14px; font-size: 18px; }
+.mn-close::after { width: 48px; height: 48px; }
+@media (max-width: 620px) {
+  .hd-logo b, .mn-top .hd-logo b, .mn-top .mn-logo b { font-size: 24px; }
+  .hd-menu, .mn-close { font-size: 16px; gap: 12px; }
+  .hd-menu i, .mn-close::after { width: 42px; height: 42px; }
+  .hd-menu i::before, .hd-menu i::after { left: 13px; right: 13px; top: 17px; }
+  .hd-menu i::after { top: 23px; }
+}
+.hd-xmas { width: 56px; height: 56px; }
+.xb2 img { width: 36px; height: 36px; }
+.xb2-cap { width: 10px; height: 6px; }
+@media (max-width: 620px) { .hd-xmas { width: 50px; height: 50px; } .xb2 img { width: 31px; height: 31px; } }
+/* sul telefono la scritta comincia sotto la barra più alta (e, a Natale, sotto le lucine) */
+@media (max-width: 760px) { .hero { padding-top: 118px; } .xmas-on .hero { padding-top: 162px; } }
+
+/* meteo: sole e luna fermi in alto a destra, nello spazio libero accanto ai gradi (prima il sole girava con l'ora e
+   finiva dietro i numeri) */
+.cielo-sun, .cielo-moon { left: 80%; top: 26vh; }
+@media (max-width: 760px) { .cielo-sun, .cielo-moon { left: 82%; top: 200px; } }
+
+/* iPhone e telefoni: la barra di Safari galleggia sopra la pagina. Con 100svh l'apertura finiva sopra la barra e sotto
+   si vedeva la striscia della sezione dopo. Come sul sito di Andrea: lo sfondo arriva fin sotto la barra (100lvh, lo
+   schermo con le barre chiuse, più 80px di margine); la scritta resta in alto, nella parte che si vede sempre */
+@media (hover: none) and (pointer: coarse) { .hero, .xmas-on .hero { height: calc(100vh + 80px); height: calc(100lvh + 80px); } }

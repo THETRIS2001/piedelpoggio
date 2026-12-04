@@ -949,10 +949,7 @@ async function meteo() {
     cielo.dataset.sky = cover > 60 ? "nuvolo" : "";
     cielo.dataset.fog = code === 45 || code === 48 || (c.visibility ?? 99999) < 2500 ? "1" : "0";
     if (woods) cielo.dataset.woods = woods; else cielo.removeAttribute("data-woods");
-    // il sole dove è davvero lungo l'arco tra alba e tramonto
-    const p = gsap.utils.clamp(0, 1, (now - sr) / (ss - sr));
-    cielo.style.setProperty("--sx", `${(12 + p * 76).toFixed(1)}%`);
-    cielo.style.setProperty("--sy", `${(50 - Math.sin(p * Math.PI) * 32).toFixed(1)}vh`);
+    // il sole (e la luna) stanno fermi in alto a destra, nello spazio libero: non seguono più l'ora del giorno
     const sun = $("#c-sun");
     if (sun) { sun.style.display = day && code <= 2 ? "" : "none"; ($(".rays", sun) as HTMLElement).style.display = code <= 1 ? "" : "none"; }
     const moon = $("#c-moon");

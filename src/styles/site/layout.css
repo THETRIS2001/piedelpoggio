@@ -172,3 +172,26 @@ main:has(> section:last-of-type.s-dark) + .ft { border-top: 1px solid color-mix(
 .mn-close::after { content: ""; width: 32px; height: 32px; border-radius: 50%; flex: none;
   background: #fbf9f4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11 11l10 10M21 11L11 21' stroke='%2314243a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
 @media (max-width: 620px) { .mn-top { padding: 0 12px 0 16px; } .mn-top .hd-logo span, .mn-top .mn-logo span { display: none; } .mn-top .hd-logo b, .mn-top .mn-logo b { font-size: 20px; } }
+
+/* barra in alto più alta, nome e tasti più grandi: in scala con la tipografia grande del resto del sito */
+:root { --hdbar: 84px; --hdh: 84px; }
+@media (max-width: 620px) { :root { --hdbar: 66px; --hdh: 66px; } }
+.hd-logo b { font-size: 31px; }
+.hd-logo span { font-size: 12.5px; }
+.hd-menu { height: 56px; gap: 14px; font: 600 18px/1 var(--f-text); padding-left: 16px; }
+.hd-menu i { width: 48px; height: 48px; }
+.hd-menu i::before, .hd-menu i::after { left: 15px; right: 15px; height: 2px; top: 20px; }
+.hd-menu i::after { top: 26px; }
+.mn-top .hd-logo b, .mn-top .mn-logo b { font-size: 31px; }
+.mn-close { height: 56px; gap: 14px; font-size: 18px; }
+.mn-close::after { width: 48px; height: 48px; }
+@media (max-width: 620px) {
+  .hd-logo b, .mn-top .hd-logo b, .mn-top .mn-logo b { font-size: 24px; }
+  .hd-menu, .mn-close { font-size: 16px; gap: 12px; }
+  .hd-menu i, .mn-close::after { width: 42px; height: 42px; }
+  .hd-menu i::before, .hd-menu i::after { left: 13px; right: 13px; top: 17px; }
+  .hd-menu i::after { top: 23px; }
+}
+/* le testate delle pagine cominciano sotto la barra più alta */
+.ph-top { padding-top: clamp(118px, 16vh, 176px); }
+@media (max-width: 900px) { .ph-top { padding-top: 112px; } }

@@ -579,7 +579,9 @@ export async function accendi(opt: { reduce: boolean }): Promise<Natale> {
   }
   function costruisciFile() {
     // sotto le pillole della testata, senza toccarle
-    const y0 = mob ? 72 : 84;
+    // le lucine pendono appena sotto la barra in alto (la sua altezza sta in --hdbar)
+    const barra = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdbar")) || (mob ? 66 : 84);
+    const y0 = barra + (mob ? 14 : 18);
     fila($("#hero"), mob ? [[-0.06, y0], [0.5, y0], [1.06, y0]] : [[-0.03, y0], [0.2, y0], [0.42, y0], [0.63, y0], [0.83, y0], [1.03, y0]], mob ? 1.06 : 1.04, 0);
     // nelle sezioni le luci stanno più alte: non coprono l'occhiello del titolo
     // appese proprio sul confine netto della sezione
