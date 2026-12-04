@@ -220,7 +220,7 @@ const quotaUscite = ((totaleUscite / totaleEntrate) * 100).toFixed(2) + "%";
         <p class="kicker k-acc">Archivio</p>
         <h2 class="display h-l" data-split>Bilanci Precedenti</h2>
         {previousBudgets.length > 0 ? (
-          <div class="list mt-m" data-stagger>
+          <div class="list carte mt-m" data-stagger>
             {previousBudgets.map((b) => (
               <button type="button" class="bi-prec" data-zoom={b.path} data-cap={`Bilancio ${b.anno}`}>
                 <div><span class="li-k">Visualizza</span><h3>Bilancio {b.anno}</h3></div>

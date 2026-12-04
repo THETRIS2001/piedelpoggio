@@ -54,7 +54,7 @@ const pdf = (f: string) => "/documents/" + f.split("/").map(encodeURIComponent).
         </div>
         <p data-up>Per informazioni su eventi, attività e servizi della comunità, potete contattare direttamente i membri della Pro Loco:</p>
       </div>
-      <ul class="ct-persone" data-stagger>
+      <ul class="ct-persone carte" data-stagger>
         {persone.map((p, i) => (
           <li class:list={{ primo: i === 0 }}>
             <span class="ct-r">{p.r}</span>
@@ -122,7 +122,7 @@ const pdf = (f: string) => "/documents/" + f.split("/").map(encodeURIComponent).
         </div>
         <p data-up>Gli orari in PDF si aprono in una nuova scheda.</p>
       </div>
-      <div class="list" data-stagger>
+      <div class="list carte" data-stagger>
         {navetta.map((n) => (
           <a href={pdf(n.f)} target="_blank" rel="noopener">
             <div><span class="li-k">{n.l} · {n.d}</span><h3>{n.t}</h3><p>{n.p}</p></div>
@@ -168,9 +168,15 @@ const pdf = (f: string) => "/documents/" + f.split("/").map(encodeURIComponent).
   .ct-persone h3 { grid-area: n; font: 900 clamp(30px, 3vw, 52px)/.9 var(--f-display); font-stretch: 66%; text-transform: uppercase; }
   .ct-persone li.primo { grid-column: 1 / -1; }
   .ct-persone li.primo h3 { font-size: clamp(48px, 6.4vw, 118px); }
+  /* il direttivo a carte di colore (gli abbinamenti stanno in components.css): rettangoli pieni, staccati di poco */
+  .ct-persone.carte { gap: 10px; }
+  .ct-persone.carte li { background: var(--cb); color: var(--ci); border: 0; padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.6vw, 40px); }
+  .ct-persone.carte .ct-r { color: inherit; opacity: .78; }
+  .ct-persone.carte .ct-tel { color: inherit; }
+  .ct-persone.carte .ct-tel svg { background: var(--ci); color: var(--cb); }
   .ct-tel { grid-area: t; display: inline-flex; align-items: center; gap: 10px; font: 700 clamp(16px, 1.3vw, 20px)/1 var(--f-text); font-variant-numeric: tabular-nums; white-space: nowrap; padding: 10px 0; }
   .ct-tel svg { width: 34px; height: 34px; padding: 8px; box-sizing: border-box; border-radius: 50%; background: var(--acc); color: #fff; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s var(--ease); }
-  @media (hover: hover) and (pointer: fine) { .ct-tel:hover { color: var(--acc); } .ct-tel:hover svg { transform: rotate(-45deg); } }
+  @media (hover: hover) and (pointer: fine) { .ct-tel:hover { color: var(--acc); } .ct-tel:hover svg { transform: rotate(-45deg); } .ct-persone.carte .ct-tel:hover { color: inherit; text-decoration: underline; text-underline-offset: 4px; } }
   @media (max-width: 760px) {
     .ct-persone { grid-template-columns: minmax(0, 1fr); }
     .ct-persone li { grid-template-areas: "r" "n" "t"; grid-template-columns: minmax(0, 1fr); }

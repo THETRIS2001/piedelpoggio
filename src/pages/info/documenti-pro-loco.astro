@@ -103,7 +103,7 @@ const romani = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
       {docs.length === 0 ? (
         <p class="lead mt-m" data-up>Nessun documento trovato nella cartella /public/documents/proloco.</p>
       ) : (
-        <div class="list dc-list mt-m" id="dc-list">
+        <div class="list carte dc-list mt-m" id="dc-list">
           {docs.map((d) => (
             <a href={d.href} target="_blank" rel="noopener" data-name={d.name} data-date={d.dateISO} data-up>
               <div><span class="li-k">{d.dateDisplay} · {d.ext}</span><h3>{d.name}</h3></div>
