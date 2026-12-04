@@ -111,11 +111,6 @@ document.addEventListener("click", (e) => {
 });
 
 // ------------------------------------------------------------------ apertura
-const chiesa = $("#hero-chiesa");
-const chiesaNeve = $("#hero-chiesa-neve");
-const chiese = [chiesa, chiesaNeve].filter(Boolean) as HTMLElement[];
-const insegna = $("#hero-insegna");
-const insegnaNeve = $("#hero-insegna-neve");
 const badge = $("#badge");
 const card = $("#hero-meteo");
 if (!reduce && heroWord) {
@@ -131,9 +126,9 @@ if (!reduce && heroWord) {
   $$(".hero [data-in]").forEach((el, i) => el.style.setProperty("--i", String(i)));
   html.classList.add("avvio");
 
-  // il cursore sposta i livelli: la chiesa davanti si muove più della scritta dietro
+  // il cursore sposta i livelli: il monte davanti e quello dietro in versi opposti alla scritta
   if (finePointer) {
-    const layers: [HTMLElement | null, number][] = [[$("#hero-lontano"), 8], [heroInner, 16], [$("#hero-monti"), -14], [chiesa, -40], [chiesaNeve, -40], [insegna, -26], [insegnaNeve, -26], [badge, 52], [card, 64]];
+    const layers: [HTMLElement | null, number][] = [[$("#hero-lontano"), 8], [heroInner, 16], [$("#hero-monti"), -14], [badge, 52], [card, 64]];
     const movers = layers
       .filter(([el]) => el)
       .map(([el, k]) => ({ k, x: gsap.quickTo(el!, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(el!, "y", { duration: 0.9, ease: "power3" }) }));
@@ -147,7 +142,6 @@ if (!reduce && heroWord) {
   if (jsScroll) {
     const st = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
     gsap.to(heroWord, { yPercent: 38, ease: "none", scrollTrigger: st });
-    gsap.to(chiese, { yPercent: -14, scale: 1.09, transformOrigin: "50% 100%", ease: "none", scrollTrigger: st });
     if (badge) gsap.to(badge, { rotate: 160, ease: "none", scrollTrigger: st });
   }
 }
@@ -209,8 +203,7 @@ function sovrapponi() {
   const mob = innerWidth <= 760;
   const quota = 0.2 * cap; // quanto della lettera può stare dietro la cresta
   const gioco = finePointer && !reduce ? 9 : 2; // il cursore muove scritta e monti in versi opposti
-  // il punto della foto da tenere in vista (la vetta, data-fuoco) va nello spazio libero tra casetta e chiesa:
-  // sul computer al 62% della larghezza, sul telefono al 45%
+  // il punto della foto da tenere in vista (la vetta, data-fuoco): sul computer al 62% della larghezza, sul telefono al 45%
   const fuoco = parseFloat(fronte.dataset.fuoco || "0.5"), dove = mob ? 0.45 : 0.62;
   let w = hw * (mob ? 1.7 : 1.06), top = 0, h = 0, left = 0;
   for (let giro = 0; giro < 14; giro++) {
@@ -937,11 +930,7 @@ async function meteo() {
   const heroState = !day ? "notte" : ["giorno", "alba", "tramonto"].includes(state) ? (state === "giorno" ? "" : state) : "coperto";
   void heroState; // l'apertura resta nell'azzurro della casa; il cielo vero è nella scena sotto
 
-  // neve vera: sul paese cambia la chiesa, in cima al Monte di Cambio cambiano le montagne. D'inverno senza neve, boschi spogli.
-  const chiesaImg = $("#hero-chiesa") as HTMLImageElement | null;
-  if (chiesaImg && (c.snow_depth ?? 0) > 0.01) { chiesaImg.srcset = ""; chiesaImg.src = "/home/cut-chiesa-neve.webp"; }
-  const insegnaImg = $("#hero-insegna") as HTMLImageElement | null;
-  if (insegnaImg && (c.snow_depth ?? 0) > 0.01) insegnaImg.srcset = "/home/cut-insegna-neve-s.webp 415w, /home/cut-insegna-neve.webp 692w";
+  // neve vera: in cima al Monte di Cambio cambiano le montagne. D'inverno senza neve, boschi spogli.
   const montiImg = $("#c-monti") as HTMLImageElement | null;
   const m = new Date().getMonth();
   let woods = m >= 10 || m <= 3 ? "spoglio" : "";
@@ -1130,12 +1119,6 @@ async function accendiNatale() {
   festaBusy = true;
   premuto(true);
   html.classList.add("xmas-anim", "xmas-on");
-  // la chiesa si imbianca piano piano
-  for (const nv of [chiesaNeve, insegnaNeve] as (HTMLImageElement | null)[])
-    if (nv && !nv.getAttribute("src")) {
-      nv.srcset = nv.dataset.srcset || "";
-      nv.src = nv.dataset.src || "";
-    }
   try {
     const m = await import("./natale");
     festa = await m.accendi({ reduce });
