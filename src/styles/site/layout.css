@@ -37,7 +37,8 @@
 /* Safari schiacciava l'elenco sotto i link social quando il menu è più alto dello schermo: niente si restringe, si scorre */
 .mn > * { flex-shrink: 0; }
 .mn-col h3 { margin-bottom: 18px; opacity: .7; }
-.mn-col a { display: block; font: 900 clamp(30px, 3.4vw, 58px)/1 var(--f-display); font-stretch: 68%; text-transform: uppercase; padding: 5px 0; opacity: 0; transform: translateY(28px); transition: color .2s, opacity .5s var(--ease), transform .6s var(--ease); }
+.mn-col a { display: block; font: 900 clamp(30px, 3.4vw, 58px)/1 var(--f-display); font-stretch: 68%; text-transform: uppercase; padding: 5px 0; opacity: 0; transform: translateY(28px); transition: color .2s, opacity .5s var(--ease) var(--d, 0s), transform .6s var(--ease) var(--d, 0s); }
+/* il ritardo serve solo all'entrata a cascata: il colore al passaggio del mouse cambia subito */
 .mn-col a[aria-current="page"] { color: var(--acc2); }
 .mn.open .mn-col a { opacity: 1; transform: none; }
 @media (hover: hover) and (pointer: fine) { .mn-col a:hover { color: var(--acc2); } }
@@ -76,7 +77,17 @@
 /* il ritaglio sta in piedi sul bordo basso, davanti al titolo */
 .ph-cut { position: absolute; z-index: 2; right: calc(max(var(--pad), calc((100vw - var(--max)) / 2 + var(--pad))) + var(--cr, 0px)); bottom: 0; height: var(--ch, 62vh); width: auto; max-width: none; pointer-events: none; transform-origin: 50% 100%; filter: drop-shadow(0 26px 34px rgba(0, 0, 0, .22)); }
 .ph-num { position: absolute; z-index: 0; right: -.04em; top: 50%; translate: 0 -50%; font: 900 min(46vw, 70vh)/.8 var(--f-display); font-stretch: 62%; color: var(--ph2); opacity: .26; pointer-events: none; letter-spacing: -.04em; }
+/* computer: la testata è alta tutto lo schermo e il titolo non sta più incollato al fondo. Lo spazio libero tra i testi
+   in alto e il titolo si divide a metà tra sopra e sotto, ma quello sopra non supera il 13% dello schermo: su uno
+   schermo basso (Full HD) il titolo sale di poco, su uno alto (2K e oltre) sale molto e il resto del colore va sotto */
+@media (min-width: 901px) {
+  .ph, .ph.no-cut { min-height: 100svh; }
+  .ph-bottom { margin-top: 0; }
+  .ph-su { flex: 1 1 0; max-height: clamp(56px, 13vh, 240px); }
+  .ph::after { content: ""; flex: 1 1 0; }
+}
 @media (max-width: 900px) {
+  .ph-su { display: none; }
   .ph { min-height: 0; }
   .ph-top { padding-top: 104px; }
   .ph-bottom { padding-top: 34px; padding-bottom: 0; }
@@ -137,9 +148,10 @@ main:has(> section:last-of-type.s-dark) + .ft { border-top: 1px solid color-mix(
    Testata: una barra piena in alto (non più pulsanti che galleggiano), con il nome del paese, e a destra il menu.
    Scorrendo in giù si nasconde, risalendo torna. --hdh è la sua altezza (la usano anche gli indici che restano in alto)
    ========================================================================== */
-:root { --hdh: 66px; }
-@media (max-width: 620px) { :root { --hdh: 58px; } }
-.hd { position: fixed; inset: 0 0 auto 0; z-index: 60; height: var(--hdh); padding: 0 var(--pad); box-sizing: border-box;
+:root { --hdbar: 66px; --hdh: 66px; }
+/* --hdbar è l'altezza della barra; --hdh è lo spazio che occupa in quel momento (0 quando scorrendo si nasconde) */
+@media (max-width: 620px) { :root { --hdbar: 58px; --hdh: 58px; } }
+.hd { position: fixed; inset: 0 0 auto 0; z-index: 60; height: var(--hdbar); padding: 0 var(--pad); box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: #fbf9f4; color: #14243a; border-bottom: 1px solid rgba(20, 36, 58, .1); transition: transform .5s var(--ease); pointer-events: auto; }
 .hd.hide { transform: translateY(-101%); }
@@ -153,7 +165,7 @@ main:has(> section:last-of-type.s-dark) + .ft { border-top: 1px solid color-mix(
 @media (max-width: 620px) { .hd { inset: 0 0 auto 0; padding: 0 12px 0 16px; } .hd-logo b { font-size: 20px; } .hd-logo span { display: none; } }
 
 /* il menu aperto ha in alto la stessa barra: stesso nome a sinistra, e "Chiudi" col suo cerchio dove prima c'era "Menu" */
-.mn-top { height: var(--hdh); padding: 0 var(--pad); box-sizing: border-box; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.mn-top { height: var(--hdbar); padding: 0 var(--pad); box-sizing: border-box; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .mn-top .pill { background: transparent; box-shadow: none; color: inherit; }
 .mn-top .hd-logo, .mn-top .mn-logo { padding: 6px 0; }
 .mn-close { height: 44px; padding: 0 0 0 14px; display: inline-flex; align-items: center; gap: 10px; }

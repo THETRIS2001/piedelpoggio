@@ -137,7 +137,8 @@ html.natale .solo-estate { display: none !important; }
 /* Safari schiacciava l'elenco sotto i link social quando il menu è più alto dello schermo: niente si restringe, si scorre */
 .mn > * { flex-shrink: 0; }
 .mn-col h3 { margin-bottom: 18px; opacity: .7; }
-.mn-col a { display: block; font: 900 clamp(30px, 3.4vw, 58px)/1 var(--f-display); font-stretch: 68%; text-transform: uppercase; padding: 5px 0; opacity: 0; transform: translateY(28px); transition: color .2s, opacity .5s var(--ease), transform .6s var(--ease); }
+.mn-col a { display: block; font: 900 clamp(30px, 3.4vw, 58px)/1 var(--f-display); font-stretch: 68%; text-transform: uppercase; padding: 5px 0; opacity: 0; transform: translateY(28px); transition: color .2s, opacity .5s var(--ease) var(--d, 0s), transform .6s var(--ease) var(--d, 0s); }
+/* il ritardo serve solo all'entrata a cascata: il colore al passaggio del mouse cambia subito */
 .mn.open .mn-col a { opacity: 1; transform: none; }
 @media (hover: hover) and (pointer: fine) { .mn-col a:hover { color: var(--chiaro); } }
 .mn-foot { display: flex; flex-wrap: wrap; gap: 26px; padding-bottom: 30px; font-size: 15px; }
@@ -1258,9 +1259,10 @@ body.pdp { overscroll-behavior-x: none; }
    Testata: una barra piena in alto (non più pulsanti che galleggiano), con il nome del paese, e a destra il menu.
    Scorrendo in giù si nasconde, risalendo torna. --hdh è la sua altezza (la usano anche gli indici che restano in alto)
    ========================================================================== */
-:root { --hdh: 66px; }
-@media (max-width: 620px) { :root { --hdh: 58px; } }
-.hd { position: fixed; inset: 0 0 auto 0; z-index: 60; height: var(--hdh); padding: 0 var(--pad); box-sizing: border-box;
+:root { --hdbar: 66px; --hdh: 66px; }
+/* --hdbar è l'altezza della barra; --hdh è lo spazio che occupa in quel momento (0 quando scorrendo si nasconde) */
+@media (max-width: 620px) { :root { --hdbar: 58px; --hdh: 58px; } }
+.hd { position: fixed; inset: 0 0 auto 0; z-index: 60; height: var(--hdbar); padding: 0 var(--pad); box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: #fbf9f4; color: #14243a; border-bottom: 1px solid rgba(20, 36, 58, .1); transition: transform .5s var(--ease); pointer-events: auto; }
 .hd.hide { transform: translateY(-101%); }
@@ -1276,7 +1278,7 @@ body.pdp { overscroll-behavior-x: none; }
 .xmas-on .hd { background: #fffaf2; }
 
 /* il menu aperto ha in alto la stessa barra: stesso nome a sinistra, e "Chiudi" col suo cerchio dove prima c'era "Menu" */
-.mn-top { height: var(--hdh); padding: 0 var(--pad); box-sizing: border-box; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.mn-top { height: var(--hdbar); padding: 0 var(--pad); box-sizing: border-box; border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .mn-top .pill { background: transparent; box-shadow: none; color: inherit; }
 .mn-top .hd-logo, .mn-top .mn-logo { padding: 6px 0; }
 .mn-close { height: 44px; padding: 0 0 0 14px; display: inline-flex; align-items: center; gap: 10px; }

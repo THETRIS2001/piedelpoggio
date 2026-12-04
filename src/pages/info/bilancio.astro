@@ -3,6 +3,7 @@ export const prerender = false;
 
 import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
+import Zoom from "../../components/site/Zoom.astro";
 import {
   parseBilancio,
   sortBilanciByYear,
@@ -139,7 +140,7 @@ const quotaUscite = ((totaleUscite / totaleEntrate) * 100).toFixed(2) + "%";
   >
     <div class="btns mt-m" data-up>
       <a class="btn down" href="#voci">Tutte le voci</a>
-      {safeCurrentPath && <button type="button" class="btn line" data-anteprima={safeCurrentPath} data-titolo={`Bilancio ${safeCurrentYear}`}>Anteprima Bilancio</button>}
+      {safeCurrentPath && <button type="button" class="btn line" data-zoom={safeCurrentPath} data-cap={`Bilancio ${safeCurrentYear}`}>Anteprima Bilancio</button>}
     </div>
   </PageHero>
 
@@ -187,7 +188,7 @@ const quotaUscite = ((totaleUscite / totaleEntrate) * 100).toFixed(2) + "%";
           <p class="kicker k-acc">Voce per voce</p>
           <h2 class="display h-l" data-split>Bilancio {safeCurrentYear}</h2>
         </div>
-        {safeCurrentPath && <div data-up><button type="button" class="btn" data-anteprima={safeCurrentPath} data-titolo={`Bilancio ${safeCurrentYear}`}>Anteprima Bilancio</button></div>}
+        {safeCurrentPath && <div data-up><button type="button" class="btn" data-zoom={safeCurrentPath} data-cap={`Bilancio ${safeCurrentYear}`}>Anteprima Bilancio</button></div>}
       </div>
       <div class="bi-voci" role="table" aria-label={`Bilancio ${safeCurrentYear}`}>
         <div class="bi-h" role="row"><span role="columnheader">Voce</span><span role="columnheader">Entrate</span><span role="columnheader">Uscite</span></div>
@@ -221,7 +222,7 @@ const quotaUscite = ((totaleUscite / totaleEntrate) * 100).toFixed(2) + "%";
         {previousBudgets.length > 0 ? (
           <div class="list mt-m" data-stagger>
             {previousBudgets.map((b) => (
-              <button type="button" class="bi-prec" data-anteprima={b.path} data-titolo={`Bilancio ${b.anno}`}>
+              <button type="button" class="bi-prec" data-zoom={b.path} data-cap={`Bilancio ${b.anno}`}>
                 <div><span class="li-k">Visualizza</span><h3>Bilancio {b.anno}</h3></div>
                 <span class="li-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" /></svg></span>
               </button>
@@ -239,29 +240,10 @@ const quotaUscite = ((totaleUscite / totaleEntrate) * 100).toFixed(2) + "%";
   </section>
 
 
-  <!-- anteprima del bilancio in una finestra -->
-  <div class="modal" id="bi-modale" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="bi-modale-t" data-lenis-prevent>
-    <div class="modal-bg" data-modal-close></div>
-    <div class="modal-box wide bi-box">
-      <button class="modal-x" type="button" data-modal-close aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
-      <p class="kicker k-acc" id="bi-modale-t">Bilancio</p>
-      <img id="bi-modale-img" src="" alt="" />
-    </div>
-  </div>
+  <!-- anteprima del bilancio: lo stesso visore delle foto (si apre intero, tasti + e − per ingrandire) -->
+  <Zoom />
 </PageLayout>
 
-<script>
-  // anteprima: l'immagine del bilancio si apre in una finestra sopra la pagina
-  document.querySelectorAll<HTMLElement>("[data-anteprima]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const img = document.getElementById("bi-modale-img") as HTMLImageElement;
-      img.src = b.dataset.anteprima!;
-      img.alt = b.dataset.titolo || "";
-      document.getElementById("bi-modale-t")!.textContent = b.dataset.titolo || "Bilancio";
-      window.pdp?.openModal("bi-modale");
-    })
-  );
-</script>
 
 <style is:global>
   /* entrate e uscite: due barre a confronto */
@@ -312,6 +294,4 @@ const quotaUscite = ((totaleUscite / totaleEntrate) * 100).toFixed(2) + "%";
 
   .bi-prec { width: 100%; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
   .bi-trasp { align-self: end; }
-  .bi-box { padding: 26px; }
-  .bi-box img { width: 100%; height: auto; margin-top: 16px; border-radius: 10px; background: var(--bg2); min-height: 200px; }
 </style>

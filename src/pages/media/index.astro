@@ -149,6 +149,8 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
     <button id="lbClose" type="button" class="md-lb-b md-lb-x" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
     <button id="prevBtn" type="button" class="md-lb-b md-lb-p" aria-label="Precedente"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></button>
     <button id="nextBtn" type="button" class="md-lb-b md-lb-n" aria-label="Successiva"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+    <button id="lbPiu" type="button" class="md-lb-b md-lb-piu" aria-label="Ingrandisci"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
+    <button id="lbMeno" type="button" class="md-lb-b md-lb-meno" aria-label="Rimpicciolisci"><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>
     <div id="lightboxLoader" class="md-lb-load"><i></i></div>
     <img id="lightboxImg" src="" alt="" />
     <p id="lightboxNum" class="md-lb-num"></p>
@@ -948,6 +950,8 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
     // La pagina non zooma mai, quindi le frecce (position: fixed) restano
     // immobili da sole: a ingrandirsi è solo la foto, qui sotto.
     const photoZoom = lb && lbImg ? attachPhotoZoom(lbImg, lb) : null;
+    document.getElementById("lbPiu")?.addEventListener("click", () => photoZoom?.zoomBy(1.6));
+    document.getElementById("lbMeno")?.addEventListener("click", () => photoZoom?.zoomBy(1 / 1.6));
     let lbAperto = false;
 
     function openLightbox(files: MediaFile[], idx: number) {
@@ -970,9 +974,13 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
         const loader = document.getElementById("lightboxLoader");
         if (loader) loader.style.opacity = "1";
 
+        // la foto di prima sparisce subito: finché la nuova non è arrivata si vede solo la rotellina
+        lbImg.style.transition = "none";
         lbImg.style.opacity = "0";
-        lbImg.style.transition = "opacity 0.2s ease-in-out";
+        lbImg.removeAttribute("src");
         lbImg.onload = () => {
+          if (lbImg.getAttribute("src") !== src) return;
+          lbImg.style.transition = "opacity 0.2s ease-in-out";
           lbImg.style.opacity = "1";
           if (loader) loader.style.opacity = "0";
         };
@@ -1010,6 +1018,8 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
       if (
         t.closest("#prevBtn") ||
         t.closest("#nextBtn") ||
+        t.closest("#lbPiu") ||
+        t.closest("#lbMeno") ||
         t.closest("#lightboxImg")
       )
         return;
@@ -1879,6 +1889,9 @@ const freccia = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><pat
   .md-lb-b { position: fixed; z-index: 3; width: 52px; height: 52px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: #f3f1ec; color: #0b0b0c; min-height: 0; }
   .md-lb-b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .md-lb-x { top: 14px; right: 14px; }
+  .md-lb-piu { top: 14px; right: 78px; }
+  .md-lb-meno { top: 14px; right: 142px; }
+  .md-lb.ingrandita #lightboxImg { cursor: grab; }
   .md-lb-p { left: 18px; top: 50%; translate: 0 -50%; }
   .md-lb-n { right: 18px; top: 50%; translate: 0 -50%; }
   .md-lb-num { position: fixed; left: var(--pad); bottom: 24px; z-index: 3; font: 900 22px/1 var(--f-display); font-stretch: 70%; color: #ffd23f; }

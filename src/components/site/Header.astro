@@ -19,9 +19,9 @@ const qui = Astro.url.pathname.replace(/\/$/, "") || "/";
     {MENU.map((g, gi) => (
       <div class="mn-col">
         <h3 class="kicker">{g.t}</h3>
-        {gi === 0 && <a href="/" style="transition-delay:60ms">Home</a>}
+        {gi === 0 && <a href="/" style="--d:60ms">Home</a>}
         {g.l.map(([t, h], i) => (
-          <a href={h} aria-current={qui === h ? "page" : undefined} style={`transition-delay:${100 + (gi * 5 + i) * 30}ms`}>{t}</a>
+          <a href={h} aria-current={qui === h ? "page" : undefined} style={`--d:${100 + (gi * 5 + i) * 30}ms`}>{t}</a>
         ))}
       </div>
     ))}

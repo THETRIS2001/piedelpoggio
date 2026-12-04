@@ -11,8 +11,9 @@
  * meta viewport è bloccato): a trasformarsi è solo l'immagine. Tutto il resto
  * della lightbox, frecce comprese, resta DOM immobile.
  *
- * Si ingrandisce solo col pinch: il tap non zooma né rimette a posto. Per
+ * Sul telefono si ingrandisce col pinch: il tap non zooma né rimette a posto. Per
  * tornare a scala 1 si allontanano le dita, poi il tap sullo sfondo chiude.
+ * Col mouse: tasti + e −, rotellina sul punto del cursore, trascinamento per spostarsi.
  */
 
 const MAX_SCALE = 15;
@@ -21,6 +22,8 @@ const MOVE_TOLERANCE = 8;
 export interface PhotoZoom {
   /** Riporta la foto a scala 1, centrata. */
   reset(): void;
+  /** Ingrandisce (f > 1) o riduce (f < 1) tenendo fermo il centro dello schermo: i tasti + e −. */
+  zoomBy(f: number): void;
   /** Stacca i listener. */
   destroy(): void;
 }
@@ -77,6 +80,8 @@ export function attachPhotoZoom(
   const apply = () => {
     img.style.transform =
       scale === 1 ? "" : `translate(${tx}px, ${ty}px) scale(${scale})`;
+    // col mouse: manina per trascinare quando la foto è ingrandita
+    surface.classList.toggle("ingrandita", scale > 1);
   };
 
   // Tiene i bordi della foto entro il proprio riquadro: niente immagine
@@ -192,6 +197,49 @@ export function attachPhotoZoom(
     e.preventDefault();
   };
 
+  // Col mouse (computer): rotellina per ingrandire sul punto del cursore, trascinamento per spostarsi.
+  let mouseDown = false;
+  let moved = 0;
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || e.button !== 0 || scale === 1) return;
+    if ((e.target as HTMLElement | null)?.closest?.("button")) return;
+    mouseDown = true;
+    moved = 0;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    holdRaster();
+    e.preventDefault();
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    if (!mouseDown) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    tx += dx;
+    ty += dy;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    clampOffset();
+    apply();
+  };
+  const onPointerUp = () => {
+    if (!mouseDown) return;
+    mouseDown = false;
+    releaseRaster();
+    if (moved > MOVE_TOLERANCE) {
+      gestured = true;
+      expireGestureSoon();
+    }
+  };
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    zoomTo(scale * Math.exp(-e.deltaY * 0.0016), e.clientX, e.clientY);
+  };
+  surface.addEventListener("pointerdown", onPointerDown);
+  addEventListener("pointermove", onPointerMove);
+  addEventListener("pointerup", onPointerUp);
+  surface.addEventListener("wheel", onWheel, { passive: false });
+
   surface.addEventListener("touchstart", onTouchStart, { passive: true });
   surface.addEventListener("touchmove", onTouchMove, { passive: false });
   surface.addEventListener("touchend", onTouchEnd, { passive: true });
@@ -210,6 +258,10 @@ export function attachPhotoZoom(
       gestured = false;
       apply();
     },
+    zoomBy(f: number) {
+      const r = img.getBoundingClientRect();
+      zoomTo(scale * f, r.left + r.width / 2, r.top + r.height / 2);
+    },
     destroy() {
       clearTimeout(gestureExpiry);
       clearTimeout(rasterRelease);
@@ -219,6 +271,10 @@ export function attachPhotoZoom(
       surface.removeEventListener("touchend", onTouchEnd);
       surface.removeEventListener("touchcancel", onTouchEnd);
       surface.removeEventListener("click", onClickCapture, true);
+      surface.removeEventListener("pointerdown", onPointerDown);
+      removeEventListener("pointermove", onPointerMove);
+      removeEventListener("pointerup", onPointerUp);
+      surface.removeEventListener("wheel", onWheel);
       img.style.transform = "";
     },
   };
