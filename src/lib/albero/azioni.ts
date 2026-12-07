@@ -32,6 +32,11 @@ function pulisciPersona(d: any): Riga {
   return out;
 }
 
+/** "Aggiunto Mario" / "Aggiunta Maria" / "Aggiunta la scheda di ..." se non si sa il sesso. */
+function participio(p: Riga | null | undefined, radice: string): string {
+  return p?.sesso === 'M' ? `${radice}o` : p?.sesso === 'F' ? `${radice}a` : `${radice}a la scheda di`;
+}
+
 function nome(p: Riga | null | undefined): string {
   if (!p) return '?';
   const n = `${p.nome || ''} ${p.cognome || ''}`.replace(/\s+/g, ' ').trim() || 'senza nome';
@@ -163,12 +168,12 @@ export async function esegui(ctx: Ctx, b: any): Promise<Risposta> {
       st.scrivi('persone', id, { ...dati, eliminato: 0 });
       let dove = '';
       if (b.collega?.come && b.collega?.di) dove = ' ' + (await collega(ctx, st, id, b.collega.come, b.collega.di, b.collega.altro));
-      return salva(ctx, st, 'aggiunta', `Aggiunta ${nome(st.get('persone', id))}${dove}`, { id });
+      return salva(ctx, st, 'aggiunta', `${participio(st.get('persone', id), 'Aggiunt')} ${nome(st.get('persone', id))}${dove}`, { id });
     }
     case 'persona.collega': {
       const p = await persona(st, b.id);
       const dove = await collega(ctx, st, p.id, b.come, b.di, b.altro);
-      return salva(ctx, st, 'collegamento', `Collegata ${nome(p)} ${dove}`, { id: p.id });
+      return salva(ctx, st, 'collegamento', `${participio(p, 'Collegat')} ${nome(p)} ${dove}`, { id: p.id });
     }
     case 'persona.modifica': {
       const p = await persona(st, b.id);
