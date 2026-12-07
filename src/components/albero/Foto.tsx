@@ -181,7 +181,7 @@ export function Visore({ m, g, onChiudi }: { m: Media; g: Grafo; onChiudi: () =>
           <div className="ab-azioni">
             <button className="ab-btn" onClick={() => setModifica(true)}>Modifica descrizione</button>
             <a className="ab-btn" href={`${urlFile(m)}?scarica=1`}>Scarica</a>
-            <button className="ab-btn rosso" onClick={async () => { if (confirm('Togliere questa foto dall\'albero? Si potrà ripristinare dallo storico.')) { await fai({ tipo: 'media.elimina', id: m.id }); onChiudi(); } }}>Togli foto</button>
+            <button className="ab-btn rosso" onClick={async () => { if (confirm('Togliere questa foto dall\'albero? L\'amministratore potrà sempre rimetterla.')) { await fai({ tipo: 'media.elimina', id: m.id }); onChiudi(); } }}>Togli foto</button>
           </div>
         </>
       )}

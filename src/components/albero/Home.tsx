@@ -3,12 +3,14 @@
 import { useMemo, useState } from 'react';
 import { useAlbero, link } from './negozio';
 import { CartaPersona, Indice } from './ui';
+import { useNumeroDoppioni } from './Doppioni';
 import { figlioDi, perNascita } from '../../lib/albero/grafo';
 import { anno } from '../../lib/albero/date';
 import { chiaveCognome } from '../../lib/albero/nomi';
 
 export default function Home() {
   const { grafo: g } = useAlbero();
+  const nDoppioni = useNumeroDoppioni();
   const [q, setQ] = useState('');
   const ris = useMemo(() => (g && q.trim().length >= 2 ? g.cerca(q, 60) : []), [g, q]);
   const stat = useMemo(() => {
@@ -62,8 +64,7 @@ export default function Home() {
             { testo: 'Le famiglie del paese', href: link('famiglie'), dopo: stat ? `${stat.cognomi} cognomi` : undefined },
             { testo: 'Come siamo parenti?', href: link('parentela') },
             { testo: 'Aggiungi una persona', href: link('nuova'), dopo: '+' },
-            { testo: 'Doppioni da controllare', href: link('doppioni') },
-            { testo: 'Storico delle modifiche', href: link('storico') },
+            ...(nDoppioni ? [{ testo: 'Doppioni da controllare', href: link('doppioni'), dopo: String(nDoppioni) }] : []),
           ]} />
           {piùVecchi.length > 0 && (
             <section className="ab-sez">
@@ -80,7 +81,7 @@ export default function Home() {
       <details className="ab-aiuto">
         <summary>Come funziona? (leggi qui)</summary>
         <ul>
-          <li><b>Chiunque può aggiungere e correggere.</b> Ogni modifica viene registrata con il nome di chi la fa e si può annullare in qualsiasi momento dallo «Storico».</li>
+          <li><b>Chiunque può aggiungere e correggere.</b> Ogni modifica viene registrata con il nome di chi la fa: subito dopo compare «Annulla», e in ogni caso l'amministratore può sempre rimettere le cose come prima.</li>
           <li><b>Le date incerte vanno bene:</b> scrivi solo l'anno, o scegli «più o meno».</li>
           <li><b>Le donne</b> si inseriscono con il cognome da nubile (quello del padre).</li>
           <li><b>Stesso nome e cognome?</b> In paese capita spesso (i nipoti prendevano il nome dei nonni). Il sito confronta anni, genitori, coniugi e figli e ti dice se probabilmente è la stessa persona o no.</li>

@@ -23,8 +23,8 @@ export default function Scheda({ id }: { id: string }) {
     if (nuovo && g.get(nuovo)) { vai(`p/${nuovo}`, true); return null; }
     return (
       <div className="ab-vuoto">
-        <p>Questa scheda non c'è più: forse è stata eliminata.</p>
-        <a className="ab-btn" href={link(`storico/p/${id}`)}>Guarda nello storico cosa è successo</a>
+        <p>Questa scheda non c'è più: forse è stata eliminata o unita a un'altra.</p>
+        <a className="ab-btn" href={link('')}>Torna alla ricerca</a>
       </div>
     );
   }
@@ -67,9 +67,8 @@ export default function Scheda({ id }: { id: string }) {
         ]} />
       </div>
       <details className="ab-altre">
-        <summary>Altre azioni (storico, doppioni, elimina)</summary>
+        <summary>Altre azioni (doppione, elimina)</summary>
         <div className="ab-bottoni">
-          <a className="ab-btn" href={link(`storico/p/${p.id}`)}>Storico di questa scheda</a>
           <button className="ab-btn" onClick={() => setMenu('unisci')}>È un doppione di…</button>
           <button className="ab-btn rosso" onClick={() => setMenu('elimina')}>Elimina scheda</button>
         </div>
@@ -149,7 +148,7 @@ export default function Scheda({ id }: { id: string }) {
       {menu === 'elimina' && (
         <Modale titolo="Eliminare questa scheda?" onChiudi={() => setMenu('')}>
           <p>La scheda di <b>{nomeCompleto(p)}</b> sparirà dall'albero. Se è un doppione, è meglio <b>unirla</b> all'altra (così figli e foto non si perdono).</p>
-          <p className="ab-nota">Si può sempre annullare dallo storico.</p>
+          <p className="ab-nota">Subito dopo compare «Annulla»; e l'amministratore può sempre rimetterla.</p>
           <div className="ab-azioni">
             <button className="ab-btn rosso pieno" onClick={async () => { try { await azione({ tipo: 'persona.elimina', id: p.id }); setMenu(''); vai(''); } catch (e) { erroreAvviso(e); } }}>Sì, elimina</button>
             <button className="ab-btn" onClick={() => setMenu('unisci')}>È un doppione: uniscila</button>

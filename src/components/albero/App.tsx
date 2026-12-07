@@ -12,8 +12,7 @@ import Ventaglio from './Ventaglio';
 import { Famiglie, Famiglia } from './Famiglie';
 import Tempo from './Tempo';
 import Parentela from './Parentela';
-import { Doppioni, Unisci } from './Doppioni';
-import Storico from './Storico';
+import { Doppioni, Unisci, useNumeroDoppioni } from './Doppioni';
 import Stampa from './Stampa';
 import Intero from './Intero';
 
@@ -21,6 +20,7 @@ export default function App() {
   useAggiornamentoPeriodico();
   const { grafo: g, errore, caricando } = useAlbero();
   const rotta = useRotta();
+  const nDoppioni = useNumeroDoppioni();
   const [chiediNome, setChiediNome] = useState<{ risolvi: (n: string | null) => void } | null>(null);
   const radice = useRef<HTMLDivElement>(null);
   const primo = useRef(true);
@@ -62,7 +62,6 @@ export default function App() {
   else if (p0 === 'parentela') vista = <Parentela a={p1} b={p2} />;
   else if (p0 === 'doppioni') vista = <Doppioni />;
   else if (p0 === 'unisci' && p1 && p2) vista = <Unisci a={p1} b={p2} />;
-  else if (p0 === 'storico') vista = <Storico persona={p1 === 'p' ? p2 : undefined} />;
   else if (p0 === 'stampa' && p1) vista = <Stampa id={p1} tipo={(rotta.q.get('tipo') as any) || 'discendenti'} gen={Number(rotta.q.get('gen') || 4)} />;
   else vista = <Home />;
 
@@ -75,8 +74,7 @@ export default function App() {
           <a className={scheda('famiglie') || scheda('famiglia')} href={link('famiglie')}>Famiglie</a>
           <a className={scheda('intero') || scheda('albero')} href={link('intero')}>Albero</a>
           <a className={scheda('parentela')} href={link('parentela')}>Come siamo parenti?</a>
-          <a className={scheda('doppioni') || scheda('unisci')} href={link('doppioni')}>Doppioni</a>
-          <a className={scheda('storico')} href={link('storico')}>Storico</a>
+          {(nDoppioni > 0 || p0 === 'doppioni' || p0 === 'unisci') && <a className={scheda('doppioni') || scheda('unisci')} href={link('doppioni')}>Doppioni{nDoppioni ? ` (${nDoppioni})` : ''}</a>}
           <a className={`ab-nav-agg ${scheda('nuova')}`} href={link('nuova')}>+ Aggiungi persona</a>
         </div>
       </nav>
@@ -92,7 +90,7 @@ function ChiediNome({ onFine }: { onFine: (n: string | null) => void }) {
   const ok = n.trim().length >= 2;
   return (
     <Modale titolo="Come ti chiami?" onChiudi={() => onFine(null)}>
-      <p>Prima di salvare, scrivi il tuo nome. Serve solo per lo <b>storico</b>: così si sa chi ha aggiunto o corretto cosa, e si può sempre tornare indietro.</p>
+      <p>Prima di salvare, scrivi il tuo nome. Resta registrato insieme alla modifica, così si sa chi ha aggiunto o corretto cosa e, se serve, si può sempre tornare indietro.</p>
       <form onSubmit={(e) => { e.preventDefault(); if (ok) { impostaAutore(n); onFine(n.trim()); } }}>
         <input className="ab-input grande" value={n} onChange={(e) => setN(e.target.value)} placeholder="Nome e cognome" autoComplete="name" />
         <div className="ab-azioni">

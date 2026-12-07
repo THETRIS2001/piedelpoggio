@@ -11,6 +11,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if (!db) return json({ error: 'Database non disponibile.' }, 503);
     const u = new URL(request.url);
     const admin = await èAdmin(request, locals);
+    // lo storico non si mostra sul sito: solo all'amministratore (terminale / database)
+    if (!admin) return json({ error: 'Lo storico è riservato all\'amministratore.' }, 403);
     const uid = u.searchParams.get('uid');
     if (uid) {
       const p = await db.prepare('SELECT * FROM albero_pacchetti WHERE uid = ?').bind(uid).first<any>();

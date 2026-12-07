@@ -106,13 +106,13 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-spunta input { width: 26px; height: 26px; accent-color: var(--ink); }
 
 /* scelte: caselle da spuntare, come sui moduli */
-.ab-scelte { display: flex; flex-wrap: wrap; gap: 0 26px; margin-bottom: .4em; }
+.ab-scelte { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-bottom: .6em; }
 .ab-scelte button { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: 500 17px/1.2 var(--f-text); text-align: left; cursor: pointer; }
 .ab-scelte button::before { content: ""; flex: none; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 3px; background: var(--foglio) center / 18px no-repeat; }
 .ab-scelte button:hover::before { border-color: var(--acc); }
 .ab-scelte button.on { font-weight: 750; }
 .ab-scelte button.on::before { background-color: var(--ink); background-image: var(--spunta); border-color: var(--ink); }
-.ab-scelte.piccole { gap: 0 20px; }
+.ab-scelte.piccole { gap: 12px 24px; }
 .ab-scelte.piccole button { font-size: 15px; min-height: 44px; }
 .ab-scelte.piccole button::before { width: 22px; height: 22px; background-size: 15px; }
 .ab-modo { margin: .6em 0 1.6em; }

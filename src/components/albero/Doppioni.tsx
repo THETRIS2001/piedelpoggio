@@ -21,6 +21,12 @@ function ParereIA({ ia }: { ia: IA }) {
   );
 }
 
+/** Quanti possibili doppioni ci sono (per mostrare la voce nel menu solo se servono). */
+export function useNumeroDoppioni(): number {
+  const { grafo: g } = useAlbero();
+  return useMemo(() => (g ? tuttiIDoppioni(g).length : 0), [g]);
+}
+
 export function Doppioni() {
   const { grafo: g } = useAlbero();
   const [quanti, setQuanti] = useState(25);
