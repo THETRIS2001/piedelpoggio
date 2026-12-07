@@ -43,7 +43,6 @@ export function Famiglie() {
         {lista.map((f) => (
           <a key={f.chiave} href={link(`famiglia/${encodeURIComponent(f.chiave)}`)} style={{ ['--c' as any]: coloreCognome(f.nome) }}>
             <b>{f.nome}</b>
-            <i className="ab-puntini" aria-hidden="true" />
             <span>{f.persone.length} {f.persone.length === 1 ? 'persona' : 'persone'}{f.dal ? ` · ${f.dal}–${f.al}` : ''}</span>
             {f.varianti.length > 0 && <small>scritto anche {f.varianti.slice(0, 4).join(', ')}</small>}
           </a>

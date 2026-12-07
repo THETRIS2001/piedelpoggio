@@ -266,12 +266,12 @@ export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centr
 
 export type Voce = { testo: string; href?: string; onClick?: () => void; dopo?: string };
 
-/** Un indice come quello dei registri: la voce, i puntini, e a destra un numero o la freccia. */
+/** Un indice: la voce a sinistra, a destra un numero o la freccia. */
 export function Indice({ voci, etichetta }: { voci: Voce[]; etichetta: string }) {
   return (
     <nav className="ab-indice" aria-label={etichetta}>
       {voci.map((v) => {
-        const dentro = <><span className="ab-voce-t">{v.testo}</span><i className="ab-puntini" aria-hidden="true" /><span className="ab-voce-d">{v.dopo ?? '→'}</span></>;
+        const dentro = <><span className="ab-voce-t">{v.testo}</span><span className="ab-voce-d">{v.dopo ?? '→'}</span></>;
         return v.onClick
           ? <button key={v.testo} type="button" className="ab-voce" onClick={v.onClick}>{dentro}</button>
           : <a key={v.testo} className="ab-voce" href={v.href}>{dentro}</a>;
