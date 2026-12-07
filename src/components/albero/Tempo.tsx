@@ -8,18 +8,7 @@ import { chiaveCognome } from '../../lib/albero/nomi';
 import { useAlbero, link, vai } from './negozio';
 import { coloreCognome, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
-
-const EVENTI: { da: number; a?: number; t: string }[] = [
-  { da: 1659, t: 'Madonna del Cerreto' },
-  { da: 1703, t: 'Terremoto' },
-  { da: 1861, t: "Unità d'Italia" },
-  { da: 1880, a: 1915, t: 'Grande emigrazione' },
-  { da: 1915, a: 1918, t: 'Grande Guerra' },
-  { da: 1918, t: 'Spagnola' },
-  { da: 1929, t: 'Università Agraria' },
-  { da: 1940, a: 1945, t: 'Seconda guerra' },
-  { da: 1947, t: 'Acquedotto' },
-];
+import { useCaratteri } from './disegno';
 
 type Riga = { p: Persona; da: number; a: number; stimato: boolean; fineIncerta: boolean; vivo: boolean; gruppo?: string };
 
@@ -31,18 +20,32 @@ function righePer(g: Grafo, persone: Persona[], gruppo?: (p: Persona) => string)
     if (da == null) continue;
     const m = anno(p.morte);
     const vivo = g.vivo(p);
+    // la fine è certa solo se c'è l'anno di morte o se la persona è segnata come viva
     let a: number, fineIncerta = false;
     if (m != null) a = m;
-    else if (vivo === true || (vivo === null && da > ANNO_OGGI - 100)) a = ANNO_OGGI;
+    else if (vivo === true) a = ANNO_OGGI;
+    else if (vivo === null && da > ANNO_OGGI - 100) { a = ANNO_OGGI; fineIncerta = true; }
     else { a = Math.min(ANNO_OGGI, da + 65); fineIncerta = true; }
     out.push({ p, da, a: Math.max(a, da + 1), stimato: n == null, fineIncerta, vivo: vivo === true, gruppo: gruppo?.(p) });
   }
   return out.sort((x, y) => x.da - y.da);
 }
 
+// misura delle scritte con il carattere della pagina (stesso stile di .ab-tempo .vita text)
+let pennello: CanvasRenderingContext2D | null = null;
+function larghezzaScritta(t: string): number {
+  if (typeof document === 'undefined') return t.length * 8;
+  if (!pennello) pennello = document.createElement('canvas').getContext('2d');
+  if (!pennello) return t.length * 8;
+  const fam = getComputedStyle(document.documentElement).getPropertyValue('--f-text') || 'sans-serif';
+  pennello.font = `600 13.5px ${fam}`;
+  return pennello.measureText(t).width * 1.04;
+}
+
 export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string; modo?: 'famiglia' | 'antenati' | 'discendenti'; famiglia?: string }) {
   const { grafo: g } = useAlbero();
   const tela = useRef<HTMLDivElement>(null);
+  const caratteri = useCaratteri();
   const dati = useMemo(() => {
     if (!g) return null;
     if (famiglia) {
@@ -70,7 +73,7 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
       pers = [...s];
     }
     return { titolo: nomeCompleto(p), righe: righePer(g, pers, gruppo), senza: pers.filter((x) => g.annoNascita(x, true) == null) };
-  }, [g, id, modo, famiglia]);
+  }, [g, id, modo, famiglia, caratteri]);
   if (!g) return null;
   if (!dati) return <p className="ab-vuoto">Persona non trovata.</p>;
   const { righe } = dati;
@@ -78,18 +81,10 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
   const max = ANNO_OGGI + 4;
   const PX = 7, RH = 34;
   const X = (y: number) => 20 + (y - min) * PX;
-  // i fatti della storia: ognuno nella prima riga libera, così le scritte non si accavallano mai
-  const fine: number[] = [];
-  const eventi = EVENTI.filter((e) => e.da >= min && e.da <= max).map((e) => {
-    const testo = `${e.t} ${e.da}${e.a ? `–${e.a}` : ''}`;
-    const x = X(e.da) + 3, largo = testo.length * 7.8;
-    let riga = fine.findIndex((f) => f + 14 < x);
-    if (riga < 0) { riga = fine.length; fine.push(0); }
-    fine[riga] = x + largo;
-    return { ...e, testo, riga };
-  });
-  const TOP = 40 + fine.length * 17;
-  const W = (max - min) * PX + 60 + Math.max(0, ...fine.map((f) => f - ((max - min) * PX + 20))), Ht = TOP + righe.length * RH + 20;
+  const TOP = 34;
+  // le scritte accanto alle barre: il disegno si allarga quanto serve, così nessun nome viene tagliato
+  const etichetta = (r: Riga) => `${r.gruppo ? `${r.gruppo} · ` : ''}${nomeCompleto(r.p)} (${r.stimato ? 'circa ' : ''}${r.da}${r.vivo ? '' : r.fineIncerta ? '–?' : '–' + r.a})`;
+  const W = Math.ceil(Math.max(X(max) + 20, ...righe.map((r) => X(r.a) + 6 + larghezzaScritta(etichetta(r)) + 16))), Ht = TOP + righe.length * RH + 20;
 
   return (
     <div className="ab-vista">
@@ -103,28 +98,35 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
           </div>
         )}
       </div>
-      <p className="ab-nota">Ogni barra è una vita. Tratteggiata dove la data non si sa; «circa» = anno stimato dai parenti. Scorri di lato per vedere tutti gli anni.</p>
+      <p className="ab-nota">Ogni barra è una vita. Dove la data di nascita o di morte non si sa, la barra sfuma; «circa» = anno stimato dai parenti. Scorri di lato per vedere tutti gli anni.</p>
       {!righe.length ? <p className="ab-vuoto">Nessuna data ancora: aggiungi gli anni di nascita nelle schede.</p> : (
         <div className="ab-tempo" ref={tela}>
           <svg width={W} height={Ht}>
-            {eventi.map((e) => (
-              <g key={e.t} className="ev">
-                {e.a ? <rect x={X(e.da)} y={TOP - 8} width={(e.a - e.da) * PX} height={Ht - TOP} /> : <line x1={X(e.da)} x2={X(e.da)} y1={TOP - 8} y2={Ht} />}
-                <text x={X(e.da) + 3} y={36 + e.riga * 17}>{e.testo}</text>
-              </g>
-            ))}
+            <defs>
+              {righe.map((r, i) => {
+                if (!r.stimato && !r.fineIncerta) return null;
+                const lungo = Math.max(4, X(r.a) - X(r.da)), sf = Math.min(0.45, 90 / lungo), c = coloreCognome(r.p.cognome);
+                return (
+                  <linearGradient key={i} id={`tempo-sf-${i}`} x1="0" x2="1" y1="0" y2="0">
+                    <stop offset="0" stopColor={c} stopOpacity={r.stimato ? 0 : 1} />
+                    {r.stimato && <stop offset={sf} stopColor={c} stopOpacity={1} />}
+                    {r.fineIncerta && <stop offset={1 - sf} stopColor={c} stopOpacity={1} />}
+                    <stop offset="1" stopColor={c} stopOpacity={r.fineIncerta ? 0 : 1} />
+                  </linearGradient>
+                );
+              })}
+            </defs>
             {Array.from({ length: Math.floor((max - min) / 50) + 1 }, (_, i) => Math.ceil(min / 50) * 50 + i * 50).filter((y) => y <= max).map((y) => (
               <g key={y} className="asse"><line x1={X(y)} x2={X(y)} y1={TOP - 8} y2={Ht} /><text x={X(y) + 3} y={14}>{y}</text></g>
             ))}
             {righe.map((r, i) => {
               const y = TOP + i * RH;
               const x0 = X(r.da), x1 = X(r.a);
-              const nome = `${nomeCompleto(r.p)} (${r.stimato ? 'circa ' : ''}${r.da}${r.vivo ? '' : r.fineIncerta ? '–?' : '–' + r.a})`;
               return (
                 <a key={r.p.id} href={link(`p/${r.p.id}`)}>
                   <g className="vita">
-                    <rect x={x0} y={y} width={Math.max(4, x1 - x0)} height={RH - 10} rx={6} fill={coloreCognome(r.p.cognome)} className={r.fineIncerta ? 'incerta' : ''} />
-                    <text x={x1 + 6} y={y + RH / 2 - 1}>{r.gruppo ? `${r.gruppo} · ` : ''}{nome}</text>
+                    <rect x={x0} y={y} width={Math.max(4, x1 - x0)} height={RH - 10} rx={6} fill={r.stimato || r.fineIncerta ? `url(#tempo-sf-${i})` : coloreCognome(r.p.cognome)} />
+                    <text x={x1 + 6} y={y + RH / 2 - 1}>{etichetta(r)}</text>
                   </g>
                 </a>
               );
