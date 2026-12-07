@@ -128,7 +128,6 @@ export function Unisci({ a, b }: { a: string; b: string }) {
 
   return (
     <div>
-      <p><a href={link('doppioni')}>← Tutti i doppioni</a></p>
       <h2 className="ab-h2">Sono la stessa persona?</h2>
       {esito ? <Barra punteggio={esito.punteggio} /> : <p className="ab-err">{impossibile ? 'Il sito ritiene impossibile che siano la stessa persona (una discende dall\'altra, o sesso diverso).' : 'Per il sito sono molto probabilmente persone diverse.'}</p>}
       {esito && (

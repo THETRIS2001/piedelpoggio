@@ -24,8 +24,8 @@ export function Ritratto({ p, g, grande = false }: { p: Persona; g: Grafo; grand
   return <span className={cls} aria-hidden="true"><span>{iniziali(p.nome, p.cognome)}</span></span>;
 }
 
-export function CartaPersona({ p, g, etichetta, sotto, onClick, href, piccola = false, evidenzia = false, statica = false, children }: {
-  p: Persona; g: Grafo; etichetta?: string; sotto?: ReactNode; onClick?: () => void; href?: string; piccola?: boolean; evidenzia?: boolean; statica?: boolean; children?: ReactNode;
+export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, piccola = false, evidenzia = false, statica = false, children }: {
+  p: Persona; g: Grafo; etichetta?: string; sotto?: ReactNode; onClick?: () => void; href?: string; nomeHref?: string; piccola?: boolean; evidenzia?: boolean; statica?: boolean; children?: ReactNode;
 }) {
   const vivo = g.vivo(p);
   // una riga di registro: a margine la parentela, poi il nome, a destra le date
@@ -35,7 +35,7 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, piccola = 
       <Ritratto p={p} g={g} />
       <span className="ab-carta-t">
         {etichetta && <i className="ab-ruolo">{etichetta}</i>}
-        <b>{nomeCompleto(p)}</b>
+        <b>{nomeHref ? <a className="ab-carta-nome" href={nomeHref}>{nomeCompleto(p)}</a> : nomeCompleto(p)}</b>
         {sotto && <span className="ab-sotto">{sotto}</span>}
       </span>
       <span className="ab-anni">{date}{vivo === true ? <small>{date ? ' · ' : ''}vivente</small> : null}</span>

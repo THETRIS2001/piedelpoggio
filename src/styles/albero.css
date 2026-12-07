@@ -163,6 +163,10 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-carta.ab-agg:hover { background: color-mix(in srgb, var(--acc) 7%, transparent); }
 .ab-piu { display: grid; place-items: center; width: 40px; font: 400 1.9em/1 var(--f-text); }
 .ab-cella { display: grid; }
+.ab-capo-giu { color: var(--acc); font-style: normal; text-decoration: underline; text-underline-offset: 3px; }
+.ab-capo-giu:hover { color: var(--ink); }
+.ab-carta-nome { color: inherit; text-decoration: none; }
+.ab-carta-nome:hover { color: var(--acc); }
 .ab-cella .ab-mini { margin-top: -2px; }
 
 /* ---------- finestre ---------- */

@@ -71,7 +71,6 @@ export function Famiglia({ chiave }: { chiave: string }) {
   }
   return (
     <div>
-      <p><a href={link('famiglie')}>← Tutte le famiglie</a></p>
       <h2 className="ab-h2 ab-fam-t" style={{ ['--c' as any]: coloreCognome(fam.nome) }}>{fam.nome}</h2>
       <p className="ab-stat"><b>{fam.persone.length}</b> persone{fam.dal ? <> · dal <b>{fam.dal}</b> al <b>{fam.al}</b></> : null}{fam.varianti.length ? <> · scritto anche {fam.varianti.join(', ')}</> : null}</p>
       <div className="ab-bottoni">
@@ -83,10 +82,8 @@ export function Famiglia({ chiave }: { chiave: string }) {
           <p className="ab-nota">Persone di questa famiglia di cui non si conosce il padre: da loro si vedono tutti i discendenti.</p>
           <div className="ab-griglia">
             {capostipiti.slice(0, 12).map((p) => (
-              <div key={p.id} className="ab-cella">
-                <CartaPersona p={p} g={g} sotto={`${g.discendenti(p.id).size} discendenti conosciuti`} />
-                <a className="ab-mini" href={link(`albero/${p.id}?su=0&giu=6`)}>Albero dei discendenti</a>
-              </div>
+              <CartaPersona key={p.id} p={p} g={g} statica nomeHref={link(`p/${p.id}`)}
+                sotto={<a className="ab-capo-giu" href={link(`albero/${p.id}?su=0&giu=6`)}>{g.discendenti(p.id).size} discendenti: guarda l'albero →</a>} />
             ))}
           </div>
         </section>

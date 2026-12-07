@@ -16,6 +16,24 @@ import { Doppioni, Unisci } from './Doppioni';
 import Stampa from './Stampa';
 import Intero from './Intero';
 import Mappa from './Mappa';
+import { nomeCompleto, type Grafo } from '../../lib/albero/grafo';
+import { chiaveCognome } from '../../lib/albero/nomi';
+
+/** Il livello sopra la pagina in cui si è, per l'unico link «←»: dalla famiglia alle famiglie, da una vista della persona alla sua scheda… */
+function livelloSopra(g: Grafo, parti: string[], q: URLSearchParams): [string, string] {
+  const [p0, p1, p2] = parti;
+  const inizio: [string, string] = ['', "Inizio dell'albero"];
+  const scheda = (id?: string | null): [string, string] => { const p = id ? g.get(id) : undefined; return p ? [`p/${p.id}`, nomeCompleto(p)] : inizio; };
+  if (p0 === 'famiglia') return ['famiglie', 'Le famiglie'];
+  if (p0 === 'tempo' && p1 === 'f' && p2) {
+    const c = [...g.persone.values()].find((x) => chiaveCognome(x.cognome) === p2)?.cognome;
+    return [`famiglia/${encodeURIComponent(p2)}`, c ? `Famiglia ${c}` : 'Le famiglie'];
+  }
+  if (p0 === 'unisci') return ['doppioni', 'I doppioni'];
+  if (p0 === 'nuova') return scheda(q.get('di'));
+  if (['modifica', 'albero', 'ventaglio', 'tempo', 'stampa', 'intero'].includes(p0 || '') && p1) return scheda(p1);
+  return inizio;
+}
 
 export default function App() {
   useAggiornamentoPeriodico();
@@ -68,7 +86,7 @@ export default function App() {
 
   return (
     <div className="alb" ref={radice}>
-      {g && vista.type !== Home && <a className="ab-torna" href={link('')}>← Inizio dell'albero</a>}
+      {g && vista.type !== Home && (() => { const [h, t] = livelloSopra(g, rotta.parti, rotta.q); return <a className="ab-torna" href={link(h)}>← {t}</a>; })()}
       <div className="ab-corpo">{vista}</div>
       <Avvisi />
       {chiediNome && <ChiediNome onFine={(n) => { chiediNome.risolvi(n); setChiediNome(null); }} />}
