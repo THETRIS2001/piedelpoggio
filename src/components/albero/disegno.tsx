@@ -3,7 +3,6 @@
 
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, anni, type Grafo } from '../../lib/albero/grafo';
-import { coloreCognome } from './ui';
 
 export const W = 184, H = 74, GX = 22, GY = 58;
 const LH = H + GY;
@@ -125,7 +124,6 @@ export function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boole
   return (
     <g className={`ab-n${n.centro ? ' centro' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`} transform={`translate(${x},${y})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nome}>
       <rect className="fondo" width={W} height={H} rx={8} />
-      <rect className="fam" x={12} y={H - 6} width={W - 24} height={3} fill={coloreCognome(p.cognome)} />
       <text x={14} y={righe.length > 1 ? 23 : 27} className="nm">{righe.map((r, i) => <tspan key={i} x={14} dy={i ? 17 : 0}>{r}</tspan>)}</text>
       <text x={14} y={righe.length > 1 ? 57 : 45} className="an">{anni(p, g) || ' '}</text>
       {n.coniuge && righe.length === 1 && <text x={14} y={61} className="co">sp. {taglia(nomeCompleto(n.coniuge), 26)}</text>}

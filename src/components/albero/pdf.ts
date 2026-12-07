@@ -6,19 +6,11 @@ import type { Grafo } from '../../lib/albero/grafo';
 import { nomeCompleto, anni } from '../../lib/albero/grafo';
 import type { Nodo } from './disegno';
 import { W, H } from './disegno';
-import { coloreCognome } from './ui';
 import type { Ramo } from './calcoloRami';
 
-const MAX_MM = 5000; // limite di misura di una pagina PDF (circa 5 metri)
-
-function rgb(colore: string): [number, number, number] {
-  const m = /hsl\((\d+)\s+(\d+)%\s+(\d+)%\)/.exec(colore);
-  if (!m) return [120, 120, 120];
-  const h = Number(m[1]) / 360, s = Number(m[2]) / 100, l = Number(m[3]) / 100;
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
-  const f = (t: number) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
-  return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
-}
+// lato massimo del foglio: un A0 (119 cm). Fogli più grandi i telefoni non riescono a disegnarli e li tagliano;
+// il disegno è vettoriale, quindi resta nitido anche ingrandendo con le dita
+const MAX_MM = 1189;
 
 function nomeFile(titolo: string) {
   const base = titolo.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -27,7 +19,7 @@ function nomeFile(titolo: string) {
 
 const PIE = () => `Albero genealogico di Piedelpoggio · piedelpoggio.org/info/albero · ${new Date().toLocaleDateString('it-IT')}`;
 
-type DisegnoPdf = { nodi: Nodo[]; archi: (string | { d: string; c?: string })[]; coppie?: string[]; rimandi?: { x: number; y: number; testo: string; c: string; centrato?: boolean }[]; minX: number; maxX: number; minY: number; maxY: number };
+type DisegnoPdf = { nodi: Nodo[]; archi: (string | { d: string })[]; coppie?: string[]; minX: number; maxX: number; minY: number; maxY: number };
 
 export async function pdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
   (await creaPdfAlbero(d, g, titolo)).save(nomeFile(titolo));
@@ -68,19 +60,9 @@ export async function creaPdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
       cx = nx; cy = ny;
     }
   };
-  for (const a of d.archi) {
-    if (typeof a === 'string' || !a.c) linee(typeof a === 'string' ? a : a.d, Math.max(0.15, 1.6 * k), 120);
-    else linee(a.d, Math.max(0.2, 2 * k), a.c);
-  }
+  for (const a of d.archi) linee(typeof a === 'string' ? a : a.d, Math.max(0.12, 1.8 * k), 95);
   for (const c of d.coppie || []) linee(c, Math.max(0.25, 2.6 * k), 50);
 
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(Math.max(2, 12 * k * 2.2));
-  for (const r of d.rimandi || []) {
-    const n = parseInt(r.c.slice(1), 16);
-    doc.setTextColor((n >> 16) & 255, (n >> 8) & 255, n & 255);
-    doc.text(r.testo.replace(/[↑↓↘]/g, '').trim(), X(r.x), Y(r.y), r.centrato ? { align: 'center' } : undefined);
-  }
   const fsNome = Math.max(2.5, 15 * k * 2.2), fsAnni = Math.max(2, 12 * k * 2.2);
   for (const n of d.nodi) {
     if (n.aggiungi || !n.p) continue;
@@ -90,9 +72,6 @@ export async function creaPdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
     doc.setLineWidth(Math.max(0.1, k * 0.8));
     if (centro) doc.setFillColor(16, 36, 23); else doc.setFillColor(255, 255, 255);
     doc.rect(x, y, w, h, 'FD');
-    const [r, gg, b] = rgb(coloreCognome(n.p.cognome));
-    doc.setFillColor(r, gg, b);
-    doc.rect(x + 12 * k, y + h - 6 * k, w - 24 * k, 3 * k, 'F');
     doc.setTextColor(centro ? 255 : 16, centro ? 255 : 36, centro ? 255 : 23);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(fsNome);
