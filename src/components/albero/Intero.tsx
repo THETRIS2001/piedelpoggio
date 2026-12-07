@@ -365,7 +365,9 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   for (const l of lunghe) {
     const by = Y(l.gp) + H / 2 + SOPRA + l.corsia * CORSIA;
     const cx = posX.get(l.c)!;
-    archi.push({ d: `M${l.ax},${Y(l.gp) - H / 2 + l.f.ay} V${by} H${cx} V${Y(gen.get(l.c)!) - H / 2}`, c: l.f.c });
+    // regola generale: se il figlio sta quasi sotto i genitori la linea scende dritta, senza gradino
+    const cima = Y(gen.get(l.c)!) - H / 2, da = Y(l.gp) - H / 2 + l.f.ay;
+    archi.push({ d: Math.abs(cx - l.ax) < 30 ? `M${cx},${da} V${cima}` : `M${l.ax},${da} V${by} H${cx} V${cima}`, c: l.f.c });
   }
   for (const f of fams.values()) {
     if (!f.figli.length) continue;
