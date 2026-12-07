@@ -6,7 +6,7 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, anni, figlioDi } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, coloreCognome, usePanZoom, ComandiZoom } from './ui';
+import { CartaPersona, coloreCognome, usePanZoom, ComandiZoom, Contatore } from './ui';
 
 const LARGH = [0, 84, 84, 92, 118, 128, 128, 128, 128, 128];
 const R0 = 74;
@@ -72,12 +72,8 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
     <div className="ab-vista">
       <div className="ab-vista-t">
         <h2 className="ab-h2">Antenati di <a href={link(`p/${root.id}`)}>{nomeCompleto(root)}</a></h2>
-        <div className="ab-gen">
-          <span>Generazioni</span>
-          <button className="ab-btn piccolo" onClick={() => vai(`ventaglio/${id}?gen=${G - 1}`, true)} aria-label="Meno generazioni">−</button>
-          <b>{G}</b>
-          <button className="ab-btn piccolo" onClick={() => vai(`ventaglio/${id}?gen=${G + 1}`, true)} aria-label="Più generazioni">+</button>
-          <a className="ab-btn piccolo" href={link(`stampa/${root.id}?tipo=ventaglio&gen=${G}`)}>Stampa</a>
+        <div className="ab-strumenti">
+          <Contatore etichetta="Generazioni" valore={G} min={2} max={9} onChange={(v) => vai(`ventaglio/${id}?gen=${v}`, true)} />
         </div>
       </div>
       <p className="ab-nota">
@@ -106,6 +102,10 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
           </div>
         </div>
       )}
+      <nav className="ab-linee sotto" aria-label="Altro">
+        <a href={link(`stampa/${root.id}?tipo=ventaglio&gen=${G}`)}>Stampa o salva in PDF</a>
+        <a href={link(`albero/${root.id}`)}>Vedi l'albero</a>
+      </nav>
       <div className="ab-legenda">
         {dati.cognomi.map(([c, n]) => (
           <span key={c}><i style={{ background: coloreCognome(c) }} />{c} <small>{n}</small></span>

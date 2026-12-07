@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { nomeCompleto, figlioDi } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, Contatore } from './ui';
 import { disponi, SvgAlbero, type Nodo } from './disegno';
 
 export default function AlberoVista({ id, su, giu }: { id: string; su: number; giu: number }) {
@@ -35,19 +35,12 @@ export default function AlberoVista({ id, su, giu }: { id: string; su: number; g
     <div className="ab-vista">
       <div className="ab-vista-t">
         <h2 className="ab-h2">Albero di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></h2>
-        <div className="ab-gen">
-          <span>Antenati</span>
-          <button className="ab-btn piccolo" onClick={() => imposta(Math.max(0, S - 1), G)} aria-label="Meno generazioni di antenati">−</button>
-          <b>{S}</b>
-          <button className="ab-btn piccolo" onClick={() => imposta(S + 1, G)} aria-label="Più generazioni di antenati">+</button>
-          <span>Discendenti</span>
-          <button className="ab-btn piccolo" onClick={() => imposta(S, Math.max(0, G - 1))} aria-label="Meno generazioni di discendenti">−</button>
-          <b>{G}</b>
-          <button className="ab-btn piccolo" onClick={() => imposta(S, G + 1)} aria-label="Più generazioni di discendenti">+</button>
-          <a className="ab-btn piccolo" href={link(`stampa/${p.id}?tipo=clessidra&gen=${Math.max(S, G)}`)}>Stampa</a>
+        <div className="ab-strumenti">
+          <Contatore etichetta="Antenati" valore={S} min={0} max={12} onChange={(v) => imposta(v, G)} />
+          <Contatore etichetta="Discendenti" valore={G} min={0} max={15} onChange={(v) => imposta(S, v)} />
         </div>
       </div>
-      <p className="ab-nota">Trascina per spostarti, usa ＋ e − per ingrandire. Tocca una persona per vederla. Il simbolo ↺ indica un antenato che compare più volte (parenti sposati tra loro).</p>
+      <p className="ab-nota">I numeri sono le generazioni da mostrare sopra e sotto. Trascina per spostarti, usa + e − a destra per ingrandire, tocca una persona per vederla. Il simbolo ↺ indica un antenato che compare più volte (parenti sposati tra loro).</p>
       {d.troppi && <p className="ab-nota">L'albero è molto grande: alcune generazioni non sono mostrate. Riduci il numero o parti da un'altra persona.</p>}
       <div className="ab-tela" ref={pz.ref}>
         <svg width="100%" height="100%">
@@ -57,6 +50,10 @@ export default function AlberoVista({ id, su, giu }: { id: string; su: number; g
         </svg>
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
+      <nav className="ab-linee sotto" aria-label="Altro">
+        <a href={link(`stampa/${p.id}?tipo=clessidra&gen=${Math.max(S, G)}`)}>Stampa o salva in PDF</a>
+        <a href={link(`ventaglio/${p.id}`)}>Antenati a ventaglio</a>
+      </nav>
       {scelta && (
         <div className="ab-selezione">
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />

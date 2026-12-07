@@ -6,6 +6,7 @@ import { nomeCompleto } from '../../lib/albero/grafo';
 import { useAlbero, vai, link } from './negozio';
 import { disponi, SvgAlbero } from './disegno';
 import { calcolaVentaglio, VentaglioSvg } from './Ventaglio';
+import { Contatore } from './ui';
 
 type Tipo = 'discendenti' | 'antenati' | 'clessidra' | 'ventaglio';
 const FORMATI = ['A4', 'A3', 'A2', 'A1', 'A0'];
@@ -39,15 +40,17 @@ export default function Stampa({ id, tipo, gen }: { id: string; tipo: Tipo; gen:
             <button key={t} className={tipo === t ? 'on' : ''} onClick={() => imposta(t, G)}>{n}</button>
           ))}
         </div>
-        <div className="ab-gen">
-          <span>Generazioni</span>
-          <button className="ab-btn piccolo" onClick={() => imposta(tipo, G - 1)}>−</button><b>{G}</b><button className="ab-btn piccolo" onClick={() => imposta(tipo, G + 1)}>+</button>
-          <span>Foglio</span>
-          <select className="ab-input" value={formato} onChange={(e) => setFormato(e.target.value)}>{FORMATI.map((f) => <option key={f}>{f}</option>)}</select>
-          <select className="ab-input" value={orient} onChange={(e) => setOrient(e.target.value as any)}>
-            <option value="landscape">Orizzontale</option>
-            <option value="portrait">Verticale</option>
-          </select>
+        <div className="ab-strumenti">
+          <Contatore etichetta="Generazioni" valore={G} min={1} max={tipo === 'ventaglio' ? 9 : 12} onChange={(v) => imposta(tipo, v)} />
+          <label className="ab-campo stretto"><span className="ab-lab">Foglio</span>
+            <select className="ab-input" value={formato} onChange={(e) => setFormato(e.target.value)}>{FORMATI.map((f) => <option key={f}>{f}</option>)}</select>
+          </label>
+          <label className="ab-campo stretto"><span className="ab-lab">Verso</span>
+            <select className="ab-input" value={orient} onChange={(e) => setOrient(e.target.value as any)}>
+              <option value="landscape">Orizzontale</option>
+              <option value="portrait">Verticale</option>
+            </select>
+          </label>
         </div>
         <div className="ab-azioni">
           <button className="ab-btn pieno grande" onClick={() => window.print()}>Stampa / Salva PDF</button>

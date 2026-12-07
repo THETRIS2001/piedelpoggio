@@ -247,10 +247,34 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
 
 export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centra: () => void }) {
   return (
-    <div className="ab-zoom">
-      <button type="button" onClick={() => zoom(1.3)} aria-label="Ingrandisci">＋</button>
-      <button type="button" onClick={() => zoom(1 / 1.3)} aria-label="Rimpicciolisci">−</button>
-      <button type="button" onClick={centra}>Centra</button>
+    <div className="ab-zoom" role="group" aria-label="Ingrandimento">
+      <button type="button" onClick={() => zoom(1.3)} aria-label="Ingrandisci" title="Ingrandisci">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
+      <button type="button" onClick={() => zoom(1 / 1.3)} aria-label="Rimpicciolisci" title="Rimpicciolisci">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+      </button>
+      <button type="button" onClick={centra} aria-label="Rimetti al centro" title="Rimetti al centro">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
+      </button>
+    </div>
+  );
+}
+
+/** Un numero da aumentare o diminuire, con l'etichetta sopra: [ − | 3 | + ]. */
+export function Contatore({ etichetta, valore, min = 0, max = 99, onChange }: { etichetta: string; valore: number; min?: number; max?: number; onChange: (v: number) => void }) {
+  return (
+    <div className="ab-contatore">
+      <span className="ab-lab">{etichetta}</span>
+      <div className="ab-contatore-r" role="group" aria-label={etichetta}>
+        <button type="button" disabled={valore <= min} onClick={() => onChange(valore - 1)} aria-label={`${etichetta}: una in meno`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+        </button>
+        <output aria-live="polite">{valore}</output>
+        <button type="button" disabled={valore >= max} onClick={() => onChange(valore + 1)} aria-label={`${etichetta}: una in più`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      </div>
     </div>
   );
 }
