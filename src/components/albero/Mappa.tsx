@@ -1,5 +1,5 @@
-// Mappa delle famiglie: i cognomi del paese in cerchio, le linee sono i matrimoni tra famiglie.
-// Si vede a colpo d'occhio quali famiglie si sono unite e quante volte.
+// Mappa delle famiglie: i cognomi del paese in colonna, uno per riga; gli archi a destra sono i matrimoni
+// tra due famiglie (più spessi se sono più d'uno). Un cognome per riga: le scritte non si accavallano mai.
 
 import { useMemo, useRef, useState } from 'react';
 import { chiaveCognome } from '../../lib/albero/nomi';
@@ -8,7 +8,10 @@ import { SottoNav, coloreCognome, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
 import { useFamiglie } from './Famiglie';
 
-const R = 250;
+const RH = 32;    // altezza di una riga
+const NX = 146;   // dove finisce il cognome
+const CX = 166;   // centro dei cerchi, da qui partono gli archi
+const SU = 18;    // margine sopra
 
 export default function Mappa() {
   const { grafo: g } = useAlbero();
@@ -17,7 +20,8 @@ export default function Mappa() {
   const tela = useRef<HTMLDivElement>(null);
   const dati = useMemo(() => {
     if (!g) return null;
-    const scelte = fam.filter((f) => f.chiave !== '—').slice(0, 28);
+    const tutte = fam.filter((f) => f.chiave !== '—');
+    const scelte = tutte.slice(0, 40);
     const dentro = new Set(scelte.map((f) => f.chiave));
     const coppie = new Map<string, number>();
     const stesse = new Map<string, number>();
@@ -29,48 +33,62 @@ export default function Mappa() {
       if (ka === kb) stesse.set(ka, (stesse.get(ka) || 0) + 1);
       else { const k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`; coppie.set(k, (coppie.get(k) || 0) + 1); }
     }
-    const n = scelte.length;
-    const nodi = scelte.map((f, i) => {
-      const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
-      return { ...f, x: Math.cos(ang) * R, y: Math.sin(ang) * R, ang, r: 7 + Math.sqrt(f.persone.length) * 3.4 };
-    });
+    // ordine: si parte dalla famiglia più grande e si mette sotto, ogni volta, quella più legata
+    // alle ultime messe; così gli archi restano corti e si leggono meglio
+    const peso = (a: string, b: string) => coppie.get(a < b ? `${a}|${b}` : `${b}|${a}`) || 0;
+    const resto = [...scelte];
+    const ordine: typeof scelte = [];
+    while (resto.length) {
+      let migliore = 0, voto = -1;
+      resto.forEach((f, i) => {
+        let v = 0;
+        ordine.slice(-6).forEach((o, k, l) => (v += peso(o.chiave, f.chiave) * (k + 1) / l.length));
+        if (v > voto) { voto = v; migliore = i; }
+      });
+      if (voto <= 0) migliore = 0; // nessun legame: la più grande che resta
+      ordine.push(resto.splice(migliore, 1)[0]);
+    }
+    const nodi = ordine.map((f, i) => ({ ...f, y: SU + i * RH + RH / 2, r: Math.min(13, 4 + Math.sqrt(f.persone.length) * 1.5) }));
     const pos = new Map(nodi.map((x) => [x.chiave, x]));
-    const linee = [...coppie.entries()].map(([k, w]) => { const [a, b] = k.split('|'); return { a: pos.get(a)!, b: pos.get(b)!, w }; }).sort((x, y) => x.w - y.w);
-    return { nodi, linee, stesse, altri: fam.filter((f) => f.chiave !== '—').length - n };
+    const archi = [...coppie.entries()].map(([k, w]) => {
+      const [a, b] = k.split('|');
+      const [s, t] = [pos.get(a)!, pos.get(b)!].sort((x, y) => x.y - y.y);
+      const largo = Math.min(210, 26 + (t.y - s.y) * 0.62);
+      return { a: s, b: t, w, d: `M${CX},${s.y} C${CX + largo},${s.y} ${CX + largo},${t.y} ${CX},${t.y}`, largo };
+    }).sort((x, y) => y.largo - x.largo);
+    const larghezza = CX + Math.max(40, ...archi.map((x) => x.largo * 0.75)) + 24;
+    return { nodi, archi, stesse, altri: tutte.length - scelte.length, larghezza, altezza: SU * 2 + nodi.length * RH };
   }, [g, fam]);
   if (!g || !dati) return null;
   const nome = (k: string) => dati.nodi.find((x) => x.chiave === k)?.nome || k;
-  const elenco = dati.linee.slice().sort((a, b) => b.w - a.w);
+  const elenco = dati.archi.slice().sort((a, b) => b.w - a.w);
+  const tocca = (k: string) => (sel === k ? (location.hash = link(`famiglia/${encodeURIComponent(k)}`)) : setSel(k));
 
   return (
     <div className="ab-vista">
       <SottoNav attiva="mappa" />
       <h2 className="ab-h2">Come si sono unite le famiglie</h2>
-      <p className="ab-nota">Ogni cerchio è un cognome (più è grande, più persone ci sono); ogni linea è un matrimonio tra due famiglie, più spessa se i matrimoni sono di più. Tocca un cognome per vedere le sue unioni, toccalo di nuovo per aprire la famiglia.</p>
+      <p className="ab-nota">Un cognome per riga, con il numero di persone. Ogni arco è un matrimonio tra due famiglie, più spesso se i matrimoni sono di più. Tocca un cognome per vedere solo i suoi, toccalo di nuovo per aprire la famiglia.</p>
       {!dati.nodi.length ? <p className="ab-vuoto">Ancora nessuna famiglia.</p> : (
         <div className="ab-mappa" ref={tela}>
-          <svg viewBox="-430 -400 860 800" role="img" aria-label="Mappa dei matrimoni tra le famiglie del paese">
-            {dati.linee.map((l, i) => {
+          <svg viewBox={`0 0 ${dati.larghezza} ${dati.altezza}`} role="img" aria-label="Mappa dei matrimoni tra le famiglie del paese">
+            {dati.archi.map((l, i) => {
               const accesa = !sel || l.a.chiave === sel || l.b.chiave === sel;
               return (
-                <path key={i} d={`M${l.a.x},${l.a.y} Q${(l.a.x + l.b.x) * 0.18},${(l.a.y + l.b.y) * 0.18} ${l.b.x},${l.b.y}`}
-                  className={`legame${accesa ? '' : ' spento'}`} style={{ strokeWidth: Math.min(14, 1.5 + l.w * 2.5) }}>
+                <path key={i} d={l.d} className={`legame${accesa ? '' : ' spento'}${sel && accesa ? ' acceso' : ''}`} style={{ strokeWidth: Math.min(10, 1.6 + l.w * 2) }}>
                   <title>{`${l.a.nome} e ${l.b.nome}: ${l.w} ${l.w === 1 ? 'matrimonio' : 'matrimoni'}`}</title>
                 </path>
               );
             })}
-            {dati.nodi.map((x) => {
-              const destra = Math.cos(x.ang) >= -0.01;
-              const lx = Math.cos(x.ang) * (R + x.r + 10), ly = Math.sin(x.ang) * (R + x.r + 10);
-              return (
-                <g key={x.chiave} className={`fam${sel && sel !== x.chiave ? ' spento' : ''}${sel === x.chiave ? ' sel' : ''}`}
-                  onClick={() => (sel === x.chiave ? (location.hash = link(`famiglia/${encodeURIComponent(x.chiave)}`)) : setSel(x.chiave))} role="button" tabIndex={0} aria-label={x.nome}>
-                  <circle cx={x.x} cy={x.y} r={x.r} fill={coloreCognome(x.nome)} />
-                  <text x={lx} y={ly + 5} textAnchor={destra ? 'start' : 'end'}>{x.nome}</text>
-                  <text x={lx} y={ly + 20} textAnchor={destra ? 'start' : 'end'} className="n">{x.persone.length}</text>
-                </g>
-              );
-            })}
+            {dati.nodi.map((x) => (
+              <g key={x.chiave} className={`fam${sel && sel !== x.chiave ? ' spento' : ''}${sel === x.chiave ? ' sel' : ''}`}
+                onClick={() => tocca(x.chiave)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocca(x.chiave); } }}
+                role="button" tabIndex={0} aria-label={`${x.nome}, ${x.persone.length} persone`}>
+                <rect className="zona" x={0} y={x.y - RH / 2} width={CX + 16} height={RH} />
+                <text x={NX} y={x.y + 5} textAnchor="end">{x.nome}<tspan className="n" dx={7}>{x.persone.length}</tspan></text>
+                <circle cx={CX} cy={x.y} r={x.r} fill={coloreCognome(x.nome)} />
+              </g>
+            ))}
           </svg>
           {sel && <button className="ab-btn piccolo" onClick={() => setSel(null)}>Mostra tutte le famiglie</button>}
         </div>

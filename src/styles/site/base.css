@@ -66,9 +66,9 @@ body.pdp {
 :where(.pdp) :where(ul, ol) { padding: 0; }
 :where(.pdp) button { font: inherit; color: inherit; }
 .pdp [hidden] { display: none !important; }
-/* il foglio Tailwind dà altezza minima 44px a link e pulsanti sul telefono: dentro le pagine nuove decide il componente */
+/* il foglio Tailwind dà altezza minima 44px a link e pulsanti sul telefono: dentro le pagine nuove decide il componente (l'albero genealogico ha le sue altezze, pensate per le dita) */
 @media (max-width: 640px) {
-  .pdp :is(a, button):not(.btn):not(.field *) { min-height: 0; }
+  .pdp :is(a, button):not(.btn):not(.field *):not(.alb *) { min-height: 0; }
 }
 /* niente lampo grigio di iOS quando si tocca un pulsante o un link */
 .pdp { -webkit-tap-highlight-color: transparent; }

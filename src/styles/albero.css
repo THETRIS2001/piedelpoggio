@@ -82,8 +82,7 @@ html.ab-bloccato { overflow: hidden; }
 .ab-voce:last-child { border-bottom: 0; }
 .ab-voce.evidente .ab-voce-t { color: var(--acc); }
 .ab-voce.evidente .ab-voce-d { font-size: 1.3em; line-height: .8; }
-.ab-voce.evidente:hover .ab-voce-t, .ab-voce.evidente:hover .ab-voce-d { color: var(--ink); }
-.ab-torna { display: inline-flex; align-items: center; min-height: 48px; margin: 0 0 1em; font-weight: 650; color: var(--acc); text-decoration: none; }
+.ab-torna { display: inline-flex; align-items: center; padding: 12px 0; margin: 0 0 .6em; font-weight: 650; color: var(--acc); text-decoration: none; }
 .ab-torna:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .ab-voce:hover .ab-voce-t, .ab-voce:hover .ab-voce-d { color: var(--acc); }
 
@@ -332,7 +331,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
 /* ---------- linguette della sezione Albero ---------- */
 .ab-sottonav { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 480px; margin: 0 0 1.4em; border: 2px solid var(--ink); border-radius: 3px; }
-.ab-sottonav a { min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 0 10px; font: 650 16px/1.1 var(--f-text); color: var(--ink); text-decoration: none; text-align: center; }
+.ab-sottonav a { display: flex; align-items: center; justify-content: center; padding: 14px 10px; font: 650 16px/1.1 var(--f-text); color: var(--ink); text-decoration: none; text-align: center; }
 .ab-sottonav a + a { border-left: 2px solid var(--ink); }
 .ab-sottonav a:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .ab-sottonav a.on { background: var(--ink); color: var(--bg); }
@@ -363,15 +362,18 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-sciolti a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- mappa delle famiglie ---------- */
-.ab-mappa { display: grid; justify-items: center; gap: 10px; }
-.ab-mappa svg { width: min(100%, 760px); height: auto; overflow: visible; }
-.ab-mappa .legame { fill: none; stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-linecap: round; transition: opacity .2s; }
-.ab-mappa .legame.spento { opacity: .08; }
-.ab-mappa .fam { cursor: pointer; transition: opacity .2s; }
-.ab-mappa .fam.spento { opacity: .3; }
-.ab-mappa .fam.sel circle { stroke: var(--ink); stroke-width: 4; }
-.ab-mappa .fam text { font: 800 17px var(--f-display); font-stretch: 72%; text-transform: uppercase; fill: var(--ink); }
-.ab-mappa .fam text.n { font: italic 500 13px var(--f-text); text-transform: none; fill: var(--tenue); }
+.ab-mappa { display: grid; justify-items: start; gap: 10px; }
+.ab-mappa svg { width: min(100%, 480px); height: auto; overflow: visible; }
+.ab-mappa .legame { fill: none; stroke: color-mix(in srgb, var(--ink) 38%, transparent); stroke-linecap: round; transition: opacity .2s; }
+.ab-mappa .legame.spento { opacity: .07; }
+.ab-mappa .legame.acceso { stroke: var(--acc); }
+.ab-mappa .fam { cursor: pointer; transition: opacity .2s; outline: none; }
+.ab-mappa .fam .zona { fill: transparent; }
+.ab-mappa .fam:hover .zona, .ab-mappa .fam:focus-visible .zona { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
+.ab-mappa .fam.spento { opacity: .35; }
+.ab-mappa .fam.sel circle { stroke: var(--ink); stroke-width: 3; }
+.ab-mappa .fam text { font: 800 16px var(--f-display); font-stretch: 74%; text-transform: uppercase; letter-spacing: .02em; fill: var(--ink); }
+.ab-mappa .fam tspan.n { font: italic 500 13px var(--f-text); font-stretch: 100%; letter-spacing: 0; text-transform: none; fill: var(--tenue); }
 .ab-unioni-fam { list-style: none; padding: 0; margin: 0; max-width: 640px; }
 .ab-unioni-fam li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 2px; border-bottom: 1px solid var(--riga); }
 .ab-unioni-fam a { font: 800 1em var(--f-display); font-stretch: 74%; text-transform: uppercase; text-decoration: none; }
@@ -462,8 +464,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 /* ---------- telefono ---------- */
 @media (max-width: 760px) {
   .ab-ramo-r { padding-left: calc(min(var(--l), 8) * 1em); }
-  .ab-mappa .fam text { font-size: 22px; }
-  .ab-mappa .fam text.n { font-size: 17px; }
   .ab-due, .ab-modulo-g, .ab-coppia-p, .ab-confronto, .ab-comandi { grid-template-columns: 1fr; }
   .ab-comandi .ab-btn { width: 100%; }
   .ab-sugg { position: static; order: -1; }
