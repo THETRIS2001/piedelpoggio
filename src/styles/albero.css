@@ -30,12 +30,12 @@ html.ab-bloccato { overflow: hidden; }
 
 /* ---------- navigazione: come gli indici di un registro ---------- */
 .ab-nav { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin-bottom: 1.6em; border-bottom: 1px solid var(--riga); }
-.ab-nav-s { display: flex; align-items: flex-end; gap: 0 1.5em; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-.ab-nav-s::-webkit-scrollbar { display: none; }
-.ab-nav-s a { flex: none; display: inline-flex; align-items: center; min-height: 52px; font-weight: 800; font-stretch: 80%; font-size: .86em; letter-spacing: .07em; text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--tenue); }
+.ab-nav-s { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1.5em; max-width: 100%; overflow: visible; }
+.ab-nav-s a { flex: none; display: inline-flex; align-items: center; min-height: 48px; font-weight: 800; font-stretch: 80%; font-size: .86em; letter-spacing: .07em; text-decoration: none; border-bottom: 3px solid transparent; color: var(--tenue); }
 .ab-nav-s a:hover { color: var(--ink); }
 .ab-nav-s a.on { color: var(--ink); border-bottom-color: var(--ink); }
-.ab-nav-s a.ab-nav-agg { color: var(--acc-ink); background: var(--acc); border-radius: 10px 10px 0 0; padding: 0 1em; border-bottom-color: var(--acc); }
+.ab-nav-s a.ab-nav-agg { color: var(--acc-ink); background: var(--acc); border-radius: 10px; padding: 0 1em; margin: 6px 0; min-height: 44px; border-bottom: 0; }
+.ab-nav-s a.ab-nav-agg.on { background: var(--ink); }
 
 /* ---------- testi ---------- */
 .ab-h2 { font-weight: 900; font-stretch: 68%; font-size: clamp(32px, 3.6vw, 56px); line-height: .92; margin: 0 0 .45em; letter-spacing: -.005em; }
