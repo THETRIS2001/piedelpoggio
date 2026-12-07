@@ -17,35 +17,24 @@ function nomeFile(titolo: string) {
   return `${base || 'albero'}-${new Date().toISOString().slice(0, 10)}.pdf`;
 }
 
-const PIE = () => `Albero genealogico di Piedelpoggio · piedelpoggio.org/info/albero · ${new Date().toLocaleDateString('it-IT')}`;
-
 type DisegnoPdf = { nodi: Nodo[]; archi: (string | { d: string })[]; coppie?: string[]; minX: number; maxX: number; minY: number; maxY: number };
 
 export async function pdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
   (await creaPdfAlbero(d, g, titolo)).save(nomeFile(titolo));
 }
 
-/** L'albero disegnato (nodi + linee fatte solo di M/V/H) su un unico foglio su misura. */
+/** L'albero disegnato (nodi + linee fatte solo di M/V/H) su un unico foglio grande quanto il disegno. */
 export async function creaPdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
   const { jsPDF } = await import('jspdf');
   const larg = d.maxX - d.minX, alt = d.maxY - d.minY;
-  const MARG = 12, TESTA = 22, PIEDE = 8;
+  const MARG = 4; // il disegno ha già il suo margine
   let k = 0.3; // 1 punto del disegno = 0,3 mm: riquadri larghi circa 5,5 cm, scritte ben leggibili
   if (larg * k + 2 * MARG > MAX_MM) k = (MAX_MM - 2 * MARG) / larg;
-  if (alt * k + 2 * MARG + TESTA + PIEDE > MAX_MM) k = Math.min(k, (MAX_MM - 2 * MARG - TESTA - PIEDE) / alt);
-  const pw = Math.max(297, larg * k + 2 * MARG), ph = Math.max(210, alt * k + 2 * MARG + TESTA + PIEDE);
+  if (alt * k + 2 * MARG > MAX_MM) k = Math.min(k, (MAX_MM - 2 * MARG) / alt);
+  const pw = larg * k + 2 * MARG, ph = alt * k + 2 * MARG;
   const doc = new jsPDF({ unit: 'mm', format: [pw, ph], orientation: pw >= ph ? 'landscape' : 'portrait', compress: true });
-  const ox = MARG + (pw - 2 * MARG - larg * k) / 2, oy = MARG + TESTA;
-  const X = (x: number) => ox + (x - d.minX) * k, Y = (y: number) => oy + (y - d.minY) * k;
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(Math.min(60, Math.max(18, pw / 25)));
-  doc.setTextColor(16, 36, 23);
-  doc.text(titolo.toUpperCase(), MARG, MARG + 10);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(110, 110, 110);
-  doc.text(PIE(), MARG, ph - MARG / 2);
+  doc.setProperties({ title: titolo });
+  const X = (x: number) => MARG + (x - d.minX) * k, Y = (y: number) => MARG + (y - d.minY) * k;
 
   const linee = (dd: string, spessore: number, colore: number | string) => {
     if (typeof colore === 'string') { const n = parseInt(colore.slice(1), 16); doc.setDrawColor((n >> 16) & 255, (n >> 8) & 255, n & 255); }
@@ -111,16 +100,13 @@ export async function creaPdfRami(rami: Ramo[], g: Grafo, titolo: string) {
     }
   }
   let RIGA = 5.4, TESTA_RAMO = 13;
-  const altezza = () => M + 14 + pezzi.reduce((s, x) => s + (x.tipo === 'ramo' ? TESTA_RAMO : x.righe.length * RIGA), 0) + 14;
+  const altezza = () => M + pezzi.reduce((s, x) => s + (x.tipo === 'ramo' ? TESTA_RAMO : x.righe.length * RIGA), 0) + M / 2;
   const scala = Math.min(1, MAX_MM / altezza());
   RIGA *= scala; TESTA_RAMO *= scala;
-  const PH = Math.max(297, altezza());
+  const PH = altezza();
   const doc = new jsPDF({ unit: 'mm', format: [PW, PH], orientation: 'portrait', compress: true });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.setTextColor(16, 36, 23);
-  doc.text(titolo.toUpperCase(), M, M + 6);
-  let y = M + 14;
+  doc.setProperties({ title: titolo });
+  let y = M;
   for (const x of pezzi) {
     if (x.tipo === 'ramo') {
       y += 4 * scala;
@@ -146,10 +132,6 @@ export async function creaPdfRami(rami: Ramo[], g: Grafo, titolo: string) {
     doc.text(x.righe, M + rientro + NUM, y, { lineHeightFactor: 1.35 });
     y += x.righe.length * RIGA;
   }
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(120, 120, 120);
-  doc.text(PIE(), M, PH - 8);
   return doc;
 }
 
@@ -186,21 +168,14 @@ export async function pdfDaSvg(svg: SVGSVGElement, titolo: string) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   URL.revokeObjectURL(url);
-  const MARG = 12, TESTA = 22, PIEDE = 8;
+  const MARG = 4; // il disegno ha già il suo margine
   let k = 0.3;
   if (vw * k + 2 * MARG > MAX_MM) k = (MAX_MM - 2 * MARG) / vw;
-  if (vh * k + 2 * MARG + TESTA + PIEDE > MAX_MM) k = Math.min(k, (MAX_MM - 2 * MARG - TESTA - PIEDE) / vh);
+  if (vh * k + 2 * MARG > MAX_MM) k = Math.min(k, (MAX_MM - 2 * MARG) / vh);
   const w = vw * k, h = vh * k;
-  const pw = Math.max(297, w + 2 * MARG), ph = Math.max(210, h + 2 * MARG + TESTA + PIEDE);
+  const pw = w + 2 * MARG, ph = h + 2 * MARG;
   const doc = new jsPDF({ unit: 'mm', format: [pw, ph], orientation: pw >= ph ? 'landscape' : 'portrait', compress: true });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(Math.min(60, Math.max(18, pw / 25)));
-  doc.setTextColor(16, 36, 23);
-  doc.text(titolo.toUpperCase(), MARG, MARG + 10);
-  doc.addImage(canvas.toDataURL('image/png'), 'PNG', (pw - w) / 2, MARG + TESTA, w, h, undefined, 'FAST');
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(110, 110, 110);
-  doc.text(PIE(), MARG, ph - MARG / 2);
+  doc.setProperties({ title: titolo });
+  doc.addImage(canvas.toDataURL('image/png'), 'PNG', MARG, MARG, w, h, undefined, 'FAST');
   doc.save(nomeFile(titolo));
 }
