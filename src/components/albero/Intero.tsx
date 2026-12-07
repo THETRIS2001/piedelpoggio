@@ -7,7 +7,7 @@ import { nomeCompleto, figlioDi, perNascita, type Grafo } from '../../lib/albero
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, SottoNav, EsportaPdf } from './ui';
 import { pdfAlbero } from './pdf';
-import { NodoSvg, W, H, type Nodo } from './disegno';
+import { NodoSvg, W, H, cella, misuraCelle, useCaratteri, type Cella, type Nodo } from './disegno';
 
 const GC = 16;     // spazio tra marito e moglie
 const GF = 24;     // spazio tra fratelli (stessi genitori)
@@ -41,6 +41,10 @@ export function scegliPersone(g: Grafo, id: string | null, su: number): Set<stri
 
 export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): DisegnoIntero {
   const troppi = S.size >= MAX;
+  // ogni cella grande quanto le sue scritte; W e H sono la più larga e la più alta
+  const celle = new Map<string, Cella>([...S].map((x) => [x, cella(g.get(x)!, g)]));
+  misuraCelle(celle.values());
+  const lw = (id: string) => celle.get(id)!.w, lh = (id: string) => celle.get(id)!.h;
   // 1) generazioni: genitore = -1, figlio = +1, coniuge = stessa riga (per ogni gruppo collegato)
   const gen = new Map<string, number>();
   const semi = [...(fuoco && S.has(fuoco) ? [fuoco] : []), ...[...S].sort((a, b) => perNascita(g.get(a)!, g.get(b)!))];
@@ -75,7 +79,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
     let membri = [x, ...coniugi];
     if (coniugi.length === 1 && p.sesso === 'F' && g.get(coniugi[0])?.sesso !== 'F') membri = [coniugi[0], x];
     if (coniugi.length > 1) membri = [coniugi[1], x, coniugi[0], ...coniugi.slice(2)];
-    const u: Unita = { n: unita.length, membri, gen: gen.get(x)!, x: 0, w: membri.length * W + (membri.length - 1) * GC, su: [], giu: [] };
+    const u: Unita = { n: unita.length, membri, gen: gen.get(x)!, x: 0, w: membri.reduce((t, m) => t + lw(m), 0) + (membri.length - 1) * GC, su: [], giu: [] };
     unita.push(u);
     for (const m of membri) unitaDi.set(m, u.n);
   }
@@ -265,8 +269,8 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   // 5) famiglie (genitori → figli): ognuna ha la sua linea orizzontale; se due linee si toccherebbero,
   //    vanno ad altezze diverse, e lo spazio tra le generazioni cresce quanto serve
   const posX = new Map<string, number>();
-  for (const u of unita) u.membri.forEach((m, i) => posX.set(m, u.x + i * (W + GC) + W / 2));
-  type Fam = { gp: number; ax: number; daCoppia: boolean; figli: string[]; altrove: string[]; sx: number; dx: number; corsia: number; c: string };
+  for (const u of unita) { let x = u.x; for (const m of u.membri) { posX.set(m, x + lw(m) / 2); x += lw(m) + GC; } }
+  type Fam = { gp: number; ax: number; ay: number; daCoppia: boolean; figli: string[]; altrove: string[]; sx: number; dx: number; corsia: number; c: string };
   const fams = new Map<string, Fam>();
   for (const c of S) {
     const k = famiglia(c);
@@ -274,9 +278,13 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
     let f = fams.get(k);
     if (!f) {
       const [pa, ma] = k.split('|');
-      const coppia = !!pa && !!ma && unitaDi.get(pa) === unitaDi.get(ma) && Math.abs(posX.get(pa)! - posX.get(ma)!) <= W + GC + 1;
-      const ax = coppia ? (posX.get(pa)! + posX.get(ma)!) / 2 : posX.get(pa || ma)!;
-      f = { gp: gen.get(pa || ma)!, ax, daCoppia: coppia, figli: [], altrove: [], sx: ax, dx: ax, corsia: 0, c: '' };
+      const u = unitaDi.get(pa);
+      const coppia = !!pa && !!ma && u === unitaDi.get(ma) && Math.abs(unita[u!].membri.indexOf(pa) - unita[u!].membri.indexOf(ma)) === 1;
+      // dalla linea del matrimonio (a metà tra i due) o dal fondo della cella dell'unico genitore
+      const [sx_, dx_] = coppia ? [pa, ma].sort((a, b) => posX.get(a)! - posX.get(b)!) : [pa || ma, pa || ma];
+      const ax = coppia ? (posX.get(sx_)! + lw(sx_) / 2 + posX.get(dx_)! - lw(dx_) / 2) / 2 : posX.get(pa || ma)!;
+      const ay = coppia ? Math.min(lh(pa), lh(ma)) / 2 : lh(pa || ma);
+      f = { gp: gen.get(pa || ma)!, ax, ay, daCoppia: coppia, figli: [], altrove: [], sx: ax, dx: ax, corsia: 0, c: '' };
       fams.set(k, f);
     }
     // chi è disegnato nella famiglia del coniuge non riceve una linea che attraversa tutto l'albero
@@ -320,12 +328,13 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   const Y = (gn: number) => rigaY.get(gn)!;
 
   const nodi: Nodo[] = [];
-  for (const u of unita) u.membri.forEach((m) => nodi.push({ k: m, id: m, p: g.get(m), x: posX.get(m)!, y: Y(u.gen), centro: m === fuoco }));
+  for (const u of unita) u.membri.forEach((m) => nodi.push({ k: m, id: m, p: g.get(m), x: posX.get(m)!, y: Y(u.gen), w: lw(m), h: lh(m), centro: m === fuoco }));
   const coppie: string[] = [];
   for (const u of unita) {
     for (let i = 0; i + 1 < u.membri.length; i++) {
-      const x1 = posX.get(u.membri[i])! + W / 2, x2 = posX.get(u.membri[i + 1])! - W / 2;
-      coppie.push(`M${x1},${Y(u.gen)} H${x2}`);
+      const a = u.membri[i], b = u.membri[i + 1];
+      const x1 = posX.get(a)! + lw(a) / 2, x2 = posX.get(b)! - lw(b) / 2;
+      coppie.push(`M${x1},${Y(u.gen) - H / 2 + Math.min(lh(a), lh(b)) / 2} H${x2}`);
     }
   }
   // colori a giro da sinistra a destra, per generazione: le linee vicine hanno sempre colori diversi
@@ -334,19 +343,19 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   for (const l of lunghe) {
     const by = Y(l.gp) + H / 2 + SOPRA + l.corsia * CORSIA;
     const cx = posX.get(l.c)!;
-    archi.push({ d: `M${l.ax},${l.daCoppia ? Y(l.gp) : Y(l.gp) + H / 2} V${by} H${cx} V${Y(gen.get(l.c)!) - H / 2}`, c: l.f.c });
+    archi.push({ d: `M${l.ax},${Y(l.gp) - H / 2 + l.f.ay} V${by} H${cx} V${Y(gen.get(l.c)!) - H / 2}`, c: l.f.c });
   }
   for (const f of fams.values()) {
     if (!f.figli.length) continue;
     const by = Y(f.gp) + H / 2 + SOPRA + f.corsia * CORSIA;
-    let d = `M${f.ax},${f.daCoppia ? Y(f.gp) : Y(f.gp) + H / 2} V${by}`;
+    let d = `M${f.ax},${Y(f.gp) - H / 2 + f.ay} V${by}`;
     if (f.dx > f.sx) d += ` M${f.sx},${by} H${f.dx}`;
     for (const c of f.figli) d += ` M${posX.get(c)},${by} V${Y(gen.get(c)!) - H / 2}`;
     archi.push({ d, c: f.c });
   }
   let minX = Infinity, maxX = -Infinity, maxY = 0;
-  for (const nd of nodi) { minX = Math.min(minX, nd.x); maxX = Math.max(maxX, nd.x); maxY = Math.max(maxY, nd.y); }
-  return { nodi, archi, coppie, minX: minX - W / 2 - 30, maxX: maxX + W / 2 + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size };
+  for (const nd of nodi) { minX = Math.min(minX, nd.x - nd.w! / 2); maxX = Math.max(maxX, nd.x + nd.w! / 2); maxY = Math.max(maxY, nd.y); }
+  return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size };
 }
 
 export default function Intero({ id, su }: { id: string | null; su: number }) {
@@ -354,7 +363,8 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
   const [sel, setSel] = useState<string | null>(null);
   const S_ = Math.max(1, Math.min(10, su || 3));
   const p = id ? g?.get(id) : undefined;
-  const d = useMemo(() => (g ? disponiIntero(g, scegliPersone(g, p ? p.id : null, S_), p ? p.id : null) : null), [g, p?.id, S_]);
+  const caratteri = useCaratteri();
+  const d = useMemo(() => (g ? disponiIntero(g, scegliPersone(g, p ? p.id : null, S_), p ? p.id : null) : null), [g, p?.id, S_, caratteri]);
   const pz = usePanZoom();
   const centra = () => {
     const el = pz.ref.current;

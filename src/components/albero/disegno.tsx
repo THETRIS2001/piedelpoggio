@@ -1,19 +1,103 @@
 // Disposizione e disegno dell'albero a clessidra: antenati sopra, discendenti sotto la persona centrale.
-// Usato sia nella vista interattiva sia nella stampa.
+// Usato sia nella vista interattiva sia nella stampa. Qui stanno anche le misure delle celle.
 
+import { useEffect, useState } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, anni, type Grafo } from '../../lib/albero/grafo';
 
-export const W = 184, H = 58, GX = 22, GY = 58;
-const LH = H + GY;
-const UX = W + GX;
+export const GX = 22, GY = 58;
+/** Margine dentro ogni cella: uguale per tutte, sopra, sotto e ai lati. */
+export const PAD = 12;
+/**
+ * Ogni cella è grande quanto le sue scritte (più margine): chi ha meno scritto ha una cella più stretta o più bassa.
+ * W e H sono la cella più larga e la più alta del disegno: servono per gli spazi tra le righe e le colonne.
+ */
+export let W = 184, H = 72;
 
-export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona };
+// misure delle scritte con i caratteri veri della pagina (in memoria, una volta per scritta)
+const misure = new Map<string, number>();
+let misuratore: { nm: SVGTextElement; an: SVGTextElement; co: SVGTextElement } | null = null;
+function larghezza(t: string, cls: 'nm' | 'an' | 'co'): number {
+  if (!t) return 0;
+  const k = cls + '|' + t;
+  const m = misure.get(k);
+  if (m != null) return m;
+  let w: number;
+  if (typeof document === 'undefined') w = t.length * (cls === 'nm' ? 10.2 : 7.2);
+  else {
+    if (!misuratore || !misuratore.nm.isConnected) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.cssText = 'position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden';
+      const gr = document.createElementNS(NS, 'g');
+      gr.setAttribute('class', 'ab-n');
+      const crea = (c: string) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', c); gr.appendChild(e); return e; };
+      misuratore = { nm: crea('nm'), an: crea('an'), co: crea('co') };
+      svg.appendChild(gr);
+      (document.querySelector('.alb') || document.body).appendChild(svg);
+    }
+    const e = misuratore[cls];
+    e.textContent = cls === 'nm' ? t.toUpperCase() : t;
+    w = e.getComputedTextLength() + 1;
+  }
+  misure.set(k, w);
+  return w;
+}
+/** Quando i caratteri della pagina sono pronti le misure vanno rifatte: questo numero cambia e i disegni si rifanno. */
+export function useCaratteri(): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.fonts) return;
+    let vivo = true;
+    document.fonts.ready.then(() => { if (vivo) { misure.clear(); setV((x) => x + 1); } });
+    return () => { vivo = false; };
+  }, []);
+  return v;
+}
+
+const sposato = (p: Persona) => (p.sesso === 'F' ? 'sposata con ' : 'sposato con ');
+/** Le due righe del nome: nome sopra, cognome sotto (se manca uno dei due, una riga sola). */
+export function righeNome(p: Persona): string[] {
+  return [p.nome, p.cognome].map((x) => (x || '').trim()).filter(Boolean);
+}
+
+export type RigaCella = { t: string; cls: 'nm' | 'an' | 'co'; y: number };
+export type Cella = { righe: RigaCella[]; w: number; h: number };
+// distanza tra le righe (dalla base di una alla base della successiva) e altezza delle lettere maiuscole
+const PASSO = { nm: 18, an: 17, co: 15 } as const;
+const MAIUSCOLA = 12.5;
+/** Le scritte di una persona nella cella e la misura della cella: margine PAD uguale per tutte. */
+export function cella(p: Persona, g: Grafo, coniuge?: Persona): Cella {
+  const testi: { t: string; cls: RigaCella['cls'] }[] = righeNome(p).map((t) => ({ t, cls: 'nm' as const }));
+  const a = anni(p, g);
+  if (a) testi.push({ t: a, cls: 'an' });
+  if (coniuge) testi.push({ t: sposato(p) + nomeCompleto(coniuge), cls: 'co' });
+  const righe: RigaCella[] = [];
+  let y = PAD + MAIUSCOLA;
+  testi.forEach((x, i) => { if (i) y += PASSO[x.cls]; righe.push({ ...x, y }); });
+  const ultima = righe[righe.length - 1];
+  const h = Math.round(y + PAD + (ultima?.cls === 'co' ? 3 : 0));
+  const w = Math.ceil(Math.max(...testi.map((x) => larghezza(x.t, x.cls)), 30) + 2 * PAD);
+  return { righe, w, h };
+}
+const SEGNAPOSTO = (come: 'padre' | 'madre') => `+ Aggiungi ${come === 'padre' ? 'il padre' : 'la madre'}`;
+function cellaSegnaposto(come: 'padre' | 'madre'): Cella {
+  return { righe: [{ t: SEGNAPOSTO(come), cls: 'an', y: PAD + 10 }], w: Math.ceil(larghezza(SEGNAPOSTO(come), 'an') + 2 * PAD), h: PAD * 2 + 10 };
+}
+/** W e H del disegno: la cella più larga e la più alta, per gli spazi tra colonne e righe. */
+export function misuraCelle(celle: Iterable<Cella>) {
+  W = 60; H = 30;
+  for (const c of celle) { W = Math.max(W, c.w); H = Math.max(H, c.h); }
+}
+
+export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona };
 export type Arco = { d: string };
 export type Disegno = { nodi: Nodo[]; archi: Arco[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean };
 
 const MAX_NODI = 2500;
 
+/** Le celle stanno allineate in alto nella loro riga: y è il centro della riga (alta H). */
 export function disponi(g: Grafo, rootId: string, su: number, giu: number, segnaposti = true): Disegno {
   const root = g.get(rootId)!;
   const nodi: Nodo[] = [];
@@ -65,6 +149,19 @@ export function disponi(g: Grafo, rootId: string, su: number, giu: number, segna
   piazzaGiu(albGiu);
   const spostaGiu = albGiu.x!;
 
+  // ---- misure: ogni cella la sua, le colonne e le righe prendono la più grande
+  const celle = new Map<string, Cella>();
+  const cellaDi = (id: string, conConiuge: boolean) => {
+    const k = id + (conConiuge ? '+' : '');
+    if (!celle.has(k)) { const p = g.get(id)!; celle.set(k, cella(p, g, conConiuge ? g.coniugi(p)[0]?.coniuge : undefined)); }
+    return celle.get(k)!;
+  };
+  const tutteSu = (n: A): Cella[] => [n.id ? cellaDi(n.id, false) : cellaSegnaposto(n.come!), ...n.genitori.flatMap(tutteSu)];
+  const tutteGiu = (n: D): Cella[] => [cellaDi(n.id, true), ...n.figli.flatMap(tutteGiu)];
+  misuraCelle([...tutteSu(albSu).slice(1), ...tutteGiu(albGiu)]);
+  const LH = H + GY, UX = W + GX;
+  const alto = (y: number) => y - H / 2; // cima della riga
+
   // ---- nodi e archi in pixel (la persona centrale in 0,0)
   const px = (u: number) => u * UX;
   const percorsoSu = (n: A) => {
@@ -73,61 +170,59 @@ export function disponi(g: Grafo, rootId: string, su: number, giu: number, segna
       const p = n.id ? g.get(n.id) : undefined;
       const ripetuto = !!n.id && visti.has(n.id);
       if (n.id) visti.add(n.id);
-      nodi.push(n.id ? { k: `a${n.gen}-${x}`, id: n.id, p, x, y, ripetuto } : { k: `s${n.gen}-${x}`, id: null, x, y, aggiungi: { come: n.come!, di: n.figlio! } });
+      const c = n.id ? cellaDi(n.id, false) : cellaSegnaposto(n.come!);
+      nodi.push(n.id ? { k: `a${n.gen}-${x}`, id: n.id, p, x, y, w: c.w + (ripetuto ? 14 : 0), h: c.h, ripetuto } : { k: `s${n.gen}-${x}`, id: null, x, y, w: c.w, h: c.h, aggiungi: { come: n.come!, di: n.figlio! } });
     }
     for (const c of n.genitori) {
       const cx = px(c.x! - spostaSu), cy = -c.gen * LH;
-      const mid = y - H / 2 - GY / 2;
-      archi.push({ d: `M${x},${y - H / 2} V${mid} H${cx} V${cy + H / 2}` });
+      const hc = c.id ? cellaDi(c.id, false).h : cellaSegnaposto(c.come!).h;
+      const mid = alto(y) - GY / 2;
+      archi.push({ d: `M${x},${alto(y)} V${mid} H${cx} V${alto(cy) + hc}` });
       percorsoSu(c);
     }
   };
   const percorsoGiu = (n: D) => {
     const x = px(n.x! - spostaGiu), y = n.gen * LH;
+    const c0 = cellaDi(n.id, true);
     if (n.gen > 0) {
       const p = g.get(n.id)!;
-      const con = g.coniugi(p)[0]?.coniuge;
-      nodi.push({ k: `d${n.gen}-${x}`, id: n.id, p, x, y, coniuge: con });
+      nodi.push({ k: `d${n.gen}-${x}`, id: n.id, p, x, y, w: c0.w, h: c0.h, coniuge: g.coniugi(p)[0]?.coniuge });
     }
     for (const c of n.figli) {
       const cx = px(c.x! - spostaGiu), cy = c.gen * LH;
-      const mid = y + H / 2 + GY / 2;
-      archi.push({ d: `M${x},${y + H / 2} V${mid} H${cx} V${cy - H / 2}` });
+      const mid = alto(y) + H + GY / 2;
+      archi.push({ d: `M${x},${alto(y) + c0.h} V${mid} H${cx} V${alto(cy)}` });
       percorsoGiu(c);
     }
   };
   percorsoSu(albSu);
   percorsoGiu(albGiu);
-  nodi.push({ k: 'centro', id: rootId, p: root, x: 0, y: 0, centro: true, coniuge: g.coniugi(root)[0]?.coniuge });
+  const cr = cellaDi(rootId, true);
+  nodi.push({ k: 'centro', id: rootId, p: root, x: 0, y: 0, w: cr.w, h: cr.h, centro: true, coniuge: g.coniugi(root)[0]?.coniuge });
   let minX = 0, maxX = 0, minY = 0, maxY = 0;
-  for (const n of nodi) { minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x); minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y); }
-  return { nodi, archi, minX: minX - W / 2 - 20, maxX: maxX + W / 2 + 20, minY: minY - H / 2 - 20, maxY: maxY + H / 2 + 20, troppi };
-}
-
-function taglia(s: string, n: number) {
-  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  for (const n of nodi) { minX = Math.min(minX, n.x - (n.w ?? W) / 2); maxX = Math.max(maxX, n.x + (n.w ?? W) / 2); minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y); }
+  return { nodi, archi, minX: minX - 20, maxX: maxX + 20, minY: minY - H / 2 - 20, maxY: maxY + H / 2 + 20, troppi };
 }
 
 export function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boolean; onClick?: (n: Nodo) => void }) {
-  const x = n.x - W / 2, y = n.y - H / 2;
   if (n.aggiungi) {
+    const c = cellaSegnaposto(n.aggiungi.come);
+    const w = n.w ?? c.w, h = n.h ?? c.h;
     return (
-      <g className="ab-n agg" transform={`translate(${x},${y})`} onClick={() => onClick?.(n)} role="button" tabIndex={0}>
-        <rect className="fondo" width={W} height={H} rx={8} />
-        <text x={W / 2} y={H / 2 + 5} textAnchor="middle">+ Aggiungi {n.aggiungi.come === 'padre' ? 'il padre' : 'la madre'}</text>
+      <g className="ab-n agg" transform={`translate(${n.x - w / 2},${n.y - H / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0}>
+        <rect className="fondo" width={w} height={h} rx={8} />
+        <text x={w / 2} y={c.righe[0].y} textAnchor="middle">{c.righe[0].t}</text>
       </g>
     );
   }
   const p = n.p!;
-  const nome = nomeCompleto(p);
-  const righe = nome.length > 19 ? [taglia(p.nome || '', 19), taglia(p.cognome || '', 19)] : [nome];
+  const c = cella(p, g, n.coniuge);
+  const w = n.w ?? c.w, h = n.h ?? c.h;
   return (
-    <g className={`ab-n${n.centro ? ' centro' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`} transform={`translate(${x},${y})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nome}>
-      <rect className="fondo" width={W} height={H} rx={8} />
-      <text x={12} y={righe.length > 1 ? 20 : 24} className="nm">{righe.map((r, i) => <tspan key={i} x={12} dy={i ? 16 : 0}>{r}</tspan>)}</text>
-      <text x={12} y={righe.length > 1 ? 51 : 42} className="an">{anni(p, g) || ' '}</text>
-      {n.coniuge && righe.length === 1 && <text x={12} y={54} className="co">{p.sesso === 'F' ? 'sposata' : 'sposato'} con {taglia(nomeCompleto(n.coniuge), 22)}</text>}
-      {n.ripetuto && <text x={W - 10} y={18} textAnchor="end" className="rp" aria-label="compare più volte">↺</text>}
+    <g className={`ab-n${n.centro ? ' centro' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`} transform={`translate(${n.x - w / 2},${n.y - H / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
+      <rect className="fondo" width={w} height={h} rx={8} />
+      {c.righe.map((r, i) => <text key={i} x={PAD} y={r.y} className={r.cls}>{r.t}</text>)}
+      {n.ripetuto && <text x={w - 8} y={16} textAnchor="end" className="rp" aria-label="compare più volte">↺</text>}
     </g>
   );
 }

@@ -5,7 +5,7 @@
 import type { Grafo } from '../../lib/albero/grafo';
 import { nomeCompleto, anni } from '../../lib/albero/grafo';
 import type { Nodo } from './disegno';
-import { W, H } from './disegno';
+import { H, PAD, cella } from './disegno';
 import type { Ramo } from './calcoloRami';
 
 // lato massimo del foglio: un A0 (119 cm). Fogli più grandi i telefoni non riescono a disegnarli e li tagliano;
@@ -52,24 +52,28 @@ export async function creaPdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
   for (const a of d.archi) linee(typeof a === 'string' ? a : a.d, Math.max(0.15, 2 * k), typeof a !== 'string' && a.c ? a.c : 95);
   for (const c of d.coppie || []) linee(c, Math.max(0.25, 2.6 * k), 50);
 
-  const fsNome = Math.max(2.5, 15 * k * 2.2), fsAnni = Math.max(2, 12 * k * 2.2);
+  // stesse celle del sito: ognuna grande quanto le sue scritte, con lo stesso margine; se una riga in Helvetica
+  // non ci sta, si rimpicciolisce solo quella
+  const corpo = { nm: Math.max(2.5, 15 * k * 2.2), an: Math.max(2, 12 * k * 2.2), co: Math.max(1.8, 10.5 * k * 2.2) };
   for (const n of d.nodi) {
     if (n.aggiungi || !n.p) continue;
-    const x = X(n.x - W / 2), y = Y(n.y - H / 2), w = W * k, h = H * k;
+    const c = cella(n.p, g, n.coniuge);
+    const cw = n.w ?? c.w, ch = n.h ?? c.h;
+    const x = X(n.x - cw / 2), y = Y(n.y - H / 2), w = cw * k, h = ch * k;
     const centro = !!n.centro;
     doc.setDrawColor(180, 180, 180);
     doc.setLineWidth(Math.max(0.1, k * 0.8));
     if (centro) doc.setFillColor(16, 36, 23); else doc.setFillColor(255, 255, 255);
     doc.rect(x, y, w, h, 'FD');
     doc.setTextColor(centro ? 255 : 16, centro ? 255 : 36, centro ? 255 : 23);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(fsNome);
-    const righe = doc.splitTextToSize(nomeCompleto(n.p).toUpperCase(), w - 22 * k).slice(0, 2);
-    doc.text(righe, x + 11 * k, y + (righe.length > 1 ? 20 : 24) * k, { baseline: 'alphabetic', lineHeightFactor: 1.05 });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(fsAnni);
-    const an = anni(n.p, g);
-    if (an) doc.text(an, x + 11 * k, y + (righe.length > 1 ? 51 : 42) * k);
+    for (const r of c.righe) {
+      doc.setFont('helvetica', r.cls === 'nm' ? 'bold' : r.cls === 'co' ? 'italic' : 'normal');
+      const t = r.cls === 'nm' ? r.t.toUpperCase() : r.t;
+      doc.setFontSize(corpo[r.cls]);
+      const largo = doc.getTextWidth(t), posto = w - 2 * PAD * k;
+      if (largo > posto) doc.setFontSize(corpo[r.cls] * posto / largo);
+      doc.text(t, x + PAD * k, y + r.y * k);
+    }
   }
   return doc;
 }

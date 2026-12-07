@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { nomeCompleto } from '../../lib/albero/grafo';
 import { useAlbero, vai, link } from './negozio';
-import { disponi, SvgAlbero } from './disegno';
+import { disponi, SvgAlbero, useCaratteri } from './disegno';
 import { calcolaVentaglio, VentaglioSvg } from './Ventaglio';
 import { Contatore, EsportaPdf } from './ui';
 import { pdfAlbero } from './pdf';
@@ -17,10 +17,11 @@ export default function Stampa({ id, tipo, gen }: { id: string; tipo: Tipo; gen:
   const [formato, setFormato] = useState('A3');
   const [orient, setOrient] = useState<'landscape' | 'portrait'>('landscape');
   const G = Math.max(1, Math.min(tipo === 'ventaglio' ? 9 : 12, gen || 4));
+  const caratteri = useCaratteri();
   const disegno = useMemo(() => {
     if (!g || !g.get(id) || tipo === 'ventaglio') return null;
     return disponi(g, id, tipo === 'discendenti' ? 0 : G, tipo === 'antenati' ? 0 : G, false);
-  }, [g, id, tipo, G]);
+  }, [g, id, tipo, G, caratteri]);
   const vent = useMemo(() => (g && tipo === 'ventaglio' ? calcolaVentaglio(g, id, G) : null), [g, id, tipo, G]);
   if (!g) return null;
   const p = g.get(id);

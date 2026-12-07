@@ -5,13 +5,14 @@ import { nomeCompleto, figlioDi } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
 import { pdfAlbero } from './pdf';
-import { disponi, SvgAlbero, type Nodo } from './disegno';
+import { disponi, SvgAlbero, useCaratteri, type Nodo } from './disegno';
 
 export default function AlberoVista({ id, su, giu }: { id: string; su: number; giu: number }) {
   const { grafo: g } = useAlbero();
   const [sel, setSel] = useState<string | null>(null);
   const S = Math.max(0, Math.min(12, su)), G = Math.max(0, Math.min(15, giu));
-  const d = useMemo(() => (g && g.get(id) ? disponi(g, id, S, G) : null), [g, id, S, G]);
+  const caratteri = useCaratteri();
+  const d = useMemo(() => (g && g.get(id) ? disponi(g, id, S, G) : null), [g, id, S, G, caratteri]);
   const pz = usePanZoom();
   const centra = () => {
     const el = pz.ref.current;
