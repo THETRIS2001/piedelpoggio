@@ -15,6 +15,7 @@ import Parentela from './Parentela';
 import { Doppioni, Unisci } from './Doppioni';
 import Storico from './Storico';
 import Stampa from './Stampa';
+import Intero from './Intero';
 
 export default function App() {
   useAggiornamentoPeriodico();
@@ -51,6 +52,7 @@ export default function App() {
   } else if (p0 === 'p' && p1) vista = <Scheda id={p1} />;
   else if (p0 === 'nuova') vista = <Modulo come={(rotta.q.get('come') as any) || null} di={rotta.q.get('di')} altro={rotta.q.get('altro')} />;
   else if (p0 === 'modifica' && p1) vista = <Modulo id={p1} />;
+  else if (p0 === 'intero') vista = <Intero id={p1 || null} su={Number(rotta.q.get('su') || 3)} />;
   else if (p0 === 'albero' && p1) vista = <AlberoVista id={p1} su={Number(rotta.q.get('su') ?? 3)} giu={Number(rotta.q.get('giu') ?? 2)} />;
   else if (p0 === 'ventaglio' && p1) vista = <Ventaglio id={p1} gen={Number(rotta.q.get('gen') || 5)} />;
   else if (p0 === 'famiglie') vista = <Famiglie />;
@@ -71,6 +73,7 @@ export default function App() {
         <div className="ab-nav-s">
           <a className={scheda('')} href={link('')}>Cerca</a>
           <a className={scheda('famiglie') || scheda('famiglia')} href={link('famiglie')}>Famiglie</a>
+          <a className={scheda('intero') || scheda('albero')} href={link('intero')}>Albero</a>
           <a className={scheda('parentela')} href={link('parentela')}>Come siamo parenti?</a>
           <a className={scheda('doppioni') || scheda('unisci')} href={link('doppioni')}>Doppioni</a>
           <a className={scheda('storico')} href={link('storico')}>Storico</a>

@@ -51,6 +51,7 @@ export default function AlberoVista({ id, su, giu }: { id: string; su: number; g
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
       <Indice etichetta="Altro" voci={[
+        { testo: 'Albero della famiglia (con fratelli, zii, cugini)', href: link(`intero/${p.id}`) },
         { testo: 'Stampa o salva in PDF', href: link(`stampa/${p.id}?tipo=clessidra&gen=${Math.max(S, G)}`) },
         { testo: 'Antenati a ventaglio', href: link(`ventaglio/${p.id}`) },
       ]} />

@@ -58,7 +58,8 @@ export default function Scheda({ id }: { id: string }) {
       <div className="ab-comandi">
         <a className="ab-btn pieno grande" href={link(`modifica/${p.id}`)}>Correggi o completa la scheda</a>
         <Indice etichetta="Altri modi di vedere" voci={[
-          { testo: "Vedi l'albero", href: link(`albero/${p.id}`) },
+          { testo: "Albero della famiglia (con fratelli, zii, cugini)", href: link(`intero/${p.id}`) },
+          { testo: 'Solo antenati e discendenti', href: link(`albero/${p.id}`) },
           { testo: 'Antenati a ventaglio', href: link(`ventaglio/${p.id}`) },
           { testo: 'Linea del tempo', href: link(`tempo/${p.id}?modo=famiglia`) },
           { testo: 'Come siamo parenti?', onClick: () => setMenu('parentela') },

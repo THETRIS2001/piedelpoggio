@@ -264,6 +264,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-tela:active { cursor: grabbing; }
 .ab-tela svg { display: block; }
 .ab-tela + .ab-indice { margin-top: 18px; }
+.ab-tela.alta { height: min(80vh, 900px); }
+.ab-archi path.coppia { stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 2.5; }
 /* zoom: tre quadrati */
 .ab-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .ab-zoom button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--foglio); color: var(--ink); cursor: pointer; }
