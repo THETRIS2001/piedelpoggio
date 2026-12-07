@@ -5,7 +5,7 @@ import type { Persona } from '../../lib/albero/tipi';
 import { anni, figlioDi, nomeCompleto, type Grafo } from '../../lib/albero/grafo';
 import { iniziali } from '../../lib/albero/nomi';
 import { MESI, leggiData, componiData } from '../../lib/albero/date';
-import { link, urlFile, useAlbero } from './negozio';
+import { link, urlFile, useAlbero, erroreAvviso } from './negozio';
 
 /** Colore stabile per un cognome (stessa famiglia = stesso colore in tutte le viste). */
 export function coloreCognome(c: string): string {
@@ -260,6 +260,33 @@ export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centr
       <button type="button" onClick={centra} aria-label="Rimetti al centro" title="Rimetti al centro">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
       </button>
+    </div>
+  );
+}
+
+/** Le linguette della sezione Albero: tre modi di vedere tutto. */
+export function SottoNav({ attiva, id }: { attiva: 'intero' | 'rami' | 'mappa'; id?: string | null }) {
+  const voci: [typeof attiva, string, string][] = [
+    ['intero', 'Albero', id ? `intero/${id}` : 'intero'],
+    ['rami', 'Elenco a rami', id ? `rami/${id}` : 'rami'],
+    ['mappa', 'Mappa delle famiglie', 'mappa'],
+  ];
+  return (
+    <nav className="ab-sottonav" aria-label="Modi di vedere l'albero">
+      {voci.map(([k, t, h]) => <a key={k} className={attiva === k ? 'on' : ''} aria-current={attiva === k ? 'page' : undefined} href={link(h)}>{t}</a>)}
+    </nav>
+  );
+}
+
+/** Scarica il PDF: sempre un foglio unico con tutto dentro. */
+export function EsportaPdf({ scarica }: { scarica: () => Promise<void> }) {
+  const [occupato, setOccupato] = useState(false);
+  return (
+    <div className="ab-esporta">
+      <button className="ab-btn pieno" disabled={occupato} onClick={async () => { setOccupato(true); try { await scarica(); } catch (e) { erroreAvviso(e); } finally { setOccupato(false); } }}>
+        {occupato ? 'Preparo il PDF…' : 'Scarica PDF'}
+      </button>
+      <span className="ab-nota">Un foglio unico con tutto dentro: si ingrandisce sullo schermo, e in stampa si adatta al foglio.</span>
     </div>
   );
 }

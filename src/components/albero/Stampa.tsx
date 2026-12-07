@@ -6,7 +6,8 @@ import { nomeCompleto } from '../../lib/albero/grafo';
 import { useAlbero, vai, link } from './negozio';
 import { disponi, SvgAlbero } from './disegno';
 import { calcolaVentaglio, VentaglioSvg } from './Ventaglio';
-import { Contatore } from './ui';
+import { Contatore, EsportaPdf } from './ui';
+import { pdfAlbero } from './pdf';
 
 type Tipo = 'discendenti' | 'antenati' | 'clessidra' | 'ventaglio';
 const FORMATI = ['A4', 'A3', 'A2', 'A1', 'A0'];
@@ -52,8 +53,9 @@ export default function Stampa({ id, tipo, gen }: { id: string; tipo: Tipo; gen:
             </select>
           </label>
         </div>
+        {disegno && <EsportaPdf scarica={() => pdfAlbero(disegno, g, titolo)} />}
         <div className="ab-azioni">
-          <button className="ab-btn pieno grande" onClick={() => window.print()}>Stampa / Salva PDF</button>
+          <button className="ab-btn grande" onClick={() => window.print()}>Stampa con la stampante</button>
           <a className="ab-btn grande" href={link(`p/${id}`)}>Torna alla scheda</a>
         </div>
         <p className="ab-nota">Nella finestra di stampa scegli «Salva come PDF» per avere il file. Per un poster grande, scegli A2 o A1 e portalo in copisteria.</p>

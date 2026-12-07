@@ -15,6 +15,8 @@ import Parentela from './Parentela';
 import { Doppioni, Unisci, useNumeroDoppioni } from './Doppioni';
 import Stampa from './Stampa';
 import Intero from './Intero';
+import Rami from './Rami';
+import Mappa from './Mappa';
 
 export default function App() {
   useAggiornamentoPeriodico();
@@ -52,6 +54,8 @@ export default function App() {
   } else if (p0 === 'p' && p1) vista = <Scheda id={p1} />;
   else if (p0 === 'nuova') vista = <Modulo come={(rotta.q.get('come') as any) || null} di={rotta.q.get('di')} altro={rotta.q.get('altro')} />;
   else if (p0 === 'modifica' && p1) vista = <Modulo id={p1} />;
+  else if (p0 === 'rami') vista = <Rami id={p1 || null} />;
+  else if (p0 === 'mappa') vista = <Mappa />;
   else if (p0 === 'intero') vista = <Intero id={p1 || null} su={Number(rotta.q.get('su') || 3)} />;
   else if (p0 === 'albero' && p1) vista = <AlberoVista id={p1} su={Number(rotta.q.get('su') ?? 3)} giu={Number(rotta.q.get('giu') ?? 2)} />;
   else if (p0 === 'ventaglio' && p1) vista = <Ventaglio id={p1} gen={Number(rotta.q.get('gen') || 5)} />;
@@ -72,7 +76,7 @@ export default function App() {
         <div className="ab-nav-s">
           <a className={scheda('')} href={link('')}>Cerca</a>
           <a className={scheda('famiglie') || scheda('famiglia')} href={link('famiglie')}>Famiglie</a>
-          <a className={scheda('intero') || scheda('albero')} href={link('intero')}>Albero</a>
+          <a className={['intero', 'albero', 'rami', 'mappa', 'ventaglio'].includes(p0 || '') ? 'on' : ''} href={link('intero')}>Albero</a>
           <a className={scheda('parentela')} href={link('parentela')}>Come siamo parenti?</a>
           {(nDoppioni > 0 || p0 === 'doppioni' || p0 === 'unisci') && <a className={scheda('doppioni') || scheda('unisci')} href={link('doppioni')}>Doppioni{nDoppioni ? ` (${nDoppioni})` : ''}</a>}
           <a className={`ab-nav-agg ${scheda('nuova')}`} href={link('nuova')}>+ Aggiungi persona</a>

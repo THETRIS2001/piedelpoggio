@@ -1,12 +1,13 @@
 // Linea del tempo: le vite come barre sugli anni, con i fatti del paese e della storia sullo sfondo.
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, type Grafo } from '../../lib/albero/grafo';
 import { anno, ANNO_OGGI } from '../../lib/albero/date';
 import { chiaveCognome } from '../../lib/albero/nomi';
 import { useAlbero, link, vai } from './negozio';
-import { coloreCognome } from './ui';
+import { coloreCognome, EsportaPdf } from './ui';
+import { pdfDaSvg } from './pdf';
 
 const EVENTI: { da: number; a?: number; t: string }[] = [
   { da: 1659, t: 'Madonna del Cerreto' },
@@ -41,6 +42,7 @@ function righePer(g: Grafo, persone: Persona[], gruppo?: (p: Persona) => string)
 
 export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string; modo?: 'famiglia' | 'antenati' | 'discendenti'; famiglia?: string }) {
   const { grafo: g } = useAlbero();
+  const tela = useRef<HTMLDivElement>(null);
   const dati = useMemo(() => {
     if (!g) return null;
     if (famiglia) {
@@ -92,7 +94,7 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
       </div>
       <p className="ab-nota">Ogni barra è una vita. Tratteggiata dove la data non si sa; «c.» = anno stimato dai parenti. Scorri di lato per vedere tutti gli anni.</p>
       {!righe.length ? <p className="ab-vuoto">Nessuna data ancora: aggiungi gli anni di nascita nelle schede.</p> : (
-        <div className="ab-tempo">
+        <div className="ab-tempo" ref={tela}>
           <svg width={W} height={Ht}>
             {EVENTI.filter((e) => e.da >= min && e.da <= max).map((e, i) => (
               <g key={e.t} className="ev">
@@ -119,6 +121,7 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
           </svg>
         </div>
       )}
+      {righe.length > 0 && <EsportaPdf scarica={() => pdfDaSvg(tela.current!.querySelector('svg')!, `Linea del tempo: ${dati.titolo}`)} />}
       {dati.senza.length > 0 && <p className="ab-nota">Senza nessuna data: {dati.senza.map((p) => nomeCompleto(p)).join(', ')}.</p>}
     </div>
   );

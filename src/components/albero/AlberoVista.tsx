@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { nomeCompleto, figlioDi } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
+import { pdfAlbero } from './pdf';
 import { disponi, SvgAlbero, type Nodo } from './disegno';
 
 export default function AlberoVista({ id, su, giu }: { id: string; su: number; giu: number }) {
@@ -50,6 +51,7 @@ export default function AlberoVista({ id, su, giu }: { id: string; su: number; g
         </svg>
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
+      <EsportaPdf scarica={() => pdfAlbero(d, g, `Antenati e discendenti di ${nomeCompleto(p)}`)} />
       <Indice etichetta="Altro" voci={[
         { testo: 'Albero della famiglia (con fratelli, zii, cugini)', href: link(`intero/${p.id}`) },
         { testo: 'Stampa o salva in PDF', href: link(`stampa/${p.id}?tipo=clessidra&gen=${Math.max(S, G)}`) },

@@ -19,7 +19,6 @@ export default function Home() {
     const cognomi = new Set([...g.persone.values()].map((p) => chiaveCognome(p.cognome)).filter(Boolean));
     return { n: g.persone.size, cognomi: cognomi.size, dal: anni.length ? Math.min(...anni) : null, foto: g.media.size };
   }, [g]);
-  const ultime = useMemo(() => (g ? [...g.persone.values()].sort((a, b) => b.creato.localeCompare(a.creato)).slice(0, 8) : []), [g]);
   const piùVecchi = useMemo(() => (g ? [...g.persone.values()].filter((p) => anno(p.nascita) != null).sort(perNascita).slice(0, 4) : []), [g]);
   if (!g) return null;
   const vuoto = g.persone.size === 0;
@@ -62,6 +61,8 @@ export default function Home() {
           )}
           <Indice etichetta="Indice" voci={[
             { testo: 'Le famiglie del paese', href: link('famiglie'), dopo: stat ? `${stat.cognomi} cognomi` : undefined },
+            { testo: "L'albero di tutto il paese", href: link('intero') },
+            { testo: 'Come si sono unite le famiglie', href: link('mappa') },
             { testo: 'Come siamo parenti?', href: link('parentela') },
             { testo: 'Aggiungi una persona', href: link('nuova'), dopo: '+' },
             ...(nDoppioni ? [{ testo: 'Doppioni da controllare', href: link('doppioni'), dopo: String(nDoppioni) }] : []),
@@ -72,10 +73,6 @@ export default function Home() {
               <div className="ab-griglia">{piùVecchi.map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}</div>
             </section>
           )}
-          <section className="ab-sez">
-            <h2 className="ab-h3">Aggiunti di recente</h2>
-            <div className="ab-griglia">{ultime.map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}</div>
-          </section>
         </>
       )}
       <details className="ab-aiuto">

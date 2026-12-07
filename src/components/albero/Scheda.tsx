@@ -60,6 +60,7 @@ export default function Scheda({ id }: { id: string }) {
         <Indice etichetta="Altri modi di vedere" voci={[
           { testo: "Albero della famiglia (con fratelli, zii, cugini)", href: link(`intero/${p.id}`) },
           { testo: 'Solo antenati e discendenti', href: link(`albero/${p.id}`) },
+          { testo: 'Discendenti in elenco', href: link(`rami/${p.id}`) },
           { testo: 'Antenati a ventaglio', href: link(`ventaglio/${p.id}`) },
           { testo: 'Linea del tempo', href: link(`tempo/${p.id}?modo=famiglia`) },
           { testo: 'Come siamo parenti?', onClick: () => setMenu('parentela') },

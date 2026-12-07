@@ -5,7 +5,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { nomeCompleto, figlioDi, perNascita, type Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, SottoNav, EsportaPdf } from './ui';
+import { pdfAlbero } from './pdf';
 import { NodoSvg, W, H, type Nodo } from './disegno';
 
 const GC = 16;   // spazio tra marito e moglie
@@ -209,6 +210,7 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
   const scelta = sel ? g.get(sel) : null;
   return (
     <div className="ab-vista">
+      <SottoNav attiva="intero" id={id} />
       <div className="ab-vista-t">
         <h2 className="ab-h2">{p ? <>La famiglia di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Tutto il paese'}</h2>
         {p && (
@@ -245,6 +247,7 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
           </div>
         </div>
       )}
+      <EsportaPdf scarica={() => pdfAlbero(d, g, p ? `La famiglia di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
       {p && (
         <Indice etichetta="Altro" voci={[
           { testo: 'Solo antenati e discendenti diretti', href: link(`albero/${p.id}`) },
