@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useAlbero, link } from './negozio';
-import { CartaPersona } from './ui';
+import { CartaPersona, Indice } from './ui';
 import { figlioDi, perNascita } from '../../lib/albero/grafo';
 import { anno } from '../../lib/albero/date';
 import { chiaveCognome } from '../../lib/albero/nomi';
@@ -58,12 +58,13 @@ export default function Home() {
               <b>{stat.n.toLocaleString('it-IT')}</b> persone · <b>{stat.cognomi}</b> famiglie{stat.dal ? <> · dal <b>{stat.dal}</b></> : null}{stat.foto ? <> · <b>{stat.foto}</b> foto e documenti</> : null}
             </p>
           )}
-          <div className="ab-strade">
-            <a href={link('famiglie')}><b>Le famiglie</b><span>Tutti i cognomi del paese, dal più antico</span><i aria-hidden="true" /></a>
-            <a href={link('parentela')}><b>Come siamo parenti?</b><span>Scegli due persone e scopri il legame</span><i aria-hidden="true" /></a>
-            <a href={link('nuova')}><b>Aggiungi una persona</b><span>Un parente, un antenato, te stesso</span><i aria-hidden="true" /></a>
-            <a href={link('doppioni')}><b>Doppioni</b><span>Persone forse inserite due volte</span><i aria-hidden="true" /></a>
-          </div>
+          <Indice etichetta="Indice" voci={[
+            { testo: 'Le famiglie del paese', href: link('famiglie'), dopo: stat ? `${stat.cognomi} cognomi` : undefined },
+            { testo: 'Come siamo parenti?', href: link('parentela') },
+            { testo: 'Aggiungi una persona', href: link('nuova'), dopo: '+' },
+            { testo: 'Doppioni da controllare', href: link('doppioni') },
+            { testo: 'Storico delle modifiche', href: link('storico') },
+          ]} />
           {piùVecchi.length > 0 && (
             <section className="ab-sez">
               <h2 className="ab-h3">I più antichi conosciuti</h2>

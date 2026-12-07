@@ -7,7 +7,7 @@ import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { scriviData, leggiData, MESI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
 import { useAlbero, link, vai, azione, erroreAvviso } from './negozio';
-import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra } from './ui';
+import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice } from './ui';
 import { FotoPersona } from './Foto';
 
 export default function Scheda({ id }: { id: string }) {
@@ -57,13 +57,13 @@ export default function Scheda({ id }: { id: string }) {
 
       <div className="ab-comandi">
         <a className="ab-btn pieno grande" href={link(`modifica/${p.id}`)}>Correggi o completa la scheda</a>
-        <nav className="ab-linee" aria-label="Altri modi di vedere">
-          <a href={link(`albero/${p.id}`)}>Vedi l'albero</a>
-          <a href={link(`ventaglio/${p.id}`)}>Antenati a ventaglio</a>
-          <a href={link(`tempo/${p.id}?modo=famiglia`)}>Linea del tempo</a>
-          <button type="button" onClick={() => setMenu('parentela')}>Come siamo parenti?</button>
-          <a href={link(`stampa/${p.id}`)}>Stampa o salva in PDF</a>
-        </nav>
+        <Indice etichetta="Altri modi di vedere" voci={[
+          { testo: "Vedi l'albero", href: link(`albero/${p.id}`) },
+          { testo: 'Antenati a ventaglio', href: link(`ventaglio/${p.id}`) },
+          { testo: 'Linea del tempo', href: link(`tempo/${p.id}?modo=famiglia`) },
+          { testo: 'Come siamo parenti?', onClick: () => setMenu('parentela') },
+          { testo: 'Stampa o salva in PDF', href: link(`stampa/${p.id}`) },
+        ]} />
       </div>
       <details className="ab-altre">
         <summary>Altre azioni (storico, doppioni, elimina)</summary>

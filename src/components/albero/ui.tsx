@@ -28,16 +28,17 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, piccola = 
   p: Persona; g: Grafo; etichetta?: string; sotto?: ReactNode; onClick?: () => void; href?: string; piccola?: boolean; evidenzia?: boolean; statica?: boolean; children?: ReactNode;
 }) {
   const vivo = g.vivo(p);
+  // una riga di registro: a margine la parentela, poi il nome, a destra le date
+  const date = anni(p, g);
   const corpo = (
     <>
       <Ritratto p={p} g={g} />
       <span className="ab-carta-t">
         {etichetta && <i className="ab-ruolo">{etichetta}</i>}
         <b>{nomeCompleto(p)}</b>
-        <span className="ab-anni">{anni(p, g)}{vivo === true ? (anni(p, g) ? ' · vivente' : 'vivente') : ''}</span>
         {sotto && <span className="ab-sotto">{sotto}</span>}
       </span>
-      {!onClick && !statica && <span className="ab-freccia" aria-hidden="true" />}
+      <span className="ab-anni">{date}{vivo === true ? <small>{date ? ' · ' : ''}vivente</small> : null}</span>
       {children}
     </>
   );
@@ -48,7 +49,7 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, piccola = 
 }
 
 export function CartaAggiungi({ testo, href, onClick }: { testo: string; href?: string; onClick?: () => void }) {
-  const corpo = <><span className="ab-rit vuoto agg" aria-hidden="true"><span>+</span></span><b>{testo}</b></>;
+  const corpo = <><span className="ab-piu" aria-hidden="true">+</span><span>{testo}</span></>;
   if (onClick) return <button type="button" className="ab-carta ab-agg" onClick={onClick}>{corpo}</button>;
   return <a className="ab-carta ab-agg" href={href}>{corpo}</a>;
 }
@@ -260,6 +261,22 @@ export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centr
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
       </button>
     </div>
+  );
+}
+
+export type Voce = { testo: string; href?: string; onClick?: () => void; dopo?: string };
+
+/** Un indice come quello dei registri: la voce, i puntini, e a destra un numero o la freccia. */
+export function Indice({ voci, etichetta }: { voci: Voce[]; etichetta: string }) {
+  return (
+    <nav className="ab-indice" aria-label={etichetta}>
+      {voci.map((v) => {
+        const dentro = <><span className="ab-voce-t">{v.testo}</span><i className="ab-puntini" aria-hidden="true" /><span className="ab-voce-d">{v.dopo ?? '→'}</span></>;
+        return v.onClick
+          ? <button key={v.testo} type="button" className="ab-voce" onClick={v.onClick}>{dentro}</button>
+          : <a key={v.testo} className="ab-voce" href={v.href}>{dentro}</a>;
+      })}
+    </nav>
   );
 }
 

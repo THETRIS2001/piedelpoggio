@@ -6,7 +6,7 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, anni, figlioDi } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, coloreCognome, usePanZoom, ComandiZoom, Contatore } from './ui';
+import { CartaPersona, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice } from './ui';
 
 const LARGH = [0, 84, 84, 92, 118, 128, 128, 128, 128, 128];
 const R0 = 74;
@@ -102,10 +102,10 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
           </div>
         </div>
       )}
-      <nav className="ab-linee sotto" aria-label="Altro">
-        <a href={link(`stampa/${root.id}?tipo=ventaglio&gen=${G}`)}>Stampa o salva in PDF</a>
-        <a href={link(`albero/${root.id}`)}>Vedi l'albero</a>
-      </nav>
+      <Indice etichetta="Altro" voci={[
+        { testo: 'Stampa o salva in PDF', href: link(`stampa/${root.id}?tipo=ventaglio&gen=${G}`) },
+        { testo: "Vedi l'albero", href: link(`albero/${root.id}`) },
+      ]} />
       <div className="ab-legenda">
         {dati.cognomi.map(([c, n]) => (
           <span key={c}><i style={{ background: coloreCognome(c) }} />{c} <small>{n}</small></span>

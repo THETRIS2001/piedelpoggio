@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { nomeCompleto, figlioDi } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, Contatore } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice } from './ui';
 import { disponi, SvgAlbero, type Nodo } from './disegno';
 
 export default function AlberoVista({ id, su, giu }: { id: string; su: number; giu: number }) {
@@ -50,10 +50,10 @@ export default function AlberoVista({ id, su, giu }: { id: string; su: number; g
         </svg>
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
-      <nav className="ab-linee sotto" aria-label="Altro">
-        <a href={link(`stampa/${p.id}?tipo=clessidra&gen=${Math.max(S, G)}`)}>Stampa o salva in PDF</a>
-        <a href={link(`ventaglio/${p.id}`)}>Antenati a ventaglio</a>
-      </nav>
+      <Indice etichetta="Altro" voci={[
+        { testo: 'Stampa o salva in PDF', href: link(`stampa/${p.id}?tipo=clessidra&gen=${Math.max(S, G)}`) },
+        { testo: 'Antenati a ventaglio', href: link(`ventaglio/${p.id}`) },
+      ]} />
       {scelta && (
         <div className="ab-selezione">
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
