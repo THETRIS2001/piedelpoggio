@@ -30,8 +30,8 @@ export default function Home() {
       </div>
 
       {q.trim().length >= 2 ? (
-        <section>
-          <h2 className="ab-h2">{ris.length ? `${ris.length === 60 ? 'Più di 60' : ris.length} ${ris.length === 1 ? 'persona trovata' : 'persone trovate'}` : 'Nessuno trovato'}</h2>
+        <section className="ab-sez prima">
+          <h2 className="ab-h3">{ris.length ? `${ris.length === 60 ? 'Più di 60' : ris.length} ${ris.length === 1 ? 'persona trovata' : 'persone trovate'}` : 'Nessuno trovato'}</h2>
           <div className="ab-griglia">
             {ris.map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}
           </div>
@@ -65,13 +65,13 @@ export default function Home() {
             <a href={link('doppioni')}><b>Doppioni</b><span>Persone forse inserite due volte</span><i aria-hidden="true" /></a>
           </div>
           {piùVecchi.length > 0 && (
-            <section>
-              <h2 className="ab-h2">I più antichi conosciuti</h2>
+            <section className="ab-sez">
+              <h2 className="ab-h3">I più antichi conosciuti</h2>
               <div className="ab-griglia">{piùVecchi.map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}</div>
             </section>
           )}
-          <section>
-            <h2 className="ab-h2">Aggiunti di recente</h2>
+          <section className="ab-sez">
+            <h2 className="ab-h3">Aggiunti di recente</h2>
             <div className="ab-griglia">{ultime.map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}</div>
           </section>
         </>
