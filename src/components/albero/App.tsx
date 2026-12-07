@@ -16,13 +16,10 @@ import { Doppioni, Unisci } from './Doppioni';
 import Storico from './Storico';
 import Stampa from './Stampa';
 
-const TESTO = 'albero-pdp-testo';
-
 export default function App() {
   useAggiornamentoPeriodico();
   const { grafo: g, errore, caricando } = useAlbero();
   const rotta = useRotta();
-  const [testo, setTesto] = useState<string>(() => { try { return localStorage.getItem(TESTO) || '1'; } catch { return '1'; } });
   const [chiediNome, setChiediNome] = useState<{ risolvi: (n: string | null) => void } | null>(null);
   const radice = useRef<HTMLDivElement>(null);
   const primo = useRef(true);
@@ -30,7 +27,6 @@ export default function App() {
   useEffect(() => {
     registraRichiestaNome(() => new Promise((risolvi) => setChiediNome({ risolvi })));
   }, []);
-  useEffect(() => { try { localStorage.setItem(TESTO, testo); } catch {} }, [testo]);
 
   // cambiando vista si torna all'inizio dell'app (non della pagina, che ha la testata grande)
   const chiave = rotta.parti.join('/');
@@ -70,7 +66,7 @@ export default function App() {
 
   const scheda = (k: string) => (p0 || '') === k || (k === '' && !p0) ? 'on' : '';
   return (
-    <div className={`alb t${testo}`} ref={radice}>
+    <div className="alb" ref={radice}>
       <nav className="ab-nav" aria-label="Sezioni dell'albero">
         <div className="ab-nav-s">
           <a className={scheda('')} href={link('')}>Cerca</a>
@@ -79,12 +75,6 @@ export default function App() {
           <a className={scheda('doppioni') || scheda('unisci')} href={link('doppioni')}>Doppioni</a>
           <a className={scheda('storico')} href={link('storico')}>Storico</a>
           <a className={`ab-nav-agg ${scheda('nuova')}`} href={link('nuova')}>+ Aggiungi persona</a>
-        </div>
-        <div className="ab-testo" role="group" aria-label="Grandezza del testo">
-          <span>Testo</span>
-          {['1', '2', '3'].map((t) => (
-            <button key={t} type="button" className={testo === t ? 'on' : ''} aria-pressed={testo === t} onClick={() => setTesto(t)} style={{ fontSize: `${14 + Number(t) * 3}px` }} aria-label={t === '1' ? 'Testo normale' : t === '2' ? 'Testo grande' : 'Testo molto grande'}>A</button>
-          ))}
         </div>
       </nav>
       <div className="ab-corpo">{vista}</div>

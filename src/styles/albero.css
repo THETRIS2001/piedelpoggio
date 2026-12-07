@@ -4,7 +4,7 @@
    - La parentela in corsivo, come le note a margine dei registri ("il padre", "la sorella").
    - I ritratti come vecchie stampe col bordo di carta; senza foto, il monogramma.
    - Un solo vezzo: la foto principale montata con gli angolini dell'album.
-   Testo regolabile (A, A, A), comandi alti almeno 48px, contrasto alto: deve andar bene anche ai nonni. */
+   Stesse dimensioni di testo delle altre pagine; comandi alti almeno 48px, contrasto alto. */
 
 .alb-sez { padding-top: clamp(36px, 6vh, 70px); }
 .alb {
@@ -14,11 +14,9 @@
   --tenue: color-mix(in srgb, var(--ink) 62%, transparent);
   --freccia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E");
   --freccia-scura: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E");
-  font-family: var(--f-text); font-size: 18px; line-height: 1.45; color: var(--ink);
+  font-family: var(--f-text); font-size: 17px; line-height: 1.5; color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.alb.t2 { font-size: 20.5px; }
-.alb.t3 { font-size: 23.5px; }
 .alb *, .alb *::before, .alb *::after { box-sizing: border-box; }
 .alb a { color: inherit; }
 .alb p a, .ab-nota a { color: var(--acc); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
@@ -38,10 +36,6 @@ html.ab-bloccato { overflow: hidden; }
 .ab-nav-s a:hover { color: var(--ink); }
 .ab-nav-s a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .ab-nav-s a.ab-nav-agg { color: var(--acc-ink); background: var(--acc); border-radius: 10px 10px 0 0; padding: 0 1em; border-bottom-color: var(--acc); }
-.ab-testo { display: flex; align-items: baseline; gap: 2px; padding-bottom: 10px; font-size: 14px; color: var(--tenue); }
-.ab-testo span { margin-right: 6px; }
-.ab-testo button { min-width: 40px; height: 40px; border: 0; background: none; color: var(--tenue); font-family: var(--f-display); font-weight: 900; cursor: pointer; border-bottom: 2px solid transparent; }
-.ab-testo button.on { color: var(--ink); border-bottom-color: var(--ink); }
 
 /* ---------- testi ---------- */
 .ab-h2 { font-weight: 900; font-stretch: 68%; font-size: clamp(32px, 3.6vw, 56px); line-height: .92; margin: 0 0 .45em; letter-spacing: -.005em; }
@@ -380,11 +374,6 @@ textarea.ab-input { min-height: 100px; resize: vertical; }
 
 /* ---------- telefono ---------- */
 @media (max-width: 760px) {
-  .alb { font-size: 17.5px; }
-  .alb.t2 { font-size: 20px; }
-  .alb.t3 { font-size: 22.5px; }
-  .ab-nav { flex-direction: column-reverse; align-items: stretch; gap: 0; }
-  .ab-testo { justify-content: flex-end; padding-bottom: 0; }
   .ab-due, .ab-modulo-g, .ab-coppia-p, .ab-confronto, .ab-comandi { grid-template-columns: 1fr; }
   .ab-comandi .ab-btn { width: 100%; }
   .ab-sugg { position: static; order: -1; }
