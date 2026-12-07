@@ -137,6 +137,22 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
       into.set(gn, p ? [Math.min(p[0], l + off), Math.max(p[1], r + off)] : [l + off, r + off]);
     }
   };
+  // punti esatti delle linee dentro una coppia: il centro di una persona, o il mezzo tra marito e moglie
+  const centroMembro = (u: Unita, i: number) => { let x = 0; for (let j = 0; j < i; j++) x += lw(u.membri[j]) + GC; return x + lw(u.membri[i]) / 2; };
+  const daGenitori = (m: string, u: Unita) => { const q = g.get(m)!; return [q.padre_id, q.madre_id].filter((x): x is string => !!x && unitaDi.get(x) === u.n); };
+  const ancoraSu = (u: Unita, c: Unita) => {
+    for (const m of c.membri) {
+      const idx = daGenitori(m, u).map((x) => u.membri.indexOf(x)).sort((a, b) => a - b);
+      if (!idx.length) continue;
+      if (idx.length === 2 && idx[1] - idx[0] === 1) return centroMembro(u, idx[0]) + lw(u.membri[idx[0]]) / 2 + GC / 2;
+      return centroMembro(u, idx[0]);
+    }
+    return u.w / 2;
+  };
+  const ancoraGiu = (c: Unita, u: Unita) => {
+    const i = c.membri.findIndex((m) => daGenitori(m, u).length > 0);
+    return i < 0 ? c.w / 2 : centroMembro(c, i);
+  };
   const disponi = (u: Unita): Contorno => {
     const kids = figliT.get(u.n) || [];
     if (!kids.length) return new Map([[u.gen, [0, u.w]]]);
@@ -149,8 +165,13 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
       if (!insieme) insieme = new Map();
       unisci(insieme, cc, off);
     }
-    const c0 = offs[0] + kids[0].w / 2, c1 = offs[offs.length - 1] + kids[kids.length - 1].w / 2;
-    const px = (c0 + c1) / 2 - u.w / 2;
+    // i genitori stanno esattamente sopra il mezzo dei figli: con un figlio solo la linea scende dritta
+    const punti = kids.map((c, i) => offs[i] + ancoraGiu(c, u));
+    let mezzo = (punti[0] + punti[punti.length - 1]) / 2;
+    // se un figlio cade quasi sotto il mezzo, i genitori vanno proprio sopra di lui: niente gradini nella linea
+    const vicino = punti.reduce((m, x) => (Math.abs(x - mezzo) < Math.abs(m - mezzo) ? x : m), punti[0]);
+    if (Math.abs(vicino - mezzo) < 40) mezzo = vicino;
+    const px = mezzo - ancoraSu(u, kids[0]);
     kids.forEach((c, i) => rel.set(c.n, offs[i] - px));
     const tutto: Contorno = new Map([[u.gen, [0, u.w]]]);
     unisci(tutto, insieme!, -px);
@@ -264,6 +285,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
       break;
     }
   }
+  disponiTutto();
   const gens = [...new Set(unita.map((u) => u.gen))].sort((a, b) => a - b);
 
   // 5) famiglie (genitori → figli): ognuna ha la sua linea orizzontale; se due linee si toccherebbero,
