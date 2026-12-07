@@ -1,0 +1,234 @@
+// Il grafo delle parentele, costruito dai dati: chi è figlio di chi, chi è sposato con chi.
+// Usato nel browser per tutte le viste e sul server per il contesto da dare all'IA.
+
+import type { Persona, Unione, Media, Tag, Decisione, Dataset } from './tipi';
+import { anno, ANNO_OGGI } from './date';
+import { testoRicerca } from './nomi';
+
+export class Grafo {
+  persone = new Map<string, Persona>();
+  unioniDi = new Map<string, Unione[]>();
+  figliDi = new Map<string, Persona[]>();
+  unioni: Unione[] = [];
+  media = new Map<string, Media>();
+  mediaDi = new Map<string, Media[]>();
+  personeInMedia = new Map<string, string[]>();
+  decisioni = new Set<string>();
+  unite: Record<string, string> = {};
+  ricerca = new Map<string, string>();
+  v = 0;
+
+  constructor(d: Partial<Dataset>) {
+    this.v = d.v || 0;
+    this.unite = d.unite || {};
+    for (const p of d.persone || []) if (!p.eliminato) this.persone.set(p.id, p);
+    for (const p of this.persone.values()) {
+      for (const gid of [p.padre_id, p.madre_id]) {
+        if (gid && this.persone.has(gid)) {
+          const l = this.figliDi.get(gid) || [];
+          l.push(p);
+          this.figliDi.set(gid, l);
+        }
+      }
+      this.ricerca.set(p.id, testoRicerca(p.nome, p.cognome));
+    }
+    for (const l of this.figliDi.values()) l.sort(perNascita);
+    for (const u of d.unioni || []) {
+      if (u.eliminato) continue;
+      if (!u.a_id || !u.b_id || !this.persone.has(u.a_id) || !this.persone.has(u.b_id)) continue;
+      this.unioni.push(u);
+      for (const id of [u.a_id, u.b_id]) {
+        const l = this.unioniDi.get(id) || [];
+        l.push(u);
+        this.unioniDi.set(id, l);
+      }
+    }
+    for (const l of this.unioniDi.values()) l.sort((x, y) => (anno(x.data) ?? 9999) - (anno(y.data) ?? 9999));
+    for (const m of d.media || []) if (!m.eliminato) this.media.set(m.id, m);
+    for (const t of (d.tag || []) as Tag[]) {
+      if (t.eliminato) continue;
+      const m = this.media.get(t.media_id);
+      if (!m || !this.persone.has(t.persona_id)) continue;
+      const l = this.mediaDi.get(t.persona_id) || [];
+      l.push(m);
+      this.mediaDi.set(t.persona_id, l);
+      const lp = this.personeInMedia.get(t.media_id) || [];
+      lp.push(t.persona_id);
+      this.personeInMedia.set(t.media_id, lp);
+    }
+    for (const x of (d.decisioni || []) as Decisione[]) if (!x.eliminato) this.decisioni.add(coppia(x.a_id, x.b_id));
+  }
+
+  get(id: string | null | undefined): Persona | undefined {
+    if (!id) return undefined;
+    return this.persone.get(id);
+  }
+  padre(p: Persona) { return this.get(p.padre_id); }
+  madre(p: Persona) { return this.get(p.madre_id); }
+  genitori(p: Persona): Persona[] { return [this.padre(p), this.madre(p)].filter(Boolean) as Persona[]; }
+  figli(p: Persona): Persona[] { return this.figliDi.get(p.id) || []; }
+  coniugi(p: Persona): { coniuge: Persona; unione: Unione }[] {
+    return (this.unioniDi.get(p.id) || []).map((u) => ({ coniuge: this.get(u.a_id === p.id ? u.b_id : u.a_id)!, unione: u }));
+  }
+  /** Fratelli pieni (stessi due genitori) e per parte di un solo genitore. */
+  fratelli(p: Persona): { pieni: Persona[]; mezzi: Persona[] } {
+    const visti = new Set<string>([p.id]);
+    const pieni: Persona[] = [], mezzi: Persona[] = [];
+    for (const g of this.genitori(p)) {
+      for (const f of this.figli(g)) {
+        if (visti.has(f.id)) continue;
+        visti.add(f.id);
+        const stessoPadre = !!p.padre_id && f.padre_id === p.padre_id;
+        const stessaMadre = !!p.madre_id && f.madre_id === p.madre_id;
+        const entrambi = (!p.padre_id || stessoPadre) && (!p.madre_id || stessaMadre) && (stessoPadre || stessaMadre);
+        const altroGenitoreDiverso = (p.padre_id && f.padre_id && f.padre_id !== p.padre_id) || (p.madre_id && f.madre_id && f.madre_id !== p.madre_id);
+        (entrambi && !altroGenitoreDiverso ? pieni : mezzi).push(f);
+      }
+    }
+    return { pieni: pieni.sort(perNascita), mezzi: mezzi.sort(perNascita) };
+  }
+  /** Figli raggruppati per l'altro genitore (le famiglie di una persona). */
+  famiglie(p: Persona): { altro: Persona | null; unione: Unione | null; figli: Persona[] }[] {
+    const out = new Map<string, { altro: Persona | null; unione: Unione | null; figli: Persona[] }>();
+    for (const { coniuge, unione } of this.coniugi(p)) out.set(coniuge.id, { altro: coniuge, unione, figli: [] });
+    for (const f of this.figli(p)) {
+      const altroId = f.padre_id === p.id ? f.madre_id : f.padre_id;
+      const altro = this.get(altroId) || null;
+      const k = altro ? altro.id : '';
+      if (!out.has(k)) out.set(k, { altro, unione: null, figli: [] });
+      out.get(k)!.figli.push(f);
+    }
+    return [...out.values()];
+  }
+  /** Antenati con la distanza minima (1 = genitore). */
+  antenati(id: string, maxGen = 99): Map<string, number> {
+    const dist = new Map<string, number>();
+    let livello = [id];
+    for (let g = 1; g <= maxGen && livello.length; g++) {
+      const prossimo: string[] = [];
+      for (const x of livello) {
+        const p = this.get(x);
+        if (!p) continue;
+        for (const gid of [p.padre_id, p.madre_id]) {
+          if (gid && this.persone.has(gid) && !dist.has(gid) && gid !== id) {
+            dist.set(gid, g);
+            prossimo.push(gid);
+          }
+        }
+      }
+      livello = prossimo;
+    }
+    return dist;
+  }
+  discendenti(id: string, maxGen = 99): Map<string, number> {
+    const dist = new Map<string, number>();
+    let livello = [id];
+    for (let g = 1; g <= maxGen && livello.length; g++) {
+      const prossimo: string[] = [];
+      for (const x of livello) {
+        for (const f of this.figliDi.get(x) || []) {
+          if (!dist.has(f.id) && f.id !== id) { dist.set(f.id, g); prossimo.push(f.id); }
+        }
+      }
+      livello = prossimo;
+    }
+    return dist;
+  }
+  èAntenato(a: string, di: string): boolean {
+    return this.antenati(di).has(a);
+  }
+
+  /** Anno di nascita: quello scritto, oppure (stimato=true) dedotto da genitori, figli, coniugi o morte. */
+  annoNascita(p: Persona, stimato = false): number | null {
+    const a = anno(p.nascita);
+    if (a != null || !stimato) return a;
+    return this.stima(p);
+  }
+  private stime = new Map<string, number | null>();
+  stima(p: Persona): number | null {
+    if (this.stime.has(p.id)) return this.stime.get(p.id)!;
+    this.stime.set(p.id, null); // contro i giri
+    let r: number | null = null;
+    const figli = this.figli(p).map((f) => anno(f.nascita)).filter((x): x is number => x != null);
+    const genitori = this.genitori(p).map((g) => anno(g.nascita)).filter((x): x is number => x != null);
+    const coniugi = this.coniugi(p).map((c) => anno(c.coniuge.nascita)).filter((x): x is number => x != null);
+    const fr = this.fratelli(p).pieni.map((f) => anno(f.nascita)).filter((x): x is number => x != null);
+    if (fr.length) r = Math.round(fr.reduce((s, x) => s + x, 0) / fr.length);
+    else if (figli.length) r = Math.min(...figli) - 28;
+    else if (genitori.length) r = Math.max(...genitori) + 28;
+    else if (coniugi.length) r = coniugi[0];
+    else if (anno(p.morte) != null) r = anno(p.morte)! - 60;
+    this.stime.set(p.id, r);
+    return r;
+  }
+
+  /** true vivo, false morto, null non si sa. */
+  vivo(p: Persona): boolean | null {
+    if (p.morte || p.vivo === 'no') return false;
+    if (p.vivo === 'si') return true;
+    const a = this.annoNascita(p, true);
+    if (a != null && a < ANNO_OGGI - 105) return false;
+    return null;
+  }
+
+  cerca(q: string, limite = 50): Persona[] {
+    const t = testoRicerca(q, '').split(' ').filter(Boolean);
+    if (!t.length) return [];
+    const out: { p: Persona; s: number }[] = [];
+    for (const [id, testo] of this.ricerca) {
+      const parole = testo.split(' ');
+      let ok = true, s = 0;
+      for (const w of t) {
+        if (/^\d{3,4}$/.test(w)) {
+          const p = this.persone.get(id)!;
+          const a = anno(p.nascita);
+          if (a == null || Math.abs(a - Number(w)) > 3) { ok = false; break; }
+          s += 1; continue;
+        }
+        const i = parole.findIndex((pw) => pw.startsWith(w));
+        if (i < 0) { ok = false; break; }
+        s += parole[i] === w ? 2 : 1;
+      }
+      if (ok) out.push({ p: this.persone.get(id)!, s });
+    }
+    out.sort((a, b) => b.s - a.s || perNascita(a.p, b.p));
+    return out.slice(0, limite).map((x) => x.p);
+  }
+}
+
+export function coppia(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+export function perNascita(a: Persona, b: Persona): number {
+  const x = anno(a.nascita), y = anno(b.nascita);
+  if (x == null && y == null) return (a.nome || '').localeCompare(b.nome || '');
+  if (x == null) return 1;
+  if (y == null) return -1;
+  return x - y || String(a.nascita).localeCompare(String(b.nascita));
+}
+
+export function nomeCompleto(p: Persona | null | undefined): string {
+  if (!p) return '';
+  return `${p.nome || ''} ${p.cognome || ''}`.replace(/\s+/g, ' ').trim() || 'Senza nome';
+}
+
+/** "1823–1890", "n. 1823", "† 1890", con "c." se incerte. */
+export function anni(p: Persona, g?: Grafo): string {
+  const n = anno(p.nascita), m = anno(p.morte);
+  const nq = p.nascita_q === 'circa' ? 'c. ' : p.nascita_q === 'prima' ? 'ante ' : p.nascita_q === 'dopo' ? 'post ' : '';
+  const mq = p.morte_q === 'circa' ? 'c. ' : p.morte_q === 'prima' ? 'ante ' : p.morte_q === 'dopo' ? 'post ' : '';
+  if (n != null && m != null) return `${nq}${n} – ${mq}${m}`;
+  if (n != null) return g && g.vivo(p) === false ? `${nq}${n} – ?` : `n. ${nq}${n}`;
+  if (m != null) return `† ${mq}${m}`;
+  return '';
+}
+
+/** "figlio di Pietro e Maria" / "figlia di Pietro". */
+export function figlioDi(g: Grafo, p: Persona): string {
+  const pa = g.padre(p), ma = g.madre(p);
+  if (!pa && !ma) return '';
+  const f = p.sesso === 'F' ? 'figlia' : 'figlio';
+  if (pa && ma) return `${f} di ${pa.nome || '?'} e ${ma.nome || '?'} ${ma.cognome || ''}`.trim();
+  return `${f} di ${nomeCompleto(pa || ma)}`;
+}

@@ -17,6 +17,7 @@ export const MENU: MenuGroup[] = [
     t: "Conoscere",
     l: [
       ["La storia", "/info/storia"],
+      ["Albero genealogico", "/info/albero"],
       ["Il terremoto del 1703", "/info/terremoto-1703"],
       ["Sentieri e territorio", "/info/montagna-sentieri"],
       ["Università Agraria", "/info/universita-agraria"],

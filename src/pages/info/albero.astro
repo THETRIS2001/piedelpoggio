@@ -1,0 +1,58 @@
+---
+// Albero genealogico di Piedelpoggio: lo costruiscono insieme i paesani, dal Seicento a oggi.
+// La pagina è statica; l'app (React) carica i dati da /api/albero/* e salva ogni modifica nello storico.
+export const prerender = true;
+import PageLayout from "../../layouts/PageLayout.astro";
+import PageHero from "../../components/site/PageHero.astro";
+import App from "../../components/albero/App.tsx";
+import "../../styles/albero.css";
+
+const foto = [
+  { src: "/albero/nonni.webp", w: 566, h: 747, alt: "Un uomo col cappello e una donna con lo scialle, in posa davanti a una casa", r: -3 },
+  { src: "/albero/bambini.webp", w: 566, h: 739, alt: "Due bambini col grembiule bianco davanti a un muro di pietra", r: 2.5 },
+  { src: "/albero/ragazzi.webp", w: 566, h: 359, alt: "Cinque ragazzi e una ragazza in posa nel prato davanti a una casa", r: -1.5 },
+  { src: "/albero/ragazze.webp", w: 566, h: 824, alt: "Quattro ragazze in un prato, con le pecore dietro", r: 3 },
+  { src: "/albero/gruppo.webp", w: 566, h: 436, alt: "Un grande gruppo di giovani del paese in una vecchia foto", r: -2 },
+];
+---
+<PageLayout
+  title="Albero genealogico"
+  description="L'albero genealogico di Piedelpoggio: le famiglie del paese dal Seicento a oggi, costruito insieme dai paesani. Cerca i tuoi antenati e scopri come siete parenti."
+  theme="prato"
+>
+  <PageHero
+    title={"Albero\ngenealogico"}
+    fitw="58%"
+    dark
+    cut={{ src: "cut-albero-famiglia", alt: "Una vecchia foto di famiglia: tre generazioni in posa nello studio del fotografo", ws: [551, 945], h: "46vh", w: "90vw" }}
+  >
+    <div class="btns mt-m" data-up>
+      <a class="btn down" href="#albero">Apri l'albero</a>
+    </div>
+  </PageHero>
+
+  <section class="sec s-bg alb-sez" id="albero" aria-label="Albero genealogico">
+    <div class="wrap">
+      <App client:only="react" />
+      <noscript><p>Per usare l'albero genealogico serve JavaScript attivo nel browser.</p></noscript>
+    </div>
+  </section>
+
+  <section class="sec s-dark alb-eravamo" aria-label="Come eravamo">
+    <div class="wrap">
+      <p class="kicker k-acc" data-up>Come eravamo</p>
+      <h2 class="alb-eravamo-t" data-split>Dietro ogni nome, una faccia</h2>
+      <p class="alb-eravamo-p" data-up>Hai vecchie foto di famiglia, atti di battesimo o di matrimonio? Caricali nella scheda della persona: restano nell'albero per chi verrà dopo.</p>
+      <div class="alb-polaroid" data-stagger>
+        {foto.map((f) => (
+          <figure style={`--r:${f.r}deg`}>
+            <img src={f.src} width={f.w} height={f.h} alt={f.alt} loading="lazy" decoding="async" />
+          </figure>
+        ))}
+      </div>
+      <div class="btns mt-m" data-up>
+        <a class="btn" href="/media/come%20eravamo-DataSconosciuta">Altre foto d'epoca</a>
+      </div>
+    </div>
+  </section>
+</PageLayout>

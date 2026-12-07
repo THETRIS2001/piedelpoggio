@@ -1,0 +1,256 @@
+// Pezzi d'interfaccia comuni: grandi, chiari, con parole al posto delle icone (pensati anche per i più anziani).
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Persona } from '../../lib/albero/tipi';
+import { anni, figlioDi, nomeCompleto, type Grafo } from '../../lib/albero/grafo';
+import { iniziali } from '../../lib/albero/nomi';
+import { MESI, leggiData, componiData } from '../../lib/albero/date';
+import { link, urlFile, useAlbero } from './negozio';
+
+/** Colore stabile per un cognome (stessa famiglia = stesso colore in tutte le viste). */
+export function coloreCognome(c: string): string {
+  const s = (c || '').toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  const tinte = [12, 32, 48, 95, 140, 168, 195, 215, 250, 285, 320, 345];
+  return `hsl(${tinte[h % tinte.length]} 52% ${s ? 44 : 60}%)`;
+}
+
+/** Ritratto come una vecchia stampa (bordo di carta). Senza foto: il monogramma, come inciso. */
+export function Ritratto({ p, g, grande = false }: { p: Persona; g: Grafo; grande?: boolean }) {
+  const m = p.foto_id ? g.media.get(p.foto_id) : undefined;
+  const cls = `ab-rit${grande ? ' grande' : ''}${m ? '' : ' vuoto'}`;
+  if (m) return <span className={cls}><img src={urlFile(m, !grande)} alt="" loading="lazy" /></span>;
+  return <span className={cls} aria-hidden="true"><span>{iniziali(p.nome, p.cognome)}</span></span>;
+}
+
+export function CartaPersona({ p, g, etichetta, sotto, onClick, href, piccola = false, evidenzia = false, children }: {
+  p: Persona; g: Grafo; etichetta?: string; sotto?: ReactNode; onClick?: () => void; href?: string; piccola?: boolean; evidenzia?: boolean; children?: ReactNode;
+}) {
+  const vivo = g.vivo(p);
+  const corpo = (
+    <>
+      <Ritratto p={p} g={g} />
+      <span className="ab-carta-t">
+        {etichetta && <i className="ab-ruolo">{etichetta}</i>}
+        <b>{nomeCompleto(p)}</b>
+        <span className="ab-anni">{anni(p, g)}{vivo === true ? (anni(p, g) ? ' · vivente' : 'vivente') : ''}</span>
+        {sotto && <span className="ab-sotto">{sotto}</span>}
+      </span>
+      {!onClick && <span className="ab-freccia" aria-hidden="true" />}
+      {children}
+    </>
+  );
+  const cls = `ab-carta${piccola ? ' piccola' : ''}${evidenzia ? ' evid' : ''}`;
+  if (onClick) return <button type="button" className={cls} onClick={onClick}>{corpo}</button>;
+  return <a className={cls} href={href ?? link(`p/${p.id}`)}>{corpo}</a>;
+}
+
+export function CartaAggiungi({ testo, href, onClick }: { testo: string; href?: string; onClick?: () => void }) {
+  const corpo = <><span className="ab-rit vuoto agg" aria-hidden="true"><span>+</span></span><b>{testo}</b></>;
+  if (onClick) return <button type="button" className="ab-carta ab-agg" onClick={onClick}>{corpo}</button>;
+  return <a className="ab-carta ab-agg" href={href}>{corpo}</a>;
+}
+
+export function Modale({ titolo, onChiudi, children, larga = false }: { titolo: string; onChiudi: () => void; children: ReactNode; larga?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onChiudi(); };
+    document.addEventListener('keydown', k);
+    const prima = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>('input, button, select, textarea')?.focus();
+    document.documentElement.classList.add('ab-bloccato');
+    return () => { document.removeEventListener('keydown', k); prima?.focus?.(); document.documentElement.classList.remove('ab-bloccato'); };
+  }, []);
+  return (
+    <div className="ab-velo" onMouseDown={(e) => { if (e.target === e.currentTarget) onChiudi(); }}>
+      <div className={`ab-modale${larga ? ' larga' : ''}`} role="dialog" aria-modal="true" aria-label={titolo} ref={ref}>
+        <div className="ab-modale-t">
+          <h3>{titolo}</h3>
+          <button type="button" className="ab-x" onClick={onChiudi}>Chiudi</button>
+        </div>
+        <div className="ab-modale-c">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Campo di ricerca che propone persone mentre si scrive. */
+export function ScegliPersona({ onScegli, escludi = [], segnaposto = 'Scrivi nome e cognome…', autofocus = false }: {
+  onScegli: (p: Persona) => void; escludi?: string[]; segnaposto?: string; autofocus?: boolean;
+}) {
+  const { grafo: g } = useAlbero();
+  const [q, setQ] = useState('');
+  const ris = useMemo(() => (g && q.trim().length >= 2 ? g.cerca(q, 12).filter((p) => !escludi.includes(p.id)) : []), [g, q, escludi.join(',')]);
+  if (!g) return null;
+  return (
+    <div className="ab-scegli">
+      <input className="ab-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={segnaposto} autoFocus={autofocus} aria-label={segnaposto} />
+      {ris.length > 0 && (
+        <div className="ab-scegli-lista">
+          {ris.map((p) => (
+            <CartaPersona key={p.id} p={p} g={g} piccola sotto={figlioDi(g, p)} onClick={() => { onScegli(p); setQ(''); }} />
+          ))}
+        </div>
+      )}
+      {q.trim().length >= 2 && !ris.length && <p className="ab-nota">Nessuno trovato con «{q}».</p>}
+    </div>
+  );
+}
+
+/** Data a tre caselle (giorno, mese, anno) + "è una data approssimativa". */
+export function CampoData({ etichetta, valore, q, onChange }: { etichetta: string; valore: string; q: string; onChange: (v: string, q: string, valida: boolean) => void }) {
+  const d0 = leggiData(valore);
+  const [g, setG] = useState(d0.giorno ? String(d0.giorno) : '');
+  const [m, setM] = useState(d0.mese ? String(d0.mese) : '');
+  const [a, setA] = useState(d0.anno ? String(d0.anno) : '');
+  const [qq, setQq] = useState(q || '');
+  const aggiorna = (ng: string, nm: string, na: string, nq: string) => {
+    setG(ng); setM(nm); setA(na); setQq(nq);
+    const v = componiData(ng, nm, na);
+    onChange(v ?? '', nq, v !== null);
+  };
+  const errore = componiData(g, m, a) === null;
+  return (
+    <fieldset className="ab-data">
+      <legend>{etichetta}</legend>
+      <div className="ab-data-r">
+        <label><span>Giorno</span><input className="ab-input" inputMode="numeric" maxLength={2} value={g} onChange={(e) => aggiorna(e.target.value.replace(/\D/g, ''), m, a, qq)} placeholder="gg" /></label>
+        <label><span>Mese</span>
+          <select className="ab-input" value={m} onChange={(e) => aggiorna(g, e.target.value, a, qq)}>
+            <option value="">—</option>
+            {MESI.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
+          </select>
+        </label>
+        <label className="anno"><span>Anno</span><input className="ab-input" inputMode="numeric" maxLength={4} value={a} onChange={(e) => aggiorna(g, m, e.target.value.replace(/\D/g, ''), qq)} placeholder="es. 1850" /></label>
+      </div>
+      <div className="ab-scelte piccole">
+        {[['', 'Data sicura'], ['circa', 'Più o meno'], ['prima', 'Prima di'], ['dopo', 'Dopo il']].map(([v, t]) => (
+          <button type="button" key={v} className={qq === v ? 'on' : ''} aria-pressed={qq === v} onClick={() => aggiorna(g, m, a, v)}>{t}</button>
+        ))}
+      </div>
+      {errore && <p className="ab-err">Controlla la data: scrivi almeno l'anno (4 cifre). Se non la sai, lascia tutto vuoto.</p>}
+    </fieldset>
+  );
+}
+
+export function Scelte<T extends string>({ valore, opzioni, onChange, etichetta }: { valore: T; opzioni: [T, string][]; onChange: (v: T) => void; etichetta: string }) {
+  return (
+    <div className="ab-campo">
+      <span className="ab-lab">{etichetta}</span>
+      <div className="ab-scelte" role="group" aria-label={etichetta}>
+        {opzioni.map(([v, t]) => (
+          <button type="button" key={v} className={valore === v ? 'on' : ''} aria-pressed={valore === v} onClick={() => onChange(v)}>{t}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Barra({ punteggio }: { punteggio: number }) {
+  const liv = punteggio >= 75 ? 'alta' : punteggio >= 55 ? 'media' : 'bassa';
+  const t = liv === 'alta' ? 'Molto probabile' : liv === 'media' ? 'Possibile' : 'Poco probabile';
+  return (
+    <span className={`ab-prob ${liv}`}>
+      <span className="ab-prob-b"><i style={{ width: `${punteggio}%` }} /></span>
+      <span>{t} ({punteggio}%)</span>
+    </span>
+  );
+}
+
+export function quandoBreve(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
+}
+
+/** Spostamento e zoom con dito, mouse e rotellina; più i pulsanti + e − per chi non sa fare il "pizzico". */
+export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
+  const [t, setT] = useState(iniziale);
+  const ref = useRef<HTMLDivElement>(null);
+  const tRef = useRef(t);
+  tRef.current = t;
+  const mosso = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const punti = new Map<number, { x: number; y: number }>();
+    let inizio: { d: number; k: number; cx: number; cy: number; t: typeof t } | null = null;
+    let ultimo: { x: number; y: number } | null = null;
+    let totale = 0;
+    const giu = (e: PointerEvent) => {
+      if ((e.target as HTMLElement).closest('button, a, input, select')) return;
+      el.setPointerCapture(e.pointerId);
+      punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      ultimo = { x: e.clientX, y: e.clientY };
+      totale = 0;
+      mosso.current = false;
+      if (punti.size === 2) {
+        const [a, b] = [...punti.values()];
+        const r = el.getBoundingClientRect();
+        inizio = { d: Math.hypot(a.x - b.x, a.y - b.y), k: tRef.current.k, cx: (a.x + b.x) / 2 - r.left, cy: (a.y + b.y) / 2 - r.top, t: tRef.current };
+      }
+    };
+    const muovi = (e: PointerEvent) => {
+      if (!punti.has(e.pointerId)) return;
+      punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (punti.size === 2 && inizio) {
+        const [a, b] = [...punti.values()];
+        const k = Math.min(3, Math.max(0.15, inizio.k * (Math.hypot(a.x - b.x, a.y - b.y) / inizio.d)));
+        const s = k / inizio.t.k;
+        setT({ k, x: inizio.cx - (inizio.cx - inizio.t.x) * s, y: inizio.cy - (inizio.cy - inizio.t.y) * s });
+        mosso.current = true;
+        return;
+      }
+      if (ultimo) {
+        const dx = e.clientX - ultimo.x, dy = e.clientY - ultimo.y;
+        totale += Math.abs(dx) + Math.abs(dy);
+        if (totale > 6) mosso.current = true;
+        ultimo = { x: e.clientX, y: e.clientY };
+        setT((o) => ({ ...o, x: o.x + dx, y: o.y + dy }));
+      }
+    };
+    const su = (e: PointerEvent) => { punti.delete(e.pointerId); if (punti.size < 2) inizio = null; if (!punti.size) ultimo = null; else ultimo = [...punti.values()][0]; };
+    const rotella = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const cx = e.clientX - r.left, cy = e.clientY - r.top;
+      setT((o) => {
+        const k = Math.min(3, Math.max(0.15, o.k * Math.exp(-e.deltaY * 0.0015)));
+        const s = k / o.k;
+        return { k, x: cx - (cx - o.x) * s, y: cy - (cy - o.y) * s };
+      });
+    };
+    el.addEventListener('pointerdown', giu);
+    el.addEventListener('pointermove', muovi);
+    el.addEventListener('pointerup', su);
+    el.addEventListener('pointercancel', su);
+    el.addEventListener('wheel', rotella, { passive: false });
+    return () => {
+      el.removeEventListener('pointerdown', giu);
+      el.removeEventListener('pointermove', muovi);
+      el.removeEventListener('pointerup', su);
+      el.removeEventListener('pointercancel', su);
+      el.removeEventListener('wheel', rotella);
+    };
+  }, []);
+  const zoom = (f: number) => {
+    const el = ref.current;
+    const w = el?.clientWidth || 600, h = el?.clientHeight || 400;
+    setT((o) => {
+      const k = Math.min(3, Math.max(0.15, o.k * f));
+      const s = k / o.k;
+      return { k, x: w / 2 - (w / 2 - o.x) * s, y: h / 2 - (h / 2 - o.y) * s };
+    });
+  };
+  return { ref, t, setT, zoom, mosso };
+}
+
+export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centra: () => void }) {
+  return (
+    <div className="ab-zoom">
+      <button type="button" onClick={() => zoom(1.3)} aria-label="Ingrandisci">＋</button>
+      <button type="button" onClick={() => zoom(1 / 1.3)} aria-label="Rimpicciolisci">−</button>
+      <button type="button" onClick={centra}>Centra</button>
+    </div>
+  );
+}
