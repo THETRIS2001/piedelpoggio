@@ -9,14 +9,20 @@ import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, SottoNav, Esp
 import { pdfAlbero } from './pdf';
 import { NodoSvg, W, H, type Nodo } from './disegno';
 
-const GC = 16;   // spazio tra marito e moglie
-const GU = 34;   // spazio tra famiglie vicine
-const GY = 70;   // spazio tra generazioni
-const LH = H + GY;
+const GC = 16;     // spazio tra marito e moglie
+const GF = 24;     // spazio tra fratelli (stessi genitori)
+const GU = 84;     // spazio tra famiglie diverse: ogni gruppo di fratelli resta staccato
+const SOPRA = 24;  // dal fondo dei genitori alla prima linea dei figli
+const SOTTO = 28;  // dall'ultima linea alla cima dei figli
+const CORSIA = 14; // famiglie le cui linee si sovrapporrebbero vanno ad altezze diverse
 const MAX = 2500;
+/** Inchiostri per le linee: famiglie vicine hanno colori diversi, così non si confondono. */
+export const INCHIOSTRI = ['#2f6b4f', '#a2452e', '#2d5a8c', '#8a6a1f', '#7a3d6e', '#4b5560'];
 
 type Unita = { n: number; membri: string[]; gen: number; x: number; w: number; su: number[]; giu: number[] };
-export type DisegnoIntero = { nodi: Nodo[]; archi: string[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number };
+/** Scritta di rimando: chi è sposato in un'altra famiglia non ha una linea lunga, ma due richiami. */
+export type Rimando = { x: number; y: number; testo: string; c: string; centrato?: boolean };
+export type DisegnoIntero = { nodi: Nodo[]; archi: { d: string; c: string }[]; coppie: string[]; rimandi: Rimando[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number };
 
 /** Chi mostrare: i discendenti degli antenati fino a `su` generazioni (con i coniugi); senza persona, tutti. */
 export function scegliPersone(g: Grafo, id: string | null, su: number): Set<string> {
@@ -85,106 +91,197 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
     }
   }
 
-  // 3) ordine dentro ogni generazione: visita in profondità dalle radici, poi baricentri
-  const livelli = new Map<number, Unita[]>();
-  const viste = new Set<number>();
+  // 3) ogni coppia ha UNA famiglia d'origine in cui sta disegnata (quella del marito, o quella che porta
+  //    alla persona scelta); i figli stanno tutti sotto i genitori, a blocchi che non si mescolano
   const anniU = (u: Unita) => Math.min(...u.membri.map((m) => g.annoNascita(g.get(m)!, true) ?? 9999));
-  const visita = (u: Unita) => {
-    if (viste.has(u.n)) return;
-    viste.add(u.n);
-    if (!livelli.has(u.gen)) livelli.set(u.gen, []);
-    livelli.get(u.gen)!.push(u);
-    for (const c of u.giu.map((i) => unita[i]).sort((a, b) => anniU(a) - anniU(b))) visita(c);
+  const famiglia = (pid: string) => {
+    const p = g.get(pid)!;
+    const pa = p.padre_id && S.has(p.padre_id) ? p.padre_id : '', ma = p.madre_id && S.has(p.madre_id) ? p.madre_id : '';
+    return pa || ma ? `${pa}|${ma}` : '';
   };
   const fuocoU = fuoco ? unitaDi.get(fuoco) : undefined;
-  const radici = unita.filter((u) => !u.su.length).sort((a, b) => a.gen - b.gen || anniU(a) - anniU(b));
-  // prima le radici della persona scelta, così la sua famiglia sta al centro dell'attenzione
-  if (fuocoU !== undefined) {
-    const sue = new Set<number>();
-    const sali = (i: number) => { if (sue.has(i)) return; sue.add(i); unita[i].su.forEach(sali); };
-    sali(fuocoU);
-    radici.sort((a, b) => Number(sue.has(b.n)) - Number(sue.has(a.n)));
-  }
-  radici.forEach(visita);
-  unita.forEach(visita);
-  const gens = [...livelli.keys()].sort((a, b) => a - b);
-  const pos = new Map<number, number>();
-  const aggiornaPos = () => { for (const l of livelli.values()) l.forEach((u, i) => pos.set(u.n, i)); };
-  aggiornaPos();
-  const media = (xs: number[], def: number) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : def);
-  // si ordina solo dall'alto in basso: i fratelli restano vicini (stessa chiave, ordine di nascita),
-  // chi ha i genitori in due famiglie diverse (es. una coppia che le unisce) va nel mezzo
-  for (const gn of gens.slice(1)) {
-    const l = livelli.get(gn)!;
-    const prima = new Map(l.map((u, i) => [u.n, i]));
-    const chiave = new Map(l.map((u) => [u.n, u.su.length ? media(u.su.map((k) => pos.get(k)!), 0) : NaN]));
-    // chi non ha genitori in vista resta accanto a chi gli stava a sinistra
-    let ultima = -1;
-    for (const u of l) { const c = chiave.get(u.n)!; if (Number.isNaN(c)) chiave.set(u.n, ultima + 0.001); else ultima = c; }
-    l.sort((a, b) => chiave.get(a.n)! - chiave.get(b.n)! || prima.get(a.n)! - prima.get(b.n)!);
-    l.forEach((u, i) => pos.set(u.n, i));
-  }
-
-  // 4) coordinate: ogni famiglia verso il centro dei suoi genitori (o dei figli), senza sovrapporsi
-  for (const l of livelli.values()) { let x = 0; for (const u of l) { u.x = x; x += u.w + GU; } }
-  const centro = (u: Unita) => u.x + u.w / 2;
-  const sistema = (l: Unita[], voluti: number[]) => {
-    for (let i = 0; i < l.length; i++) {
-      const minimo = i ? l[i - 1].x + l[i - 1].w + GU : -Infinity;
-      l[i].x = Math.max(voluti[i], minimo);
-    }
-    const scarto = media(l.map((u, i) => u.x - voluti[i]), 0);
-    for (const u of l) u.x -= scarto;
-  };
-  for (let giro = 0; giro < 10; giro++) {
-    const giu = giro % 2 === 0;
-    for (const gn of giu ? gens : [...gens].reverse()) {
-      const l = livelli.get(gn)!;
-      const voluti = l.map((u) => {
-        const vicini = (giu ? u.su : u.giu).map((k) => centro(unita[k]));
-        return (vicini.length ? media(vicini, 0) : centro(u)) - u.w / 2;
-      });
-      sistema(l, voluti);
-    }
-  }
-
-  // 5) nodi, matrimoni, linee genitori → figli
-  const posX = new Map<string, number>();
-  const nodi: Nodo[] = [];
+  const sue = new Set<number>();
+  if (fuocoU !== undefined) { const sali = (i: number) => { if (sue.has(i)) return; sue.add(i); unita[i].su.forEach(sali); }; sali(fuocoU); }
+  const primario = new Map<number, number>();
+  const figliT = new Map<number, Unita[]>();
   for (const u of unita) {
-    u.membri.forEach((m, i) => {
-      const x = u.x + i * (W + GC) + W / 2, y = u.gen * LH;
-      posX.set(m, x);
-      nodi.push({ k: m, id: m, p: g.get(m), x, y, centro: m === fuoco });
-    });
+    const ok = u.su.filter((k) => unita[k].gen < u.gen);
+    if (!ok.length) continue;
+    const k = ok.find((x) => sue.has(x)) ?? ok[0];
+    primario.set(u.n, k);
+    if (!figliT.has(k)) figliT.set(k, []);
+    figliT.get(k)!.push(u);
   }
+  // figli in ordine: prima per coppia di genitori (se più matrimoni), poi per nascita
+  for (const l of figliT.values()) {
+    const fam = (u: Unita) => u.membri.map(famiglia).find(Boolean) || '';
+    l.sort((x, y) => fam(x).localeCompare(fam(y)) || anniU(x) - anniU(y));
+  }
+
+  // 4) disposizione a blocchi: ogni sotto-albero ha un contorno per generazione e si accosta al vicino
+  //    il più possibile, con poco spazio tra fratelli e più spazio tra famiglie diverse
+  type Contorno = Map<number, [number, number]>;
+  const rel = new Map<number, number>();
+  const accosta = (sx: Contorno | null, dx: Contorno, gap: (gn: number) => number) => {
+    if (!sx) return 0;
+    let off = -Infinity;
+    for (const [gn, [l]] of dx) { const p = sx.get(gn); if (p) off = Math.max(off, p[1] + gap(gn) - l); }
+    if (off === -Infinity) off = Math.max(...[...sx.values()].map((v) => v[1])) + GU - Math.min(...[...dx.values()].map((v) => v[0]));
+    return off;
+  };
+  const unisci = (into: Contorno, c: Contorno, off: number) => {
+    for (const [gn, [l, r]] of c) {
+      const p = into.get(gn);
+      into.set(gn, p ? [Math.min(p[0], l + off), Math.max(p[1], r + off)] : [l + off, r + off]);
+    }
+  };
+  const disponi = (u: Unita): Contorno => {
+    const kids = figliT.get(u.n) || [];
+    if (!kids.length) return new Map([[u.gen, [0, u.w]]]);
+    let insieme: Contorno | null = null;
+    const offs: number[] = [];
+    for (const c of kids) {
+      const cc = disponi(c);
+      const off = accosta(insieme, cc, (gn) => (gn === c.gen ? GF : GU));
+      offs.push(off);
+      if (!insieme) insieme = new Map();
+      unisci(insieme, cc, off);
+    }
+    const c0 = offs[0] + kids[0].w / 2, c1 = offs[offs.length - 1] + kids[kids.length - 1].w / 2;
+    const px = (c0 + c1) / 2 - u.w / 2;
+    kids.forEach((c, i) => rel.set(c.n, offs[i] - px));
+    const tutto: Contorno = new Map([[u.gen, [0, u.w]]]);
+    unisci(tutto, insieme!, -px);
+    return tutto;
+  };
+  const radiceDi = new Map<number, number>();
+  const radiciT = unita.filter((u) => !primario.has(u.n));
+  const segna = (u: Unita, r: number) => { radiceDi.set(u.n, r); (figliT.get(u.n) || []).forEach((c) => segna(c, r)); };
+  radiciT.forEach((r) => segna(r, r.n));
+  // gli alberi legati da un matrimonio (coppia con genitori in due famiglie) vanno uno accanto all'altro
+  const legati = new Map<number, Set<number>>();
+  for (const u of unita) for (const k of u.su) {
+    const a = radiceDi.get(u.n)!, b = radiceDi.get(k)!;
+    if (a === b) continue;
+    if (!legati.has(a)) legati.set(a, new Set());
+    if (!legati.has(b)) legati.set(b, new Set());
+    legati.get(a)!.add(b); legati.get(b)!.add(a);
+  }
+  const grandezza = new Map<number, number>();
+  for (const r of radiceDi.values()) grandezza.set(r, (grandezza.get(r) || 0) + 1);
+  radiciT.sort((a, b) => Number(sue.has(b.n)) - Number(sue.has(a.n)) || (grandezza.get(b.n)! > 1 ? 1 : 0) - (grandezza.get(a.n)! > 1 ? 1 : 0) || a.gen - b.gen || anniU(a) - anniU(b));
+  const ordineR: Unita[] = [];
+  const messe = new Set<number>();
+  const metti = (r: Unita) => {
+    if (messe.has(r.n)) return;
+    messe.add(r.n); ordineR.push(r);
+    for (const x of radiciT) if (legati.get(r.n)?.has(x.n)) metti(x);
+  };
+  radiciT.forEach(metti);
+  let foresta: Contorno | null = null;
+  const assoluti = new Map<number, number>();
+  for (const r of ordineR) {
+    const c = disponi(r);
+    const off = accosta(foresta, c, () => GU);
+    assoluti.set(r.n, off);
+    if (!foresta) foresta = new Map();
+    unisci(foresta, c, off);
+  }
+  const posa = (u: Unita, x: number) => { u.x = x; (figliT.get(u.n) || []).forEach((c) => posa(c, x + rel.get(c.n)!)); };
+  for (const r of ordineR) posa(r, assoluti.get(r.n)!);
+  const gens = [...new Set(unita.map((u) => u.gen))].sort((a, b) => a - b);
+
+  // 5) famiglie (genitori → figli): ognuna ha la sua linea orizzontale; se due linee si toccherebbero,
+  //    vanno ad altezze diverse, e lo spazio tra le generazioni cresce quanto serve
+  const posX = new Map<string, number>();
+  for (const u of unita) u.membri.forEach((m, i) => posX.set(m, u.x + i * (W + GC) + W / 2));
+  type Fam = { gp: number; ax: number; daCoppia: boolean; figli: string[]; altrove: string[]; nomi: string; sx: number; dx: number; corsia: number; c: string };
+  const breve = (id: string) => { const p = g.get(id)!; return p.nome || nomeCompleto(p); };
+  const fams = new Map<string, Fam>();
+  for (const c of S) {
+    const k = famiglia(c);
+    if (!k) continue;
+    let f = fams.get(k);
+    if (!f) {
+      const [pa, ma] = k.split('|');
+      const coppia = !!pa && !!ma && unitaDi.get(pa) === unitaDi.get(ma) && Math.abs(posX.get(pa)! - posX.get(ma)!) <= W + GC + 1;
+      const ax = coppia ? (posX.get(pa)! + posX.get(ma)!) / 2 : posX.get(pa || ma)!;
+      const nomi = [pa, ma].filter(Boolean).map(breve).join(' e ');
+      f = { gp: gen.get(pa || ma)!, ax, daCoppia: coppia, figli: [], altrove: [], nomi, sx: ax, dx: ax, corsia: 0, c: '' };
+      fams.set(k, f);
+    }
+    // chi è disegnato nella famiglia del coniuge non riceve una linea che attraversa tutto l'albero
+    const [pa, ma] = k.split('|');
+    const sotto = primario.get(unitaDi.get(c)!);
+    const qui = sotto !== undefined && (sotto === unitaDi.get(pa) || sotto === unitaDi.get(ma));
+    if (!qui) { f.altrove.push(c); continue; }
+    f.figli.push(c);
+    f.sx = Math.min(f.sx, posX.get(c)!); f.dx = Math.max(f.dx, posX.get(c)!);
+  }
+  const corsie = new Map<number, number>();
+  for (const gn of gens) {
+    const qui = [...fams.values()].filter((f) => f.gp === gn && f.figli.length).sort((a, b) => a.sx - b.sx || a.dx - b.dx);
+    const fine: number[] = [];
+    for (const f of qui) {
+      let i = fine.findIndex((e) => e + 40 < f.sx);
+      if (i < 0) { i = fine.length; fine.push(0); }
+      fine[i] = f.dx; f.corsia = i;
+    }
+    // colori a giro da sinistra a destra: due famiglie vicine non hanno mai lo stesso colore
+    const tutte = [...fams.values()].filter((f) => f.gp === gn).sort((a, b) => a.ax - b.ax);
+    tutte.forEach((f, i) => (f.c = INCHIOSTRI[i % INCHIOSTRI.length]));
+    corsie.set(gn, fine.length);
+  }
+  const rigaY = new Map<number, number>();
+  let yy = 0;
+  for (let gn = 0; gn <= Math.max(0, ...gens); gn++) {
+    rigaY.set(gn, yy);
+    const n = corsie.get(gn) || 0;
+    yy += H + Math.max(64, SOPRA + SOTTO + Math.max(0, n - 1) * CORSIA);
+  }
+  const Y = (gn: number) => rigaY.get(gn)!;
+
+  const nodi: Nodo[] = [];
+  for (const u of unita) u.membri.forEach((m) => nodi.push({ k: m, id: m, p: g.get(m), x: posX.get(m)!, y: Y(u.gen), centro: m === fuoco }));
   const coppie: string[] = [];
   for (const u of unita) {
     for (let i = 0; i + 1 < u.membri.length; i++) {
-      const x1 = posX.get(u.membri[i])! + W / 2, x2 = posX.get(u.membri[i + 1])! - W / 2, y = u.gen * LH;
-      coppie.push(`M${x1},${y} H${x2}`);
+      const x1 = posX.get(u.membri[i])! + W / 2, x2 = posX.get(u.membri[i + 1])! - W / 2;
+      coppie.push(`M${x1},${Y(u.gen)} H${x2}`);
     }
   }
-  const archi: string[] = [];
-  for (const c of S) {
-    const p = g.get(c)!;
-    const pa = p.padre_id && S.has(p.padre_id) ? p.padre_id : null;
-    const ma = p.madre_id && S.has(p.madre_id) ? p.madre_id : null;
-    if (!pa && !ma) continue;
-    const cx = posX.get(c)!, cy = gen.get(c)! * LH - H / 2;
-    let ax: number, ay: number;
-    if (pa && ma && unitaDi.get(pa) === unitaDi.get(ma) && Math.abs(posX.get(pa)! - posX.get(ma)!) <= W + GC + 1) {
-      ax = (posX.get(pa)! + posX.get(ma)!) / 2; ay = gen.get(pa)! * LH;           // dalla linea del matrimonio
-    } else {
-      const g1 = (pa || ma)!;
-      ax = posX.get(g1)!; ay = gen.get(g1)! * LH + H / 2;                       // da un solo genitore
+  const archi: { d: string; c: string }[] = [];
+  const rimandi: Rimando[] = [];
+  const corto = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+  for (const f of fams.values()) {
+    for (const c of f.altrove) {
+      const p = g.get(c)!;
+      const col = f.c || INCHIOSTRI[0];
+      // sopra la persona: da dove viene
+      rimandi.push({ x: posX.get(c)! - W / 2 + 2, y: Y(gen.get(c)!) - H / 2 - 7, testo: corto(`↑ ${p.sesso === 'F' ? 'figlia' : 'figlio'} di ${f.nomi}`, 34), c: col });
     }
-    const meta = gen.get((pa || ma)!)! * LH + H / 2 + GY / 2;
-    archi.push(`M${ax},${ay} V${meta} H${cx} V${cy}`);
+    if (f.altrove.length) {
+      // sotto i genitori: dove sono andati i figli sposati altrove
+      const dove = f.altrove.map((c) => {
+        const u = unita[unitaDi.get(c)!];
+        const sp = u.membri.filter((m) => m !== c);
+        return sp.length ? `${breve(c)} (sp. ${nomeCompleto(g.get(sp[0])!)})` : breve(c);
+      });
+      const y = Y(f.gp) + H / 2 + 15;
+      rimandi.push(f.figli.length
+        ? { x: f.ax + 7, y, testo: corto(`↘ anche ${dove.join(', ')}`, 46), c: f.c }
+        : { x: f.ax, y, testo: corto(`↓ ${dove.join(', ')}`, 46), c: f.c || INCHIOSTRI[0], centrato: true });
+    }
+    if (!f.figli.length) continue;
+    const by = Y(f.gp) + H / 2 + SOPRA + f.corsia * CORSIA;
+    let d = `M${f.ax},${f.daCoppia ? Y(f.gp) : Y(f.gp) + H / 2} V${by}`;
+    if (f.dx > f.sx) d += ` M${f.sx},${by} H${f.dx}`;
+    for (const c of f.figli) d += ` M${posX.get(c)},${by} V${Y(gen.get(c)!) - H / 2}`;
+    archi.push({ d, c: f.c });
   }
   let minX = Infinity, maxX = -Infinity, maxY = 0;
   for (const nd of nodi) { minX = Math.min(minX, nd.x); maxX = Math.max(maxX, nd.x); maxY = Math.max(maxY, nd.y); }
-  return { nodi, archi, coppie, minX: minX - W / 2 - 30, maxX: maxX + W / 2 + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size };
+  return { nodi, archi, coppie, rimandi, minX: minX - W / 2 - 30, maxX: maxX + W / 2 + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size };
 }
 
 export default function Intero({ id, su }: { id: string | null; su: number }) {
@@ -222,16 +319,19 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
       <p className="ab-nota">
         {p
           ? <>Si parte dagli antenati di {p.nome} fino a {S_} {S_ === 1 ? 'generazione' : 'generazioni'} sopra e si scende con tutti i loro discendenti: fratelli, zii, cugini, nipoti. </>
-          : <>Tutte le {d.quante} persone dell'albero, una generazione per riga. </>}
-        Ogni persona compare una volta sola; le coppie sono affiancate e unite da una linea. Trascina per spostarti, tocca una persona per vederla.
+          : <>Tutte le {d.quante} persone, una generazione per riga. </>}
+        Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, con scritto di chi è figlio. Tocca una persona per vederla.
       </p>
       {d.troppi && <p className="ab-nota">L'albero è molto grande: ne mostro solo una parte. Riduci le generazioni o parti da un'altra persona.</p>}
       <div className="ab-tela alta" ref={pz.ref}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
             <g className="ab-archi">
-              {d.archi.map((a, i) => <path key={'a' + i} d={a} />)}
+              {d.archi.map((a, i) => <path key={'a' + i} d={a.d} className="fam" style={{ stroke: a.c }} />)}
               {d.coppie.map((a, i) => <path key={'c' + i} d={a} className="coppia" />)}
+            </g>
+            <g className="ab-rimandi">
+              {d.rimandi.map((r, i) => <text key={'r' + i} x={r.x} y={r.y} textAnchor={r.centrato ? 'middle' : 'start'} style={{ fill: r.c }}>{r.testo}</text>)}
             </g>
             {d.nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={sel === n.id && !n.centro} onClick={clic} />)}
           </g>

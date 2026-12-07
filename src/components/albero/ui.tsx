@@ -268,8 +268,8 @@ export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centr
 export function SottoNav({ attiva, id }: { attiva: 'intero' | 'rami' | 'mappa'; id?: string | null }) {
   const voci: [typeof attiva, string, string][] = [
     ['intero', 'Albero', id ? `intero/${id}` : 'intero'],
-    ['rami', 'Elenco a rami', id ? `rami/${id}` : 'rami'],
-    ['mappa', 'Mappa delle famiglie', 'mappa'],
+    ['rami', 'Elenco', id ? `rami/${id}` : 'rami'],
+    ['mappa', 'Mappa', 'mappa'],
   ];
   return (
     <nav className="ab-sottonav" aria-label="Modi di vedere l'albero">
@@ -291,7 +291,7 @@ export function EsportaPdf({ scarica }: { scarica: () => Promise<void> }) {
   );
 }
 
-export type Voce = { testo: string; href?: string; onClick?: () => void; dopo?: string };
+export type Voce = { testo: string; href?: string; onClick?: () => void; dopo?: string; evidente?: boolean };
 
 /** Un indice: la voce a sinistra, a destra un numero o la freccia. */
 export function Indice({ voci, etichetta }: { voci: Voce[]; etichetta: string }) {
@@ -299,9 +299,10 @@ export function Indice({ voci, etichetta }: { voci: Voce[]; etichetta: string })
     <nav className="ab-indice" aria-label={etichetta}>
       {voci.map((v) => {
         const dentro = <><span className="ab-voce-t">{v.testo}</span><span className="ab-voce-d">{v.dopo ?? '→'}</span></>;
+        const cls = `ab-voce${v.evidente ? ' evidente' : ''}`;
         return v.onClick
-          ? <button key={v.testo} type="button" className="ab-voce" onClick={v.onClick}>{dentro}</button>
-          : <a key={v.testo} className="ab-voce" href={v.href}>{dentro}</a>;
+          ? <button key={v.testo} type="button" className={cls} onClick={v.onClick}>{dentro}</button>
+          : <a key={v.testo} className={cls} href={v.href}>{dentro}</a>;
       })}
     </nav>
   );

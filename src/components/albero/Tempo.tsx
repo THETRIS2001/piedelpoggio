@@ -76,9 +76,20 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
   const { righe } = dati;
   const min = righe.length ? Math.floor((Math.min(...righe.map((r) => r.da)) - 10) / 10) * 10 : 1900;
   const max = ANNO_OGGI + 4;
-  const PX = 7, RH = 34, TOP = 64;
-  const W = (max - min) * PX + 40, Ht = TOP + righe.length * RH + 20;
+  const PX = 7, RH = 34;
   const X = (y: number) => 20 + (y - min) * PX;
+  // i fatti della storia: ognuno nella prima riga libera, così le scritte non si accavallano mai
+  const fine: number[] = [];
+  const eventi = EVENTI.filter((e) => e.da >= min && e.da <= max).map((e) => {
+    const testo = `${e.t} ${e.da}${e.a ? `–${e.a}` : ''}`;
+    const x = X(e.da) + 3, largo = testo.length * 7.8;
+    let riga = fine.findIndex((f) => f + 14 < x);
+    if (riga < 0) { riga = fine.length; fine.push(0); }
+    fine[riga] = x + largo;
+    return { ...e, testo, riga };
+  });
+  const TOP = 40 + fine.length * 17;
+  const W = (max - min) * PX + 60 + Math.max(0, ...fine.map((f) => f - ((max - min) * PX + 20))), Ht = TOP + righe.length * RH + 20;
 
   return (
     <div className="ab-vista">
@@ -96,10 +107,10 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
       {!righe.length ? <p className="ab-vuoto">Nessuna data ancora: aggiungi gli anni di nascita nelle schede.</p> : (
         <div className="ab-tempo" ref={tela}>
           <svg width={W} height={Ht}>
-            {EVENTI.filter((e) => e.da >= min && e.da <= max).map((e, i) => (
+            {eventi.map((e) => (
               <g key={e.t} className="ev">
                 {e.a ? <rect x={X(e.da)} y={TOP - 8} width={(e.a - e.da) * PX} height={Ht - TOP} /> : <line x1={X(e.da)} x2={X(e.da)} y1={TOP - 8} y2={Ht} />}
-                <text x={X(e.da) + 3} y={i % 2 ? 46 : 32}>{e.t} {e.da}{e.a ? `–${e.a}` : ''}</text>
+                <text x={X(e.da) + 3} y={36 + e.riga * 17}>{e.testo}</text>
               </g>
             ))}
             {Array.from({ length: Math.floor((max - min) / 50) + 1 }, (_, i) => Math.ceil(min / 50) * 50 + i * 50).filter((y) => y <= max).map((y) => (

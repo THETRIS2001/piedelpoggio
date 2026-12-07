@@ -64,7 +64,7 @@ export default function Home() {
             { testo: "L'albero di tutto il paese", href: link('intero') },
             { testo: 'Come si sono unite le famiglie', href: link('mappa') },
             { testo: 'Come siamo parenti?', href: link('parentela') },
-            { testo: 'Aggiungi una persona', href: link('nuova'), dopo: '+' },
+            { testo: 'Aggiungi una persona', href: link('nuova'), dopo: '+', evidente: true },
             ...(nDoppioni ? [{ testo: 'Doppioni da controllare', href: link('doppioni'), dopo: String(nDoppioni) }] : []),
           ]} />
           {piùVecchi.length > 0 && (

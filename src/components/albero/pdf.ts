@@ -27,7 +27,7 @@ function nomeFile(titolo: string) {
 
 const PIE = () => `Albero genealogico di Piedelpoggio · piedelpoggio.org/info/albero · ${new Date().toLocaleDateString('it-IT')}`;
 
-type DisegnoPdf = { nodi: Nodo[]; archi: (string | { d: string })[]; coppie?: string[]; minX: number; maxX: number; minY: number; maxY: number };
+type DisegnoPdf = { nodi: Nodo[]; archi: (string | { d: string; c?: string })[]; coppie?: string[]; rimandi?: { x: number; y: number; testo: string; c: string; centrato?: boolean }[]; minX: number; maxX: number; minY: number; maxY: number };
 
 export async function pdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
   (await creaPdfAlbero(d, g, titolo)).save(nomeFile(titolo));
@@ -55,8 +55,9 @@ export async function creaPdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
   doc.setTextColor(110, 110, 110);
   doc.text(PIE(), MARG, ph - MARG / 2);
 
-  const linee = (dd: string, spessore: number, grigio: number) => {
-    doc.setDrawColor(grigio, grigio, grigio);
+  const linee = (dd: string, spessore: number, colore: number | string) => {
+    if (typeof colore === 'string') { const n = parseInt(colore.slice(1), 16); doc.setDrawColor((n >> 16) & 255, (n >> 8) & 255, n & 255); }
+    else doc.setDrawColor(colore, colore, colore);
     doc.setLineWidth(spessore);
     let cx = 0, cy = 0;
     for (const m of dd.matchAll(/([MVH])\s*(-?[\d.]+)(?:,(-?[\d.]+))?/g)) {
@@ -67,9 +68,19 @@ export async function creaPdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
       cx = nx; cy = ny;
     }
   };
-  for (const a of d.archi) linee(typeof a === 'string' ? a : a.d, Math.max(0.15, 1.6 * k), 120);
+  for (const a of d.archi) {
+    if (typeof a === 'string' || !a.c) linee(typeof a === 'string' ? a : a.d, Math.max(0.15, 1.6 * k), 120);
+    else linee(a.d, Math.max(0.2, 2 * k), a.c);
+  }
   for (const c of d.coppie || []) linee(c, Math.max(0.25, 2.6 * k), 50);
 
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(Math.max(2, 12 * k * 2.2));
+  for (const r of d.rimandi || []) {
+    const n = parseInt(r.c.slice(1), 16);
+    doc.setTextColor((n >> 16) & 255, (n >> 8) & 255, n & 255);
+    doc.text(r.testo.replace(/[↑↓↘]/g, '').trim(), X(r.x), Y(r.y), r.centrato ? { align: 'center' } : undefined);
+  }
   const fsNome = Math.max(2.5, 15 * k * 2.2), fsAnni = Math.max(2, 12 * k * 2.2);
   for (const n of d.nodi) {
     if (n.aggiungi || !n.p) continue;
