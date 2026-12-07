@@ -3,10 +3,10 @@
 // Disposizione: generazioni in righe, coppie come blocchi, ordine scelto per incrociare meno linee possibile.
 
 import { useEffect, useMemo, useState } from 'react';
-import { nomeCompleto, figlioDi, perNascita, type Grafo } from '../../lib/albero/grafo';
+import { nomeCompleto, figlioDi, perNascita, generazioniSopra, type Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, SottoNav, EsportaPdf } from './ui';
-import { pdfAlbero } from './pdf';
+import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
+import { pdfDaSvg } from './pdf';
 import { NodoSvg, W, H, cella, misuraCelle, useCaratteri, type Cella, type Nodo } from './disegno';
 
 const GC = 16;     // spazio tra marito e moglie
@@ -385,7 +385,8 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
 export default function Intero({ id, su }: { id: string | null; su: number }) {
   const { grafo: g } = useAlbero();
   const [sel, setSel] = useState<string | null>(null);
-  const S_ = Math.max(1, Math.min(10, su || 3));
+  const maxSu = id && g?.get(id) ? Math.max(1, generazioniSopra(g, id)) : 1;
+  const S_ = Math.max(1, Math.min(maxSu, su || 3));
   const p = id ? g?.get(id) : undefined;
   const caratteri = useCaratteri();
   const d = useMemo(() => (g ? disponiIntero(g, scegliPersone(g, p ? p.id : null, S_), p ? p.id : null) : null), [g, p?.id, S_, caratteri]);
@@ -406,12 +407,11 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
   const scelta = sel ? g.get(sel) : null;
   return (
     <div className="ab-vista">
-      <SottoNav attiva="intero" id={id} />
       <div className="ab-vista-t">
         <h2 className="ab-h2">{p ? <>La famiglia di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Tutto il paese'}</h2>
         {p && (
           <div className="ab-strumenti">
-            <Contatore etichetta="Generazioni sopra" valore={S_} min={1} max={10} onChange={(v) => vai(`intero/${p.id}?su=${v}`, true)} />
+            <Contatore etichetta="Generazioni sopra" valore={S_} min={1} max={maxSu} onChange={(v) => vai(`intero/${p.id}?su=${v}`, true)} />
           </div>
         )}
       </div>
@@ -443,7 +443,7 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
           </div>
         </div>
       )}
-      <EsportaPdf scarica={() => pdfAlbero(d, g, p ? `La famiglia di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `La famiglia di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
       {p && (
         <Indice etichetta="Altro" voci={[
           { testo: 'Solo antenati e discendenti diretti', href: link(`albero/${p.id}`) },

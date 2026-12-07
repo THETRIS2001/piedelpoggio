@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
-import { nomeCompleto, anni, figlioDi } from '../../lib/albero/grafo';
+import { nomeCompleto, anni, figlioDi, generazioniSopra } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
@@ -51,7 +51,8 @@ export function calcolaVentaglio(g: Grafo, id: string, G: number) {
 
 export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
   const { grafo: g } = useAlbero();
-  const G = Math.max(2, Math.min(9, gen || 5));
+  const maxG = g?.get(id) ? Math.max(1, Math.min(9, generazioniSopra(g, id))) : 1, minG = Math.min(2, maxG);
+  const G = Math.max(minG, Math.min(maxG, gen || 5));
   const [sel, setSel] = useState<string | null>(null);
   const dati = useMemo(() => (g ? calcolaVentaglio(g, id, G) : null), [g, id, G]);
   const pz = usePanZoom();
@@ -74,7 +75,7 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
       <div className="ab-vista-t">
         <h2 className="ab-h2">Antenati di <a href={link(`p/${root.id}`)}>{nomeCompleto(root)}</a></h2>
         <div className="ab-strumenti">
-          <Contatore etichetta="Generazioni" valore={G} min={2} max={9} onChange={(v) => vai(`ventaglio/${id}?gen=${v}`, true)} />
+          <Contatore etichetta="Generazioni" valore={G} min={minG} max={maxG} onChange={(v) => vai(`ventaglio/${id}?gen=${v}`, true)} />
         </div>
       </div>
       <p className="ab-nota">

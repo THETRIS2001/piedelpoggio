@@ -118,7 +118,7 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
             <label className="ab-campo"><span className="ab-lab">Nome</span><input className="ab-input grande" value={d.nome} onChange={(e) => set('nome', e.target.value)} placeholder="es. Giovanni" autoComplete="off" /></label>
             <label className="ab-campo"><span className="ab-lab">Cognome {d.sesso === 'F' && <small>(da nubile)</small>}</span><input className="ab-input grande" value={d.cognome} onChange={(e) => set('cognome', e.target.value)} placeholder="es. Rossi" autoComplete="off" /></label>
           </div>
-          <Scelte etichetta="È un uomo o una donna?" valore={d.sesso} onChange={(v) => set('sesso', v)} opzioni={[['M', 'Uomo'], ['F', 'Donna'], ['', 'Non so']]} />
+          <Scelte etichetta="È un uomo o una donna?" valore={d.sesso} onChange={(v) => set('sesso', d.sesso === v ? '' : v)} opzioni={[['M', 'Uomo'], ['F', 'Donna']]} />
 
           {come === 'figlio' && coniugiRif.length > 0 && (
             <Scelte etichetta={`Chi è ${rif!.sesso === 'F' ? 'il padre' : 'la madre'}?`} valore={altroGen} onChange={setAltroGen}

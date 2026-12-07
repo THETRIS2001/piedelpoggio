@@ -264,20 +264,6 @@ export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centr
   );
 }
 
-/** Le linguette della sezione Albero: tre modi di vedere tutto. */
-export function SottoNav({ attiva, id }: { attiva: 'intero' | 'rami' | 'mappa'; id?: string | null }) {
-  const voci: [typeof attiva, string, string][] = [
-    ['intero', 'Albero', id ? `intero/${id}` : 'intero'],
-    ['rami', 'Elenco', id ? `rami/${id}` : 'rami'],
-    ['mappa', 'Mappa', 'mappa'],
-  ];
-  return (
-    <nav className="ab-sottonav" aria-label="Modi di vedere l'albero">
-      {voci.map(([k, t, h]) => <a key={k} className={attiva === k ? 'on' : ''} aria-current={attiva === k ? 'page' : undefined} href={link(h)}>{t}</a>)}
-    </nav>
-  );
-}
-
 /** Scarica il PDF: sempre un foglio unico con tutto dentro. */
 export function EsportaPdf({ scarica }: { scarica: () => Promise<void> }) {
   const [occupato, setOccupato] = useState(false);

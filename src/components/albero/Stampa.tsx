@@ -1,13 +1,13 @@
 // Stampa / PDF: l'albero su un foglio, anche grande (A3, A2… per farne un poster).
 // Si usa la stampa del browser: "Salva come PDF" oppure una stampante.
 
-import { useMemo, useState } from 'react';
-import { nomeCompleto } from '../../lib/albero/grafo';
+import { useMemo, useRef, useState } from 'react';
+import { nomeCompleto, generazioniSopra, generazioniSotto } from '../../lib/albero/grafo';
 import { useAlbero, vai, link } from './negozio';
 import { disponi, SvgAlbero, useCaratteri } from './disegno';
 import { calcolaVentaglio, VentaglioSvg } from './Ventaglio';
 import { Contatore, EsportaPdf } from './ui';
-import { pdfAlbero } from './pdf';
+import { pdfDaSvg } from './pdf';
 
 type Tipo = 'discendenti' | 'antenati' | 'clessidra' | 'ventaglio';
 const FORMATI = ['A4', 'A3', 'A2', 'A1', 'A0'];
@@ -16,8 +16,11 @@ export default function Stampa({ id, tipo, gen }: { id: string; tipo: Tipo; gen:
   const { grafo: g } = useAlbero();
   const [formato, setFormato] = useState('A3');
   const [orient, setOrient] = useState<'landscape' | 'portrait'>('landscape');
-  const G = Math.max(1, Math.min(tipo === 'ventaglio' ? 9 : 12, gen || 4));
+  const su = g?.get(id) ? generazioniSopra(g, id) : 0, giu = g?.get(id) ? generazioniSotto(g, id) : 0;
+  const maxG = Math.max(1, tipo === 'ventaglio' ? Math.min(9, su) : tipo === 'antenati' ? su : tipo === 'discendenti' ? giu : Math.max(su, giu));
+  const G = Math.max(1, Math.min(maxG, gen || 4));
   const caratteri = useCaratteri();
+  const foglio = useRef<HTMLDivElement>(null);
   const disegno = useMemo(() => {
     if (!g || !g.get(id) || tipo === 'ventaglio') return null;
     return disponi(g, id, tipo === 'discendenti' ? 0 : G, tipo === 'antenati' ? 0 : G, false);
@@ -43,7 +46,7 @@ export default function Stampa({ id, tipo, gen }: { id: string; tipo: Tipo; gen:
           ))}
         </div>
         <div className="ab-strumenti">
-          <Contatore etichetta="Generazioni" valore={G} min={1} max={tipo === 'ventaglio' ? 9 : 12} onChange={(v) => imposta(tipo, v)} />
+          <Contatore etichetta="Generazioni" valore={G} min={1} max={maxG} onChange={(v) => imposta(tipo, v)} />
           <label className="ab-campo stretto"><span className="ab-lab">Foglio</span>
             <select className="ab-input" value={formato} onChange={(e) => setFormato(e.target.value)}>{FORMATI.map((f) => <option key={f}>{f}</option>)}</select>
           </label>
@@ -54,20 +57,18 @@ export default function Stampa({ id, tipo, gen }: { id: string; tipo: Tipo; gen:
             </select>
           </label>
         </div>
-        {disegno && <EsportaPdf scarica={() => pdfAlbero(disegno, g, titolo)} />}
+        <EsportaPdf scarica={() => pdfDaSvg(foglio.current!.querySelector('svg')!, titolo)} />
         <div className="ab-azioni">
           <button className="ab-btn grande" onClick={() => window.print()}>Stampa con la stampante</button>
           <a className="ab-btn grande" href={link(`p/${id}`)}>Torna alla scheda</a>
         </div>
         <p className="ab-nota">Nella finestra di stampa scegli «Salva come PDF» per avere il file. Per un poster grande, scegli A2 o A1 e portalo in copisteria.</p>
       </div>
-      <div className={`ab-foglio ${orient}`}>
-        <h1>{titolo}</h1>
+      <div className={`ab-foglio ${orient}`} ref={foglio}>
         <svg viewBox={vb} preserveAspectRatio="xMidYMid meet">
           {disegno && <SvgAlbero d={disegno} g={g} />}
           {vent && <VentaglioSvg spicchi={vent.spicchi} root={p} />}
         </svg>
-        <p className="ab-foglio-pie">Albero genealogico di Piedelpoggio · piedelpoggio.org/info/albero · {new Date().toLocaleDateString('it-IT')}</p>
       </div>
     </div>
   );

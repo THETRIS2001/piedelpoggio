@@ -225,6 +225,19 @@ export function anni(p: Persona, g?: Grafo): string {
   return '';
 }
 
+/** Quante generazioni di antenati ci sono davvero sopra una persona (0 se nessuno). */
+export function generazioniSopra(g: Grafo, id: string): number {
+  let m = 0;
+  for (const d of g.antenati(id).values()) m = Math.max(m, d);
+  return m;
+}
+/** Quante generazioni di discendenti ci sono davvero sotto una persona (0 se nessuno). */
+export function generazioniSotto(g: Grafo, id: string): number {
+  let m = 0;
+  for (const d of g.discendenti(id).values()) m = Math.max(m, d);
+  return m;
+}
+
 /** "figlio di Pietro e Maria" / "figlia di Pietro". */
 export function figlioDi(g: Grafo, p: Persona): string {
   const pa = g.padre(p), ma = g.madre(p);

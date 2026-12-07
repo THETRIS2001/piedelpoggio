@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { chiaveCognome } from '../../lib/albero/nomi';
 import { useAlbero, link } from './negozio';
-import { SottoNav, coloreCognome, EsportaPdf } from './ui';
+import { coloreCognome, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
 import { useFamiglie } from './Famiglie';
 
@@ -66,7 +66,6 @@ export default function Mappa() {
 
   return (
     <div className="ab-vista">
-      <SottoNav attiva="mappa" />
       <h2 className="ab-h2">Come si sono unite le famiglie</h2>
       <p className="ab-nota">Un cognome per riga, con il numero di persone. Ogni arco è un matrimonio tra due famiglie, più spesso se i matrimoni sono di più. Tocca un cognome per vedere solo i suoi, toccalo di nuovo per aprire la famiglia.</p>
       {!dati.nodi.length ? <p className="ab-vuoto">Ancora nessuna famiglia.</p> : (

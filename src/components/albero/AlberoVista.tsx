@@ -1,16 +1,17 @@
 // Albero a clessidra interattivo: si trascina col dito o col mouse, si ingrandisce, si tocca una persona.
 
 import { useEffect, useMemo, useState } from 'react';
-import { nomeCompleto, figlioDi } from '../../lib/albero/grafo';
+import { nomeCompleto, figlioDi, generazioniSopra, generazioniSotto } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
-import { pdfAlbero } from './pdf';
+import { pdfDaSvg } from './pdf';
 import { disponi, SvgAlbero, useCaratteri, type Nodo } from './disegno';
 
 export default function AlberoVista({ id, su, giu }: { id: string; su: number; giu: number }) {
   const { grafo: g } = useAlbero();
   const [sel, setSel] = useState<string | null>(null);
-  const S = Math.max(0, Math.min(12, su)), G = Math.max(0, Math.min(15, giu));
+  const maxSu = g?.get(id) ? generazioniSopra(g, id) : 0, maxGiu = g?.get(id) ? generazioniSotto(g, id) : 0;
+  const S = Math.max(0, Math.min(maxSu, su)), G = Math.max(0, Math.min(maxGiu, giu));
   const caratteri = useCaratteri();
   const d = useMemo(() => (g && g.get(id) ? disponi(g, id, S, G) : null), [g, id, S, G, caratteri]);
   const pz = usePanZoom();
@@ -38,8 +39,8 @@ export default function AlberoVista({ id, su, giu }: { id: string; su: number; g
       <div className="ab-vista-t">
         <h2 className="ab-h2">Albero di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></h2>
         <div className="ab-strumenti">
-          <Contatore etichetta="Antenati" valore={S} min={0} max={12} onChange={(v) => imposta(v, G)} />
-          <Contatore etichetta="Discendenti" valore={G} min={0} max={15} onChange={(v) => imposta(S, v)} />
+          <Contatore etichetta="Antenati" valore={S} min={0} max={maxSu} onChange={(v) => imposta(v, G)} />
+          <Contatore etichetta="Discendenti" valore={G} min={0} max={maxGiu} onChange={(v) => imposta(S, v)} />
         </div>
       </div>
       <p className="ab-nota">I numeri sono le generazioni da mostrare sopra e sotto. Trascina per spostarti, usa + e − a destra per ingrandire, tocca una persona per vederla. Il simbolo ↺ indica un antenato che compare più volte (parenti sposati tra loro).</p>
@@ -52,7 +53,7 @@ export default function AlberoVista({ id, su, giu }: { id: string; su: number; g
         </svg>
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
-      <EsportaPdf scarica={() => pdfAlbero(d, g, `Antenati e discendenti di ${nomeCompleto(p)}`)} />
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Antenati e discendenti di ${nomeCompleto(p)}`)} />
       <Indice etichetta="Altro" voci={[
         { testo: 'Albero della famiglia (con fratelli, zii, cugini)', href: link(`intero/${p.id}`) },
         { testo: 'Stampa o salva in PDF', href: link(`stampa/${p.id}?tipo=clessidra&gen=${Math.max(S, G)}`) },

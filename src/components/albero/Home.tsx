@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useAlbero, link } from './negozio';
 import { CartaPersona, Indice } from './ui';
 import { useNumeroDoppioni } from './Doppioni';
-import { figlioDi, perNascita } from '../../lib/albero/grafo';
+import { figlioDi } from '../../lib/albero/grafo';
 import { anno } from '../../lib/albero/date';
 import { chiaveCognome } from '../../lib/albero/nomi';
 
@@ -19,7 +19,6 @@ export default function Home() {
     const cognomi = new Set([...g.persone.values()].map((p) => chiaveCognome(p.cognome)).filter(Boolean));
     return { n: g.persone.size, cognomi: cognomi.size, dal: anni.length ? Math.min(...anni) : null, foto: g.media.size };
   }, [g]);
-  const piùVecchi = useMemo(() => (g ? [...g.persone.values()].filter((p) => anno(p.nascita) != null).sort(perNascita).slice(0, 4) : []), [g]);
   if (!g) return null;
   const vuoto = g.persone.size === 0;
 
@@ -67,12 +66,6 @@ export default function Home() {
             { testo: 'Aggiungi una persona', href: link('nuova'), dopo: '+', evidente: true },
             ...(nDoppioni ? [{ testo: 'Doppioni da controllare', href: link('doppioni'), dopo: String(nDoppioni) }] : []),
           ]} />
-          {piùVecchi.length > 0 && (
-            <section className="ab-sez">
-              <h2 className="ab-h3">I più antichi conosciuti</h2>
-              <div className="ab-griglia">{piùVecchi.map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}</div>
-            </section>
-          )}
         </>
       )}
       <details className="ab-aiuto">

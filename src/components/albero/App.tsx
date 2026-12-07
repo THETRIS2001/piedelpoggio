@@ -15,7 +15,6 @@ import Parentela from './Parentela';
 import { Doppioni, Unisci } from './Doppioni';
 import Stampa from './Stampa';
 import Intero from './Intero';
-import Rami from './Rami';
 import Mappa from './Mappa';
 
 export default function App() {
@@ -53,7 +52,6 @@ export default function App() {
   } else if (p0 === 'p' && p1) vista = <Scheda id={p1} />;
   else if (p0 === 'nuova') vista = <Modulo come={(rotta.q.get('come') as any) || null} di={rotta.q.get('di')} altro={rotta.q.get('altro')} />;
   else if (p0 === 'modifica' && p1) vista = <Modulo id={p1} />;
-  else if (p0 === 'rami') vista = <Rami id={p1 || null} />;
   else if (p0 === 'mappa') vista = <Mappa />;
   else if (p0 === 'intero') vista = <Intero id={p1 || null} su={Number(rotta.q.get('su') || 3)} />;
   else if (p0 === 'albero' && p1) vista = <AlberoVista id={p1} su={Number(rotta.q.get('su') ?? 3)} giu={Number(rotta.q.get('giu') ?? 2)} />;
