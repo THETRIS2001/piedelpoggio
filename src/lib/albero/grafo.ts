@@ -213,14 +213,15 @@ export function nomeCompleto(p: Persona | null | undefined): string {
   return `${p.nome || ''} ${p.cognome || ''}`.replace(/\s+/g, ' ').trim() || 'Senza nome';
 }
 
-/** "1823–1890", "n. 1823", "† 1890", con "c." se incerte. */
+/** "1823 – 1890", "nato nel 1823", "morta nel 1890", con "circa" se incerte. Mai abbreviazioni. */
 export function anni(p: Persona, g?: Grafo): string {
   const n = anno(p.nascita), m = anno(p.morte);
-  const nq = p.nascita_q === 'circa' ? 'c. ' : p.nascita_q === 'prima' ? 'ante ' : p.nascita_q === 'dopo' ? 'post ' : '';
-  const mq = p.morte_q === 'circa' ? 'c. ' : p.morte_q === 'prima' ? 'ante ' : p.morte_q === 'dopo' ? 'post ' : '';
+  const q = (x?: string | null) => (x === 'circa' ? 'circa ' : x === 'prima' ? 'prima del ' : x === 'dopo' ? 'dopo il ' : '');
+  const nq = q(p.nascita_q), mq = q(p.morte_q);
+  const F = p.sesso === 'F';
   if (n != null && m != null) return `${nq}${n} – ${mq}${m}`;
-  if (n != null) return g && g.vivo(p) === false ? `${nq}${n} – ?` : `n. ${nq}${n}`;
-  if (m != null) return `† ${mq}${m}`;
+  if (n != null) return g && g.vivo(p) === false ? `${nq}${n} – ?` : `${F ? 'nata' : 'nato'} ${nq ? nq.trim() + ' ' : 'nel '}${n}`;
+  if (m != null) return `${F ? 'morta' : 'morto'} ${mq ? mq.trim() + ' ' : 'nel '}${m}`;
   return '';
 }
 

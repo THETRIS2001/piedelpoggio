@@ -14,11 +14,13 @@ const GF = 24;     // spazio tra fratelli (stessi genitori)
 const GU = 84;     // spazio tra famiglie diverse: ogni gruppo di fratelli resta staccato
 const SOPRA = 24;  // dal fondo dei genitori alla prima linea dei figli
 const SOTTO = 28;  // dall'ultima linea alla cima dei figli
-const CORSIA = 14; // famiglie le cui linee si sovrapporrebbero vanno ad altezze diverse
+const CORSIA = 18; // famiglie le cui linee si sovrapporrebbero vanno ad altezze diverse
+/** Inchiostri delle linee: ogni coppia ha il suo colore, due famiglie vicine non hanno mai lo stesso. */
+export const INCHIOSTRI = ['#2f6b4f', '#b0472c', '#2d5a8c', '#97701b', '#7a3d6e', '#1f7a7a', '#5c4a8a', '#8a3b3b'];
 const MAX = 2500;
 
 type Unita = { n: number; membri: string[]; gen: number; x: number; w: number; su: number[]; giu: number[] };
-export type DisegnoIntero = { nodi: Nodo[]; archi: { d: string }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number };
+export type DisegnoIntero = { nodi: Nodo[]; archi: { d: string; c: string }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number };
 
 /** Chi mostrare: i discendenti degli antenati fino a `su` generazioni (con i coniugi); senza persona, tutti. */
 export function scegliPersone(g: Grafo, id: string | null, su: number): Set<string> {
@@ -264,7 +266,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   //    vanno ad altezze diverse, e lo spazio tra le generazioni cresce quanto serve
   const posX = new Map<string, number>();
   for (const u of unita) u.membri.forEach((m, i) => posX.set(m, u.x + i * (W + GC) + W / 2));
-  type Fam = { gp: number; ax: number; daCoppia: boolean; figli: string[]; altrove: string[]; sx: number; dx: number; corsia: number };
+  type Fam = { gp: number; ax: number; daCoppia: boolean; figli: string[]; altrove: string[]; sx: number; dx: number; corsia: number; c: string };
   const fams = new Map<string, Fam>();
   for (const c of S) {
     const k = famiglia(c);
@@ -274,7 +276,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
       const [pa, ma] = k.split('|');
       const coppia = !!pa && !!ma && unitaDi.get(pa) === unitaDi.get(ma) && Math.abs(posX.get(pa)! - posX.get(ma)!) <= W + GC + 1;
       const ax = coppia ? (posX.get(pa)! + posX.get(ma)!) / 2 : posX.get(pa || ma)!;
-      f = { gp: gen.get(pa || ma)!, ax, daCoppia: coppia, figli: [], altrove: [], sx: ax, dx: ax, corsia: 0 };
+      f = { gp: gen.get(pa || ma)!, ax, daCoppia: coppia, figli: [], altrove: [], sx: ax, dx: ax, corsia: 0, c: '' };
       fams.set(k, f);
     }
     // chi è disegnato nella famiglia del coniuge non riceve una linea che attraversa tutto l'albero
@@ -287,11 +289,11 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   }
   // chi è sposato in un'altra famiglia: una linea dai suoi genitori fino a lui (accanto al coniuge),
   // sotto le linee dei fratelli, ognuna alla sua altezza
-  type Lunga = { gp: number; ax: number; daCoppia: boolean; c: string; sx: number; dx: number; corsia: number };
+  type Lunga = { gp: number; ax: number; daCoppia: boolean; c: string; sx: number; dx: number; corsia: number; f: Fam };
   const lunghe: Lunga[] = [];
   for (const f of fams.values()) for (const c of f.altrove) {
     const cx = posX.get(c)!;
-    lunghe.push({ gp: f.gp, ax: f.ax, daCoppia: f.daCoppia, c, sx: Math.min(f.ax, cx), dx: Math.max(f.ax, cx), corsia: 0 });
+    lunghe.push({ gp: f.gp, ax: f.ax, daCoppia: f.daCoppia, c, sx: Math.min(f.ax, cx), dx: Math.max(f.ax, cx), corsia: 0, f });
   }
   const corsie = new Map<number, number>();
   const assegna = (voci: { sx: number; dx: number; corsia: number }[], primo: number) => {
@@ -326,11 +328,13 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
       coppie.push(`M${x1},${Y(u.gen)} H${x2}`);
     }
   }
-  const archi: { d: string }[] = [];
+  // colori a giro da sinistra a destra, per generazione: le linee vicine hanno sempre colori diversi
+  for (const gn of gens) [...fams.values()].filter((f) => f.gp === gn).sort((a, b) => a.ax - b.ax).forEach((f, i) => (f.c = INCHIOSTRI[i % INCHIOSTRI.length]));
+  const archi: { d: string; c: string }[] = [];
   for (const l of lunghe) {
     const by = Y(l.gp) + H / 2 + SOPRA + l.corsia * CORSIA;
     const cx = posX.get(l.c)!;
-    archi.push({ d: `M${l.ax},${l.daCoppia ? Y(l.gp) : Y(l.gp) + H / 2} V${by} H${cx} V${Y(gen.get(l.c)!) - H / 2}` });
+    archi.push({ d: `M${l.ax},${l.daCoppia ? Y(l.gp) : Y(l.gp) + H / 2} V${by} H${cx} V${Y(gen.get(l.c)!) - H / 2}`, c: l.f.c });
   }
   for (const f of fams.values()) {
     if (!f.figli.length) continue;
@@ -338,7 +342,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
     let d = `M${f.ax},${f.daCoppia ? Y(f.gp) : Y(f.gp) + H / 2} V${by}`;
     if (f.dx > f.sx) d += ` M${f.sx},${by} H${f.dx}`;
     for (const c of f.figli) d += ` M${posX.get(c)},${by} V${Y(gen.get(c)!) - H / 2}`;
-    archi.push({ d });
+    archi.push({ d, c: f.c });
   }
   let minX = Infinity, maxX = -Infinity, maxY = 0;
   for (const nd of nodi) { minX = Math.min(minX, nd.x); maxX = Math.max(maxX, nd.x); maxY = Math.max(maxY, nd.y); }
@@ -381,14 +385,14 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
         {p
           ? <>Si parte dagli antenati di {p.nome} fino a {S_} {S_ === 1 ? 'generazione' : 'generazioni'} sopra e si scende con tutti i loro discendenti: fratelli, zii, cugini, nipoti. </>
           : <>Tutte le {d.quante} persone, una generazione per riga. </>}
-        Ogni coppia raccoglie i suoi figli con una linea sua; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona per vederla.
+        Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona per vederla.
       </p>
       {d.troppi && <p className="ab-nota">L'albero è molto grande: ne mostro solo una parte. Riduci le generazioni o parti da un'altra persona.</p>}
       <div className="ab-tela alta" ref={pz.ref}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
             <g className="ab-archi">
-              {d.archi.map((a, i) => <path key={'a' + i} d={a.d} className="fam" />)}
+              {d.archi.map((a, i) => <path key={'a' + i} d={a.d} className="fam" style={{ stroke: a.c }} />)}
               {d.coppie.map((a, i) => <path key={'c' + i} d={a} className="coppia" />)}
             </g>
             {d.nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={sel === n.id && !n.centro} onClick={clic} />)}

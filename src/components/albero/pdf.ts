@@ -17,7 +17,7 @@ function nomeFile(titolo: string) {
   return `${base || 'albero'}-${new Date().toISOString().slice(0, 10)}.pdf`;
 }
 
-type DisegnoPdf = { nodi: Nodo[]; archi: (string | { d: string })[]; coppie?: string[]; minX: number; maxX: number; minY: number; maxY: number };
+type DisegnoPdf = { nodi: Nodo[]; archi: (string | { d: string; c?: string })[]; coppie?: string[]; minX: number; maxX: number; minY: number; maxY: number };
 
 export async function pdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
   (await creaPdfAlbero(d, g, titolo)).save(nomeFile(titolo));
@@ -49,7 +49,7 @@ export async function creaPdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
       cx = nx; cy = ny;
     }
   };
-  for (const a of d.archi) linee(typeof a === 'string' ? a : a.d, Math.max(0.12, 1.8 * k), 95);
+  for (const a of d.archi) linee(typeof a === 'string' ? a : a.d, Math.max(0.15, 2 * k), typeof a !== 'string' && a.c ? a.c : 95);
   for (const c of d.coppie || []) linee(c, Math.max(0.25, 2.6 * k), 50);
 
   const fsNome = Math.max(2.5, 15 * k * 2.2), fsAnni = Math.max(2, 12 * k * 2.2);
@@ -65,11 +65,11 @@ export async function creaPdfAlbero(d: DisegnoPdf, g: Grafo, titolo: string) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(fsNome);
     const righe = doc.splitTextToSize(nomeCompleto(n.p).toUpperCase(), w - 22 * k).slice(0, 2);
-    doc.text(righe, x + 11 * k, y + 22 * k, { baseline: 'alphabetic', lineHeightFactor: 1.05 });
+    doc.text(righe, x + 11 * k, y + (righe.length > 1 ? 20 : 24) * k, { baseline: 'alphabetic', lineHeightFactor: 1.05 });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(fsAnni);
     const an = anni(n.p, g);
-    if (an) doc.text(an, x + 11 * k, y + (righe.length > 1 ? 58 : 46) * k);
+    if (an) doc.text(an, x + 11 * k, y + (righe.length > 1 ? 51 : 42) * k);
   }
   return doc;
 }
@@ -93,8 +93,8 @@ export async function creaPdfRami(rami: Ramo[], g: Grafo, titolo: string) {
       if (!p) continue;
       const rientro = Math.min(r.livello, 12) * RIENTRO;
       let testo = `${nomeCompleto(p).toUpperCase()}${anni(p, g) ? '  ' + anni(p, g) : ''}`;
-      for (const c of r.coniugi) { const s = g.get(c); if (s) testo += `   sp. ${nomeCompleto(s)}${anni(s, g) ? ' (' + anni(s, g) + ')' : ''}`; }
-      if (r.rimando) testo += `   (vedi n. ${r.rimando})`;
+      for (const c of r.coniugi) { const s = g.get(c); if (s) testo += `   ${p.sesso === 'F' ? 'sposata con' : 'sposato con'} ${nomeCompleto(s)}${anni(s, g) ? ' (' + anni(s, g) + ')' : ''}`; }
+      if (r.rimando) testo += `   (vedi numero ${r.rimando})`;
       prova.setFontSize(9.2);
       pezzi.push({ tipo: 'riga', num: r.num, righe: prova.splitTextToSize(testo, PW - 2 * M - rientro - NUM), livello: r.livello, rimando: !!r.rimando });
     }

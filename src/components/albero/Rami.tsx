@@ -28,7 +28,7 @@ export default function Rami({ id }: { id: string | null }) {
       <h2 className="ab-h2">{p ? <>Discendenti di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Ramo per ramo'}</h2>
       <p className="ab-nota">
         {p ? <>{totale - 1} discendenti, </> : <>{dati.rami.length} rami con {totale} persone, </>}
-        ogni capostipite con tutti i suoi discendenti. Il numero dice la strada: 2.3.1 è il primo figlio del terzo figlio del capostipite n. 2.
+        ogni capostipite con tutti i suoi discendenti. Il numero dice la strada: 2.3.1 è il primo figlio del terzo figlio del capostipite numero 2.
         Chi discende da due famiglie compare per intero una volta sola, nell'altra c'è il rimando.
       </p>
       <div className="ab-strumenti">
@@ -66,9 +66,9 @@ export default function Rami({ id }: { id: string | null }) {
                         {anni(px, g) && <span className="an"> {anni(px, g)}</span>}
                         {x.coniugi.map((c) => {
                           const s = g.get(c);
-                          return s ? <span key={c} className="sp"> sp. <a href={link(`p/${c}`)}>{nomeCompleto(s)}</a>{anni(s, g) ? ` (${anni(s, g)})` : ''}</span> : null;
+                          return s ? <span key={c} className="sp"> {px.sesso === 'F' ? 'sposata con' : 'sposato con'} <a href={link(`p/${c}`)}>{nomeCompleto(s)}</a>{anni(s, g) ? ` (${anni(s, g)})` : ''}</span> : null;
                         })}
-                        {x.rimando && <i className="rim"> compare già al n. {x.rimando}</i>}
+                        {x.rimando && <i className="rim"> compare già al numero {x.rimando}</i>}
                       </span>
                     </li>
                   );

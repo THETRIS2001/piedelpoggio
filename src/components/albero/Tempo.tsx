@@ -103,7 +103,7 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
           </div>
         )}
       </div>
-      <p className="ab-nota">Ogni barra è una vita. Tratteggiata dove la data non si sa; «c.» = anno stimato dai parenti. Scorri di lato per vedere tutti gli anni.</p>
+      <p className="ab-nota">Ogni barra è una vita. Tratteggiata dove la data non si sa; «circa» = anno stimato dai parenti. Scorri di lato per vedere tutti gli anni.</p>
       {!righe.length ? <p className="ab-vuoto">Nessuna data ancora: aggiungi gli anni di nascita nelle schede.</p> : (
         <div className="ab-tempo" ref={tela}>
           <svg width={W} height={Ht}>
@@ -119,7 +119,7 @@ export default function Tempo({ id, modo = 'famiglia', famiglia }: { id?: string
             {righe.map((r, i) => {
               const y = TOP + i * RH;
               const x0 = X(r.da), x1 = X(r.a);
-              const nome = `${nomeCompleto(r.p)} (${r.stimato ? 'c. ' : ''}${r.da}${r.vivo ? '' : r.fineIncerta ? '–?' : '–' + r.a})`;
+              const nome = `${nomeCompleto(r.p)} (${r.stimato ? 'circa ' : ''}${r.da}${r.vivo ? '' : r.fineIncerta ? '–?' : '–' + r.a})`;
               return (
                 <a key={r.p.id} href={link(`p/${r.p.id}`)}>
                   <g className="vita">

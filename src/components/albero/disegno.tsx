@@ -4,7 +4,7 @@
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, anni, type Grafo } from '../../lib/albero/grafo';
 
-export const W = 184, H = 74, GX = 22, GY = 58;
+export const W = 184, H = 58, GX = 22, GY = 58;
 const LH = H + GY;
 const UX = W + GX;
 
@@ -124,9 +124,9 @@ export function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boole
   return (
     <g className={`ab-n${n.centro ? ' centro' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`} transform={`translate(${x},${y})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nome}>
       <rect className="fondo" width={W} height={H} rx={8} />
-      <text x={14} y={righe.length > 1 ? 23 : 27} className="nm">{righe.map((r, i) => <tspan key={i} x={14} dy={i ? 17 : 0}>{r}</tspan>)}</text>
-      <text x={14} y={righe.length > 1 ? 57 : 45} className="an">{anni(p, g) || ' '}</text>
-      {n.coniuge && righe.length === 1 && <text x={14} y={61} className="co">sp. {taglia(nomeCompleto(n.coniuge), 26)}</text>}
+      <text x={12} y={righe.length > 1 ? 20 : 24} className="nm">{righe.map((r, i) => <tspan key={i} x={12} dy={i ? 16 : 0}>{r}</tspan>)}</text>
+      <text x={12} y={righe.length > 1 ? 51 : 42} className="an">{anni(p, g) || ' '}</text>
+      {n.coniuge && righe.length === 1 && <text x={12} y={54} className="co">{p.sesso === 'F' ? 'sposata' : 'sposato'} con {taglia(nomeCompleto(n.coniuge), 22)}</text>}
       {n.ripetuto && <text x={W - 10} y={18} textAnchor="end" className="rp" aria-label="compare più volte">↺</text>}
     </g>
   );

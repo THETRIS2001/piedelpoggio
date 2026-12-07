@@ -54,13 +54,13 @@ export function scriviData(s: string | null | undefined, q?: string | null): str
   return t;
 }
 
-/** Solo l'anno, con "c." se incerto: per le etichette piccole. */
+/** Solo l'anno, con "circa" se incerto: per le etichette piccole. */
 export function annoBreve(s: string | null | undefined, q?: string | null): string {
   const a = anno(s);
   if (a == null) return '';
-  if (q === 'circa') return `c. ${a}`;
-  if (q === 'prima') return `ante ${a}`;
-  if (q === 'dopo') return `post ${a}`;
+  if (q === 'circa') return `circa ${a}`;
+  if (q === 'prima') return `prima del ${a}`;
+  if (q === 'dopo') return `dopo il ${a}`;
   return String(a);
 }
 

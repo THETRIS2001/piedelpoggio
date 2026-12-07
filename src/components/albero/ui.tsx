@@ -286,7 +286,6 @@ export function EsportaPdf({ scarica }: { scarica: () => Promise<void> }) {
       <button className="ab-btn pieno" disabled={occupato} onClick={async () => { setOccupato(true); try { await scarica(); } catch (e) { erroreAvviso(e); } finally { setOccupato(false); } }}>
         {occupato ? 'Preparo il PDF…' : 'Scarica PDF'}
       </button>
-      <span className="ab-nota">Un foglio unico con tutto dentro: si ingrandisce sullo schermo, e in stampa si adatta al foglio.</span>
     </div>
   );
 }
