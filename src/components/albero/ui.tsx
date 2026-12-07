@@ -24,8 +24,8 @@ export function Ritratto({ p, g, grande = false }: { p: Persona; g: Grafo; grand
   return <span className={cls} aria-hidden="true"><span>{iniziali(p.nome, p.cognome)}</span></span>;
 }
 
-export function CartaPersona({ p, g, etichetta, sotto, onClick, href, piccola = false, evidenzia = false, children }: {
-  p: Persona; g: Grafo; etichetta?: string; sotto?: ReactNode; onClick?: () => void; href?: string; piccola?: boolean; evidenzia?: boolean; children?: ReactNode;
+export function CartaPersona({ p, g, etichetta, sotto, onClick, href, piccola = false, evidenzia = false, statica = false, children }: {
+  p: Persona; g: Grafo; etichetta?: string; sotto?: ReactNode; onClick?: () => void; href?: string; piccola?: boolean; evidenzia?: boolean; statica?: boolean; children?: ReactNode;
 }) {
   const vivo = g.vivo(p);
   const corpo = (
@@ -37,11 +37,12 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, piccola = 
         <span className="ab-anni">{anni(p, g)}{vivo === true ? (anni(p, g) ? ' · vivente' : 'vivente') : ''}</span>
         {sotto && <span className="ab-sotto">{sotto}</span>}
       </span>
-      {!onClick && <span className="ab-freccia" aria-hidden="true" />}
+      {!onClick && !statica && <span className="ab-freccia" aria-hidden="true" />}
       {children}
     </>
   );
   const cls = `ab-carta${piccola ? ' piccola' : ''}${evidenzia ? ' evid' : ''}`;
+  if (statica) return <div className={`${cls} statica`}>{corpo}</div>;
   if (onClick) return <button type="button" className={cls} onClick={onClick}>{corpo}</button>;
   return <a className={cls} href={href ?? link(`p/${p.id}`)}>{corpo}</a>;
 }
@@ -58,7 +59,8 @@ export function Modale({ titolo, onChiudi, children, larga = false }: { titolo: 
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onChiudi(); };
     document.addEventListener('keydown', k);
     const prima = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input, button, select, textarea')?.focus();
+    // il cursore va nella prima casella da compilare (non sul pulsante "Chiudi")
+    (ref.current?.querySelector<HTMLElement>('.ab-modale-c input, .ab-modale-c textarea, .ab-modale-c select') || ref.current?.querySelector<HTMLElement>('.ab-modale-c button'))?.focus();
     document.documentElement.classList.add('ab-bloccato');
     return () => { document.removeEventListener('keydown', k); prima?.focus?.(); document.documentElement.classList.remove('ab-bloccato'); };
   }, []);

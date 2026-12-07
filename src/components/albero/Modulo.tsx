@@ -6,7 +6,7 @@ import type { Come, Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, anni } from '../../lib/albero/grafo';
 import { candidati, DUBBIO_A, type Ipotesi } from '../../lib/albero/riconosci';
 import { useAlbero, azione, vai, link, erroreAvviso, chiediIA } from './negozio';
-import { CartaPersona, CampoData, Scelte, Barra, Modale } from './ui';
+import { CartaPersona, CampoData, Scelte, Barra, Modale, ScegliPersona } from './ui';
 
 const RUOLI: Record<Come, string> = { padre: 'il padre', madre: 'la madre', figlio: 'un figlio o una figlia', coniuge: 'il marito o la moglie', fratello: 'un fratello o una sorella' };
 
@@ -50,6 +50,7 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
   const [salvando, setSalvando] = useState(false);
   const [conferma, setConferma] = useState(false);
   const [ignorati, setIgnorati] = useState<string[]>([]);
+  const [modo, setModo] = useState<'nuova' | 'esistente'>('nuova');
   useEffect(() => setD(iniziali), [iniziali]);
 
   const set = <K extends keyof Dati>(k: K, v: Dati[K]) => setD((o) => ({ ...o, [k]: v }));
@@ -102,6 +103,15 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
     <div className="ab-modulo">
       <h2 className="ab-h2">{titolo}</h2>
       {!esistente && !posto && <p className="ab-nota">Consiglio: se è parente di qualcuno già presente, apri la scheda di quella persona e usa «Aggiungi padre», «Aggiungi figlio»… così resta collegata.</p>}
+      {posto && rif && (
+        <div className="ab-modo">
+          <Scelte etichetta="Chi vuoi aggiungere?" valore={modo} onChange={setModo}
+            opzioni={[['nuova', 'Persona nuova'], ['esistente', 'Già nell\'albero']]} />
+        </div>
+      )}
+      {posto && rif && modo === 'esistente' ? (
+        <SceltaEsistente rif={rif} come={posto.come} coniugiRif={coniugiRif} altroGen={altroGen} setAltroGen={setAltroGen} onCollega={collegaEsistente} />
+      ) : (
       <div className="ab-modulo-g">
         <form onSubmit={(e) => { e.preventDefault(); salva(); }}>
           <div className="ab-due">
@@ -159,6 +169,7 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
           )}
         </aside>
       </div>
+      )}
 
       {conferma && (
         <Modale titolo="Sei sicuro che sia una persona nuova?" onChiudi={() => setConferma(false)}>
@@ -169,6 +180,55 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
             <button className="ab-btn pieno" onClick={() => { setConferma(false); salva(true); }}>È una persona diversa: salva</button>
           </div>
         </Modale>
+      )}
+    </div>
+  );
+}
+
+const PAROLA: Record<Come, (F: boolean) => string> = {
+  padre: () => 'il padre', madre: () => 'la madre', figlio: (F) => (F ? 'la figlia' : 'il figlio'),
+  coniuge: (F) => (F ? 'la moglie' : 'il marito'), fratello: (F) => (F ? 'la sorella' : 'il fratello'),
+};
+
+/** Collegare una persona già inserita (anche da altri) invece di crearne una nuova. */
+function SceltaEsistente({ rif, come, coniugiRif, altroGen, setAltroGen, onCollega }: {
+  rif: Persona; come: Come; coniugiRif: Persona[]; altroGen: string; setAltroGen: (v: string) => void; onCollega: (x: Persona) => Promise<void>;
+}) {
+  const { grafo: g } = useAlbero();
+  const [scelto, setScelto] = useState<Persona | null>(null);
+  const [salvo, setSalvo] = useState(false);
+  if (!g) return null;
+  // chi non può avere quel ruolo non viene nemmeno proposto
+  const escludi = [rif.id];
+  if (come === 'padre' || come === 'madre') escludi.push(...g.discendenti(rif.id).keys());
+  if (come === 'figlio') escludi.push(...g.antenati(rif.id).keys());
+  if (come === 'coniuge') escludi.push(...g.coniugi(rif).map((c) => c.coniuge.id));
+  const F = scelto?.sesso === 'F';
+  return (
+    <div className="ab-esistente">
+      {!scelto ? (
+        <>
+          <p className="ab-nota">Cerca tra le persone già inserite (anche da altri) e collegala come {PAROLA[come](false).replace(/^il |^la /, '')}{come === 'figlio' || come === 'fratello' || come === 'coniuge' ? ' o ' + PAROLA[come](true).replace(/^il |^la /, '') : ''} di {nomeCompleto(rif)}.</p>
+          <ScegliPersona autofocus escludi={escludi} onScegli={setScelto} segnaposto="Scrivi nome e cognome" />
+        </>
+      ) : (
+        <>
+          <span className="ab-lab">Persona scelta</span>
+          <CartaPersona p={scelto} g={g} statica sotto={figlioDi(g, scelto)} />
+          <button type="button" className="ab-x" onClick={() => setScelto(null)}>Scegli un'altra persona</button>
+          {come === 'figlio' && coniugiRif.length > 0 && (
+            <div className="ab-sez prima">
+              <Scelte etichetta={`Chi è ${rif.sesso === 'F' ? 'il padre' : 'la madre'}?`} valore={altroGen} onChange={setAltroGen}
+                opzioni={[...coniugiRif.map((c) => [c.id, nomeCompleto(c)] as [string, string]), ['', 'Non so / altra persona']]} />
+            </div>
+          )}
+          <div className="ab-azioni">
+            <button type="button" className="ab-btn pieno grande" disabled={salvo} onClick={async () => { setSalvo(true); try { await onCollega(scelto); } finally { setSalvo(false); } }}>
+              {salvo ? 'Collego…' : `Collega come ${PAROLA[come](F)} di ${rif.nome}`}
+            </button>
+            <a className="ab-btn grande" href={link(`p/${rif.id}`)}>Annulla</a>
+          </div>
+        </>
       )}
     </div>
   );
