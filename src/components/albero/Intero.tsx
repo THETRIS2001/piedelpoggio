@@ -503,7 +503,7 @@ export default function Intero({ id, su, giu, albero }: { id: string | null; su:
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
           <div className="ab-azioni">
             <a className="ab-btn pieno" href={link(`p/${scelta.id}`)}>Apri la scheda</a>
-            {scelta.id !== id && <a className="ab-btn" href={link(`intero/${scelta.id}`)}>Parti da questa persona</a>}
+            {scelta.id !== id && <a className="ab-btn" href={link(`intero/${scelta.id}`)}>Albero di {nomeCompleto(scelta)}</a>}
           </div>
         </div>
       )}
