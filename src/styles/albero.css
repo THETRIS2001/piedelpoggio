@@ -378,6 +378,16 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-perc-passo { display: grid; justify-items: stretch; }
 .ab-perc-passo > span { justify-self: center; font-size: 1.1em; color: var(--tenue); line-height: 1.4; }
 .ab-percorso.lineare { max-width: 480px; }
+/* l'albero della parentela: le due persone in scuro, il ramo in colore, il resto più chiaro */
+.ab-par-albero { margin: 1.4em 0 1em; scroll-margin-top: 80px; }
+.ab-par-tela .ab-vista-t { align-items: center; }
+.ab-par-tela .ab-vista-t .ab-nota { margin: 0; flex: 1 1 320px; }
+.ab-scelta-vista { margin: 0; }
+.ab-archi.spento path { opacity: .28; }
+.ab-archi path.ramo { stroke: var(--acc); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.ab-n.ramo .fondo { stroke: var(--acc); stroke-width: 3; }
+.ab-n.spento { opacity: .42; }
+.ab-n.spento:hover { opacity: .8; }
 .ab-strada { }
 
 /* ---------- doppioni ---------- */

@@ -1,16 +1,23 @@
 // "Come siamo parenti?": due persone, la parentela in parole semplici e il percorso disegnato.
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
-import { nomeCompleto } from '../../lib/albero/grafo';
+import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { parentela, type Relazione } from '../../lib/albero/parentela';
 import { useAlbero, vai, link } from './negozio';
-import { CartaPersona, ScegliPersona } from './ui';
+import { CartaPersona, ScegliPersona, usePanZoom, ComandiZoom } from './ui';
+import { disponiIntero, scegliPersone } from './Intero';
+import { NodoSvg, H, useCaratteri, type Nodo } from './disegno';
 
 export default function Parentela({ a, b }: { a?: string; b?: string }) {
   const { grafo: g } = useAlbero();
   const A = a ? g?.get(a) : undefined, B = b ? g?.get(b) : undefined;
   const rel = useMemo(() => (g && A && B ? parentela(g, A.id, B.id) : null), [g, A?.id, B?.id]);
+  // la strada mostrata nell'albero: la più stretta, o quella scelta tra le altre
+  const [strada, setStrada] = useState(0);
+  useEffect(() => setStrada(0), [A?.id, B?.id]);
+  const tela = useRef<HTMLDivElement>(null);
+  const mostra = (i: number) => { setStrada(i); tela.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   if (!g) return null;
   const scegli = (lato: 'a' | 'b', p: Persona) => vai(`parentela/${lato === 'a' ? p.id : a || '_'}/${lato === 'b' ? p.id : b || ''}`.replace(/\/$/, ''), true);
   return (
@@ -40,14 +47,22 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
             <div className="ab-risultato">
               <p className="ab-frase">{rel[0].frase}.</p>
               {rel[0].grado != null && rel[0].grado > 0 && <p className="ab-grado">Parenti di <b>{rel[0].grado}° grado</b> (come si conta per legge){rel[0].grado > 6 ? ': oltre il 6° grado per la legge non si è più parenti, ma per il paese sì!' : ''}</p>}
-              <Percorso g={g} r={rel[0]} />
             </div>
+            <div ref={tela} className="ab-par-albero">
+              {strada > 0 && rel[strada] && <p className="ab-nota">Nell'albero: {rel[strada].frase}. <button className="ab-mini" onClick={() => setStrada(0)}>Torna alla strada più stretta</button></p>}
+              <AlberoStrada key={`${A!.id}-${B!.id}-${strada}`} g={g} r={rel[Math.min(strada, rel.length - 1)]} aId={A!.id} bId={B!.id} />
+            </div>
+            <details className="ab-strada">
+              <summary>Il percorso passo per passo</summary>
+              <Percorso g={g} r={rel[0]} />
+            </details>
             {rel.length > 1 && (
               <section className="ab-sez">
                 <h3 className="ab-h3">Sono parenti anche per {rel.length === 2 ? "un'altra strada" : `altre ${rel.length - 1} strade`}</h3>
                 {rel.slice(1, 6).map((r, i) => (
                   <details key={i} className="ab-strada">
                     <summary>{r.frase}{r.grado ? ` — ${r.grado}° grado` : ''}</summary>
+                    <p><button className="ab-btn piccolo" onClick={() => mostra(i + 1)}>Mostra nell'albero</button></p>
                     <Percorso g={g} r={r} />
                   </details>
                 ))}
@@ -91,7 +106,97 @@ function Percorso({ g, r }: { g: NonNullable<ReturnType<typeof useAlbero>['grafo
           <CartaPersona p={p} g={g} piccola evidenzia={i === 0 || i === ps.length - 1} />
         </div>
       ))}
-      <p className="ab-nota"><a href={link(`albero/${ps[0]?.id}`)}>Vedi l'albero</a></p>
+    </div>
+  );
+}
+
+/**
+ * L'albero della parentela: tutti i discendenti dell'antenato in comune (o solo il ramo), con le due persone
+ * in scuro, il ramo che le unisce in colore e il resto più chiaro.
+ */
+function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string; bId: string }) {
+  const caratteri = useCaratteri();
+  const [tutto, setTutto] = useState(true);
+  const [sel, setSel] = useState<string | null>(null);
+  const ramo = useMemo(() => new Set([...r.percorso, ...r.comuni]), [r]);
+  const conAlbero = r.comuni.length > 0;
+  const S = useMemo(() => {
+    const s = new Set<string>(ramo);
+    // i coniugi di chi sta sul ramo: le coppie restano unite
+    for (const x of ramo) for (const { coniuge } of g.coniugi(g.get(x)!)) s.add(coniuge.id);
+    if (tutto && conAlbero) for (const c of r.comuni) for (const x of scegliPersone(g, c, 0)) s.add(x);
+    return s;
+  }, [g, ramo, tutto, conAlbero, r.comuni]);
+  const d = useMemo(() => disponiIntero(g, S, aId), [g, S, aId, caratteri]);
+  const nodi: Nodo[] = useMemo(() => d.nodi.map((n) => {
+    const centro = n.id === aId || n.id === bId;
+    return { ...n, centro, ramo: !centro && ramo.has(n.id!), spento: !ramo.has(n.id!) };
+  }), [d, ramo, aId, bId]);
+  // le linee del ramo: genitore → figlio e marito – moglie, nell'ordine del percorso
+  const linee = useMemo(() => {
+    const out: string[] = [];
+    const ps = r.percorso;
+    for (let i = 1; i < ps.length; i++) {
+      const x = g.get(ps[i - 1]), y = g.get(ps[i]);
+      if (!x || !y) continue;
+      if (y.padre_id === x.id || y.madre_id === x.id) out.push(d.lineaFiglio[y.id]);
+      else if (x.padre_id === y.id || x.madre_id === y.id) out.push(d.lineaFiglio[x.id]);
+      else out.push(d.nozze[[x.id, y.id].sort().join('|')]);
+    }
+    if (r.comuni.length === 2) out.push(d.nozze[[...r.comuni].sort().join('|')]);
+    return out.filter(Boolean);
+  }, [d, r, g]);
+  const pz = usePanZoom();
+  // si inquadra il ramo intero, non tutto l'albero
+  const centra = () => {
+    const el = pz.ref.current;
+    if (!el) return;
+    const nn = nodi.filter((n) => ramo.has(n.id!));
+    if (!nn.length) return;
+    const x0 = Math.min(...nn.map((n) => n.x - (n.w ?? 0) / 2)), x1 = Math.max(...nn.map((n) => n.x + (n.w ?? 0) / 2));
+    const y0 = Math.min(...nn.map((n) => n.y - H / 2)), y1 = Math.max(...nn.map((n) => n.y - H / 2 + (n.h ?? H)));
+    const w = el.clientWidth, h = el.clientHeight;
+    const k = Math.max(0.2, Math.min(1, (w - 48) / (x1 - x0 || 1), (h - 48) / (y1 - y0 || 1)));
+    pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k });
+  };
+  useEffect(() => { centra(); setSel(null); }, [d]);
+  const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
+  const scelta = sel ? g.get(sel) : null;
+  return (
+    <div className="ab-par-tela">
+      <div className="ab-vista-t">
+        <p className="ab-nota">In scuro le due persone, in colore il ramo che le unisce{conAlbero && tutto ? '; più chiari gli altri discendenti degli antenati in comune' : ''}. Tocca una persona per vederla.</p>
+        {conAlbero && (
+          <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
+            <button className={`ab-btn piccolo${tutto ? ' pieno' : ''}`} aria-pressed={tutto} onClick={() => setTutto(true)}>Tutto l'albero</button>
+            <button className={`ab-btn piccolo${!tutto ? ' pieno' : ''}`} aria-pressed={!tutto} onClick={() => setTutto(false)}>Solo il ramo</button>
+          </div>
+        )}
+      </div>
+      <div className="ab-tela" ref={pz.ref}>
+        <svg width="100%" height="100%">
+          <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
+            <g className="ab-archi spento">
+              {d.archi.map((a, i) => <path key={'a' + i} d={a.d} className="fam" style={{ stroke: a.c }} />)}
+              {d.coppie.map((a, i) => <path key={'c' + i} d={a} className="coppia" />)}
+            </g>
+            <g className="ab-archi">
+              {linee.map((l, i) => <path key={'r' + i} d={l} className="ramo" />)}
+            </g>
+            {nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={sel === n.id && !n.centro} onClick={clic} />)}
+          </g>
+        </svg>
+        <ComandiZoom zoom={pz.zoom} centra={centra} />
+      </div>
+      {scelta && (
+        <div className="ab-selezione">
+          <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
+          <div className="ab-azioni">
+            <a className="ab-btn pieno" href={link(`p/${scelta.id}`)}>Apri la scheda</a>
+            <a className="ab-btn" href={link(`intero/${scelta.id}`)}>La sua famiglia</a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

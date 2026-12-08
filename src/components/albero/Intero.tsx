@@ -20,7 +20,11 @@ export const INCHIOSTRI = ['#2f6b4f', '#b0472c', '#2d5a8c', '#97701b', '#7a3d6e'
 const MAX = 2500;
 
 type Unita = { n: number; membri: string[]; gen: number; x: number; w: number; su: number[]; giu: number[] };
-export type DisegnoIntero = { nodi: Nodo[]; archi: { d: string; c: string }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number };
+export type DisegnoIntero = {
+  nodi: Nodo[]; archi: { d: string; c: string }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number;
+  /** la linea che porta dai genitori a ogni figlio, e la linea di ogni matrimonio (chiave: i due id in ordine): servono per evidenziare un ramo */
+  lineaFiglio: Record<string, string>; nozze: Record<string, string>;
+};
 
 /** Chi mostrare: i discendenti degli antenati fino a `su` generazioni (con i coniugi); senza persona, tutti. */
 export function scegliPersone(g: Grafo, id: string | null, su: number): Set<string> {
@@ -352,11 +356,15 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   const nodi: Nodo[] = [];
   for (const u of unita) u.membri.forEach((m) => nodi.push({ k: m, id: m, p: g.get(m), x: posX.get(m)!, y: Y(u.gen), w: lw(m), h: lh(m), centro: m === fuoco }));
   const coppie: string[] = [];
+  const nozze: Record<string, string> = {};
+  const lineaFiglio: Record<string, string> = {};
   for (const u of unita) {
     for (let i = 0; i + 1 < u.membri.length; i++) {
       const a = u.membri[i], b = u.membri[i + 1];
       const x1 = posX.get(a)! + lw(a) / 2, x2 = posX.get(b)! - lw(b) / 2;
-      coppie.push(`M${x1},${Y(u.gen) - H / 2 + Math.min(lh(a), lh(b)) / 2} H${x2}`);
+      const dd = `M${x1},${Y(u.gen) - H / 2 + Math.min(lh(a), lh(b)) / 2} H${x2}`;
+      coppie.push(dd);
+      nozze[[a, b].sort().join('|')] = dd;
     }
   }
   // colori a giro da sinistra a destra, per generazione: le linee vicine hanno sempre colori diversi
@@ -367,19 +375,25 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
     const cx = posX.get(l.c)!;
     // regola generale: se il figlio sta quasi sotto i genitori la linea scende dritta, senza gradino
     const cima = Y(gen.get(l.c)!) - H / 2, da = Y(l.gp) - H / 2 + l.f.ay;
-    archi.push({ d: Math.abs(cx - l.ax) < 30 ? `M${cx},${da} V${cima}` : `M${l.ax},${da} V${by} H${cx} V${cima}`, c: l.f.c });
+    const dd = Math.abs(cx - l.ax) < 30 ? `M${cx},${da} V${cima}` : `M${l.ax},${da} V${by} H${cx} V${cima}`;
+    archi.push({ d: dd, c: l.f.c });
+    lineaFiglio[l.c] = dd;
   }
   for (const f of fams.values()) {
     if (!f.figli.length) continue;
     const by = Y(f.gp) + H / 2 + SOPRA + f.corsia * CORSIA;
     let d = `M${f.ax},${Y(f.gp) - H / 2 + f.ay} V${by}`;
     if (f.dx > f.sx) d += ` M${f.sx},${by} H${f.dx}`;
-    for (const c of f.figli) d += ` M${posX.get(c)},${by} V${Y(gen.get(c)!) - H / 2}`;
+    for (const c of f.figli) {
+      const cx = posX.get(c)!, cima = Y(gen.get(c)!) - H / 2, da = Y(f.gp) - H / 2 + f.ay;
+      d += ` M${cx},${by} V${cima}`;
+      lineaFiglio[c] = Math.abs(cx - f.ax) < 1 ? `M${cx},${da} V${cima}` : `M${f.ax},${da} V${by} H${cx} V${cima}`;
+    }
     archi.push({ d, c: f.c });
   }
   let minX = Infinity, maxX = -Infinity, maxY = 0;
   for (const nd of nodi) { minX = Math.min(minX, nd.x - nd.w! / 2); maxX = Math.max(maxX, nd.x + nd.w! / 2); maxY = Math.max(maxY, nd.y); }
-  return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size };
+  return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze };
 }
 
 export default function Intero({ id, su }: { id: string | null; su: number }) {
