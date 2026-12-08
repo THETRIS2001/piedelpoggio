@@ -21,9 +21,11 @@ const MAX = 2500;
 
 type Unita = { n: number; membri: string[]; gen: number; x: number; w: number; su: number[]; giu: number[] };
 export type DisegnoIntero = {
-  nodi: Nodo[]; archi: { d: string; c: string }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number;
+  nodi: Nodo[]; archi: { d: string; c: string; da: number; a: number }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number;
   /** la linea che porta dai genitori a ogni figlio, e la linea di ogni matrimonio (chiave: i due id in ordine): servono per evidenziare un ramo */
   lineaFiglio: Record<string, string>; nozze: Record<string, string>;
+  /** la riga (generazione) di ognuno, e quella di ogni matrimonio: servono per mostrare solo alcune generazioni */
+  riga: Record<string, number>; righeCoppie: number[];
 };
 
 /** La riga di ognuno rispetto alla persona scelta (0 = la sua, −1 = genitori, +1 = figli): gli antenati fino a `su`
@@ -381,6 +383,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   const nodi: Nodo[] = [];
   for (const u of unita) u.membri.forEach((m) => nodi.push({ k: m, id: m, p: g.get(m), x: posX.get(m)!, y: Y(u.gen), w: lw(m), h: lh(m), centro: m === fuoco }));
   const coppie: string[] = [];
+  const righeCoppie: number[] = [];
   const nozze: Record<string, string> = {};
   const lineaFiglio: Record<string, string> = {};
   for (const u of unita) {
@@ -389,19 +392,20 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
       const x1 = posX.get(a)! + lw(a) / 2, x2 = posX.get(b)! - lw(b) / 2;
       const dd = `M${x1},${Y(u.gen) - H / 2 + Math.min(lh(a), lh(b)) / 2} H${x2}`;
       coppie.push(dd);
+      righeCoppie.push(u.gen);
       nozze[[a, b].sort().join('|')] = dd;
     }
   }
   // colori a giro da sinistra a destra, per generazione: le linee vicine hanno sempre colori diversi
   for (const gn of gens) [...fams.values()].filter((f) => f.gp === gn).sort((a, b) => a.ax - b.ax).forEach((f, i) => (f.c = INCHIOSTRI[i % INCHIOSTRI.length]));
-  const archi: { d: string; c: string }[] = [];
+  const archi: { d: string; c: string; da: number; a: number }[] = [];
   for (const l of lunghe) {
     const by = Y(l.gp) + H / 2 + SOPRA + l.corsia * CORSIA;
     const cx = posX.get(l.c)!;
     // regola generale: se il figlio sta quasi sotto i genitori la linea scende dritta, senza gradino
     const cima = Y(gen.get(l.c)!) - H / 2, da = Y(l.gp) - H / 2 + l.f.ay;
     const dd = Math.abs(cx - l.ax) < 30 ? `M${cx},${da} V${cima}` : `M${l.ax},${da} V${by} H${cx} V${cima}`;
-    archi.push({ d: dd, c: l.f.c });
+    archi.push({ d: dd, c: l.f.c, da: l.gp, a: gen.get(l.c)! });
     lineaFiglio[l.c] = dd;
   }
   for (const f of fams.values()) {
@@ -414,11 +418,31 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
       d += ` M${cx},${by} V${cima}`;
       lineaFiglio[c] = Math.abs(cx - f.ax) < 1 ? `M${cx},${da} V${cima}` : `M${f.ax},${da} V${by} H${cx} V${cima}`;
     }
-    archi.push({ d, c: f.c });
+    archi.push({ d, c: f.c, da: f.gp, a: Math.max(...f.figli.map((c) => gen.get(c)!)) });
   }
   let minX = Infinity, maxX = -Infinity, maxY = 0;
   for (const nd of nodi) { minX = Math.min(minX, nd.x - nd.w! / 2); maxX = Math.max(maxX, nd.x + nd.w! / 2); maxY = Math.max(maxY, nd.y); }
-  return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze };
+  const riga: Record<string, number> = {};
+  for (const u of unita) for (const m of u.membri) riga[m] = u.gen;
+  return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, riga, righeCoppie };
+}
+
+/** Solo le generazioni da `su` righe sopra la persona a `giu` righe sotto. L'albero resta quello intero della famiglia,
+ *  con tutti al loro posto: le due scelte sono indipendenti (togliere righe sopra non toglie nessuno sotto). */
+export function ritaglia(d: DisegnoIntero, fuoco: string, su: number, giu: number): DisegnoIntero {
+  const r0 = d.riga[fuoco], lo = r0 - su, hi = r0 + giu;
+  const dentro = (r: number) => r >= lo && r <= hi;
+  if (Object.values(d.riga).every(dentro)) return d;
+  const nodi = d.nodi.filter((n) => n.id && dentro(d.riga[n.id]));
+  const vis = new Set(nodi.map((n) => n.id!));
+  const archi = d.archi.filter((a) => dentro(a.da) && dentro(a.a));
+  const coppie = d.coppie.filter((_, i) => dentro(d.righeCoppie[i]));
+  const righeCoppie = d.righeCoppie.filter(dentro);
+  const lineaFiglio = Object.fromEntries(Object.entries(d.lineaFiglio).filter(([c]) => vis.has(c) && dentro(d.riga[c] - 1)));
+  const nozze = Object.fromEntries(Object.entries(d.nozze).filter(([k]) => k.split('|').every((x) => vis.has(x))));
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const n of nodi) { minX = Math.min(minX, n.x - n.w! / 2); maxX = Math.max(maxX, n.x + n.w! / 2); minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y); }
+  return { ...d, nodi, archi, coppie, righeCoppie, lineaFiglio, nozze, minX: minX - 30, maxX: maxX + 30, minY: minY - H / 2 - 30, maxY: maxY + H / 2 + 30, quante: nodi.length };
 }
 
 export default function Intero({ id, su, giu, albero }: { id: string | null; su: number | null; giu: number | null; albero: string | null }) {
@@ -426,18 +450,23 @@ export default function Intero({ id, su, giu, albero }: { id: string | null; su:
   const [sel, setSel] = useState<string | null>(null);
   const p = id ? g?.get(id) : undefined;
   // all'inizio si vede tutto: tutte le generazioni sopra e sotto; poi si può ridurre
-  const maxSu = g && p ? generazioniSopra(g, p.id) : 0;
-  const S_ = su == null ? maxSu : Math.max(0, Math.min(maxSu, su));
-  const maxGiu = useMemo(() => (g && p ? Math.max(0, ...livelli(g, p.id, S_, 99).values()) : 0), [g, p?.id, S_]);
-  const G_ = giu == null ? maxGiu : Math.max(0, Math.min(maxGiu, giu));
   const gruppi = useMemo(() => (g && !id ? alberiSeparati(g) : []), [g, id]);
   const gruppo = !id ? gruppi.find((x) => albero && x.includes(albero)) || gruppi[0] : undefined;
   const caratteri = useCaratteri();
-  const d = useMemo(() => {
+  // l'albero intero della famiglia (tutti gli antenati e tutti i loro discendenti), disegnato una volta sola
+  const pieno = useMemo(() => {
     if (!g) return null;
-    const S = p ? scegliPersone(g, p.id, S_, G_) : new Set(gruppo || []);
+    const S = p ? scegliPersone(g, p.id, generazioniSopra(g, p.id), 99) : new Set(gruppo || []);
     return S.size ? disponiIntero(g, S, p ? p.id : null) : null;
-  }, [g, p?.id, S_, G_, gruppo, caratteri]);
+  }, [g, p?.id, gruppo, caratteri]);
+  // le generazioni sopra e sotto si contano sulle righe dell'albero intero, ognuna per conto suo
+  const righe = pieno && p ? Object.values(pieno.riga) : [];
+  const r0 = pieno && p ? pieno.riga[p.id] : 0;
+  const maxSu = righe.length ? r0 - Math.min(...righe) : 0;
+  const maxGiu = righe.length ? Math.max(...righe) - r0 : 0;
+  const S_ = su == null ? maxSu : Math.max(0, Math.min(maxSu, su));
+  const G_ = giu == null ? maxGiu : Math.max(0, Math.min(maxGiu, giu));
+  const d = useMemo(() => (pieno && p ? ritaglia(pieno, p.id, S_, G_) : pieno), [pieno, p?.id, S_, G_]);
   const pz = usePanZoom();
   const centra = () => {
     const el = pz.ref.current;
@@ -479,7 +508,7 @@ export default function Intero({ id, su, giu, albero }: { id: string | null; su:
       )}
       <p className="ab-nota">
         {p
-          ? <>{nomeCompleto(p)} è nel riquadro scuro. Si vedono {S_ === maxSu ? 'tutti i suoi antenati' : `gli antenati fino a ${S_} ${S_ === 1 ? 'generazione' : 'generazioni'} sopra`} e i loro discendenti {G_ === maxGiu ? 'fino in fondo' : `fino a ${G_} ${G_ === 1 ? 'generazione' : 'generazioni'} sotto ${p.nome || 'la persona'}`}: genitori, fratelli, zii, cugini, figli, nipoti. Con «−» e «+» si vedono meno o più generazioni. </>
+          ? <>{nomeCompleto(p)} è nel riquadro scuro, con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti. {S_ < maxSu || G_ < maxGiu ? <>Ora si vedono {quanteGen(S_)} sopra e {quanteGen(G_)} sotto. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
           : gruppi.length > 1
             ? <>Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, una generazione per riga. </>
             : <>Tutte le {d.quante} persone, una generazione per riga. </>}
@@ -511,4 +540,8 @@ export default function Intero({ id, su, giu, albero }: { id: string | null; su:
       {p && <Indice etichetta="Altro" voci={[{ testo: 'Tutto il paese', href: link('intero') }]} />}
     </div>
   );
+}
+
+function quanteGen(n: number): string {
+  return n === 0 ? 'nessuna generazione' : n === 1 ? '1 generazione' : `${n} generazioni`;
 }
