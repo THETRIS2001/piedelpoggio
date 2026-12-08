@@ -77,15 +77,19 @@ html.ab-bloccato { overflow: hidden; }
 
 /* ---------- indice ---------- */
 .ab-indice { display: grid; max-width: 720px; }
-.ab-voce { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; min-height: 54px; padding: .7em 2px .55em; border: 0; border-bottom: 1px solid var(--riga); background: none; color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; }
-.ab-voce-t { font-weight: 800; font-stretch: 78%; font-size: 1.02em; letter-spacing: .05em; }
+.ab-voce { display: flex; align-items: center; justify-content: space-between; gap: .85em; min-height: 54px; padding: .7em 2px .55em; border: 0; border-bottom: 1px solid var(--riga); background: none; color: var(--ink); text-decoration: none; text-align: left; font: inherit; cursor: pointer; }
+.ab-voce-t { flex: 1; font-weight: 800; font-stretch: 78%; font-size: 1.02em; letter-spacing: .05em; padding-top: .12em; }
+/* l'icona a sinistra di ogni voce: si capisce a colpo d'occhio cosa si apre */
+.ab-voce-i { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--acc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ab-voce-d { flex: none; color: var(--acc); font-weight: 700; }
 .ab-voce:last-child { border-bottom: 0; }
-.ab-voce.evidente .ab-voce-t { color: var(--acc); }
 .ab-voce.evidente .ab-voce-d { font-size: 1.3em; line-height: .8; }
+/* la voce principale: tutto il rettangolo colorato, la scritta resta nera */
+.ab-voce.evidente { padding-left: 14px; padding-right: 14px; margin: 4px 0; border-bottom: 0; border-radius: 4px; background: color-mix(in srgb, var(--acc) 16%, var(--bg)); }
+.ab-voce.evidente:hover { background: color-mix(in srgb, var(--acc) 26%, var(--bg)); }
 .ab-torna { display: inline-flex; align-items: center; padding: 12px 0; margin: 0 0 .6em; font-weight: 650; color: var(--acc); text-decoration: none; }
 .ab-torna:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-.ab-voce:hover .ab-voce-t, .ab-voce:hover .ab-voce-d { color: var(--acc); }
+.ab-voce:hover .ab-voce-t { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }  /* la scritta resta nera */
 
 /* ---------- campi: righe da compilare, come su un modulo di carta ---------- */
 .ab-input { width: 100%; min-height: 54px; padding: 10px 2px 8px; border: 0; border-bottom: 2px solid var(--riga-forte); border-radius: 0; background: transparent; color: var(--ink); font: 500 18px/1.35 var(--f-text); appearance: none; -webkit-appearance: none; transition: border-color .15s; }

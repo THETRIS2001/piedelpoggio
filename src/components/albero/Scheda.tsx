@@ -63,9 +63,9 @@ export default function Scheda({ id }: { id: string }) {
       <div className="ab-comandi">
         <a className="ab-btn pieno grande" href={link(`modifica/${p.id}`)}>Correggi o completa la scheda</a>
         <Indice etichetta="Altri modi di vedere" voci={[
-          { testo: `Albero di ${nomeCompleto(p)}`, href: link(`intero/${p.id}`), evidente: true },
-          { testo: 'Antenati a ventaglio', href: link(`ventaglio/${p.id}`) },
-          { testo: 'Come siamo parenti?', onClick: () => setMenu('parentela') },
+          { testo: `Albero di ${nomeCompleto(p)}`, icona: 'albero', href: link(`intero/${p.id}`), evidente: true },
+          { testo: 'Antenati a ventaglio', icona: 'ventaglio', href: link(`ventaglio/${p.id}`) },
+          { testo: 'Come siamo parenti?', icona: 'parenti', onClick: () => setMenu('parentela') },
         ]} />
       </div>
       <details className="ab-altre">
