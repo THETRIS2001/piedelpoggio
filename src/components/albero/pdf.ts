@@ -11,7 +11,7 @@ function nomeFile(titolo: string) {
 }
 
 /**
- * Qualsiasi disegno della pagina (albero, ventaglio, linea del tempo, mappa) su un foglio unico, IDENTICO al sito:
+ * Qualsiasi disegno della pagina (albero, ventaglio, mappa) su un foglio unico, IDENTICO al sito:
  * si copia il disegno con i suoi stili e i caratteri del sito incorporati, lo si trasforma in immagini nitide
  * (a pezzi, così anche un albero enorme resta definito) e le si mettono una accanto all'altra nel PDF.
  */

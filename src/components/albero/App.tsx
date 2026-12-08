@@ -2,20 +2,18 @@
 // Indirizzi con il cancelletto (#/p/ID, #/albero/ID, ...) così ogni scheda si può mandare su WhatsApp.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useAlbero, useAggiornamentoPeriodico, useRotta, useAvvisi, togliAvviso, registraRichiestaNome, autore, impostaAutore, annulla, avvisa, erroreAvviso, link } from './negozio';
+import { useAlbero, useAggiornamentoPeriodico, useRotta, useAvvisi, togliAvviso, registraRichiestaNome, autore, impostaAutore, annulla, avvisa, erroreAvviso, link, vai } from './negozio';
 import { Modale } from './ui';
 import Home from './Home';
 import Scheda from './Scheda';
 import Modulo from './Modulo';
 import Ventaglio from './Ventaglio';
 import { Famiglie, Famiglia } from './Famiglie';
-import Tempo from './Tempo';
 import Parentela from './Parentela';
 import { Doppioni, Unisci } from './Doppioni';
 import Intero from './Intero';
 import Mappa from './Mappa';
 import { nomeCompleto, type Grafo } from '../../lib/albero/grafo';
-import { chiaveCognome } from '../../lib/albero/nomi';
 
 /** Il livello sopra la pagina in cui si è, per l'unico link «←»: dalla famiglia alle famiglie, da una vista della persona alla sua scheda… */
 function livelloSopra(g: Grafo, parti: string[], q: URLSearchParams): [string, string] {
@@ -23,13 +21,9 @@ function livelloSopra(g: Grafo, parti: string[], q: URLSearchParams): [string, s
   const inizio: [string, string] = ['', "Inizio dell'albero"];
   const scheda = (id?: string | null): [string, string] => { const p = id ? g.get(id) : undefined; return p ? [`p/${p.id}`, nomeCompleto(p)] : inizio; };
   if (p0 === 'famiglia') return ['famiglie', 'Le famiglie'];
-  if (p0 === 'tempo' && p1 === 'f' && p2) {
-    const c = [...g.persone.values()].find((x) => chiaveCognome(x.cognome) === p2)?.cognome;
-    return [`famiglia/${encodeURIComponent(p2)}`, c ? `Famiglia ${c}` : 'Le famiglie'];
-  }
   if (p0 === 'unisci') return ['doppioni', 'I doppioni'];
   if (p0 === 'nuova') return scheda(q.get('di'));
-  if (['modifica', 'albero', 'ventaglio', 'tempo', 'stampa', 'intero'].includes(p0 || '') && p1) return scheda(p1);
+  if (['modifica', 'albero', 'ventaglio', 'stampa', 'intero'].includes(p0 || '') && p1) return scheda(p1);
   return inizio;
 }
 
@@ -44,6 +38,12 @@ export default function App() {
   useEffect(() => {
     registraRichiestaNome(() => new Promise((risolvi) => setChiediNome({ risolvi })));
   }, []);
+
+  // vecchi indirizzi della linea del tempo (tolta): si passa all'indirizzo della famiglia o della scheda
+  useEffect(() => {
+    const [a, b, c] = rotta.parti;
+    if (a === 'tempo' && b) vai(b === 'f' && c ? `famiglia/${c}` : `p/${b}`, true);
+  }, [rotta.parti.join('/')]);
 
   // cambiando vista si torna all'inizio dell'app (non della pagina, che ha la testata grande)
   const chiave = rotta.parti.join('/');
@@ -74,8 +74,9 @@ export default function App() {
   else if (p0 === 'ventaglio' && p1) vista = <Ventaglio id={p1} gen={Number(rotta.q.get('gen') || 5)} />;
   else if (p0 === 'famiglie') vista = <Famiglie />;
   else if (p0 === 'famiglia' && p1) vista = <Famiglia chiave={p1} />;
-  else if (p0 === 'tempo' && p1 === 'f' && p2) vista = <Tempo famiglia={p2} />;
-  else if (p0 === 'tempo' && p1) vista = <Tempo id={p1} modo={(rotta.q.get('modo') as any) || 'famiglia'} />;
+  // la linea del tempo non c'è più: i vecchi indirizzi portano alla famiglia o alla scheda
+  else if (p0 === 'tempo' && p1 === 'f' && p2) vista = <Famiglia chiave={p2} />;
+  else if (p0 === 'tempo' && p1) vista = <Scheda id={p1} />;
   else if (p0 === 'parentela') vista = <Parentela a={p1} b={p2} />;
   else if (p0 === 'doppioni') vista = <Doppioni />;
   else if (p0 === 'unisci' && p1 && p2) vista = <Unisci a={p1} b={p2} />;

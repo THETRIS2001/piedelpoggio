@@ -65,7 +65,6 @@ export default function Scheda({ id }: { id: string }) {
         <Indice etichetta="Altri modi di vedere" voci={[
           { testo: "Vedi l'albero", href: link(`intero/${p.id}`), evidente: true },
           { testo: 'Antenati a ventaglio', href: link(`ventaglio/${p.id}`) },
-          { testo: 'Linea del tempo', href: link(`tempo/${p.id}?modo=famiglia`) },
           { testo: 'Come siamo parenti?', onClick: () => setMenu('parentela') },
         ]} />
       </div>

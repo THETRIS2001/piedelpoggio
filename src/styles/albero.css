@@ -333,13 +333,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-legenda i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: 0; }
 .ab-legenda small { font-style: italic; color: var(--tenue); }
 
-.ab-tempo { overflow-x: auto; border: 0; border-radius: 3px; background: var(--foglio); padding: 8px 0; }
-.ab-tempo svg { display: block; font-family: var(--f-text); }
-.ab-tempo .asse line { stroke: color-mix(in srgb, var(--ink) 10%, transparent); }
-.ab-tempo .asse text { font: 900 13px var(--f-display); fill: color-mix(in srgb, var(--ink) 55%, transparent); }
-.ab-tempo .vita text { font-size: 13.5px; fill: var(--ink); font-weight: 600; }
-.ab-tempo .vita rect { rx: 2px; }
-.ab-tempo .vita:hover text { text-decoration: underline; }
 
 /* ---------- linguette della sezione Albero ---------- */
 .ab-esporta { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; margin: 18px 0 6px; }

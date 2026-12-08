@@ -73,9 +73,6 @@ export function Famiglia({ chiave }: { chiave: string }) {
     <div>
       <h2 className="ab-h2 ab-fam-t" style={{ ['--c' as any]: coloreCognome(fam.nome) }}>{fam.nome}</h2>
       <p className="ab-stat"><b>{fam.persone.length}</b> persone{fam.dal ? <> · dal <b>{fam.dal}</b> al <b>{fam.al}</b></> : null}{fam.varianti.length ? <> · scritto anche {fam.varianti.join(', ')}</> : null}</p>
-      <div className="ab-bottoni">
-        <a className="ab-btn pieno" href={link(`tempo/f/${encodeURIComponent(chiave)}`)}>Linea del tempo della famiglia</a>
-      </div>
       {capostipiti.length > 0 && (
         <section className="ab-sez">
           <h3 className="ab-h3">Da dove parte (i più antichi conosciuti)</h3>
