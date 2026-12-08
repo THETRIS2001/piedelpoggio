@@ -7,13 +7,11 @@ import { Modale } from './ui';
 import Home from './Home';
 import Scheda from './Scheda';
 import Modulo from './Modulo';
-import AlberoVista from './AlberoVista';
 import Ventaglio from './Ventaglio';
 import { Famiglie, Famiglia } from './Famiglie';
 import Tempo from './Tempo';
 import Parentela from './Parentela';
 import { Doppioni, Unisci } from './Doppioni';
-import Stampa from './Stampa';
 import Intero from './Intero';
 import Mappa from './Mappa';
 import { nomeCompleto, type Grafo } from '../../lib/albero/grafo';
@@ -71,8 +69,8 @@ export default function App() {
   else if (p0 === 'nuova') vista = <Modulo come={(rotta.q.get('come') as any) || null} di={rotta.q.get('di')} altro={rotta.q.get('altro')} />;
   else if (p0 === 'modifica' && p1) vista = <Modulo id={p1} />;
   else if (p0 === 'mappa') vista = <Mappa />;
-  else if (p0 === 'intero') vista = <Intero id={p1 || null} su={Number(rotta.q.get('su') || 3)} />;
-  else if (p0 === 'albero' && p1) vista = <AlberoVista id={p1} su={Number(rotta.q.get('su') ?? 3)} giu={Number(rotta.q.get('giu') ?? 2)} />;
+  // un solo albero per tutto: i vecchi indirizzi (#/albero/…, #/stampa/…) portano qui
+  else if (p0 === 'intero' || ((p0 === 'albero' || p0 === 'stampa') && p1)) vista = <Intero id={p1 || null} su={numero(rotta.q.get('su'))} giu={numero(rotta.q.get('giu'))} albero={rotta.q.get('albero')} />;
   else if (p0 === 'ventaglio' && p1) vista = <Ventaglio id={p1} gen={Number(rotta.q.get('gen') || 5)} />;
   else if (p0 === 'famiglie') vista = <Famiglie />;
   else if (p0 === 'famiglia' && p1) vista = <Famiglia chiave={p1} />;
@@ -81,7 +79,6 @@ export default function App() {
   else if (p0 === 'parentela') vista = <Parentela a={p1} b={p2} />;
   else if (p0 === 'doppioni') vista = <Doppioni />;
   else if (p0 === 'unisci' && p1 && p2) vista = <Unisci a={p1} b={p2} />;
-  else if (p0 === 'stampa' && p1) vista = <Stampa id={p1} tipo={(rotta.q.get('tipo') as any) || 'discendenti'} gen={Number(rotta.q.get('gen') || 4)} />;
   else vista = <Home />;
 
   return (
@@ -92,6 +89,10 @@ export default function App() {
       {chiediNome && <ChiediNome onFine={(n) => { chiediNome.risolvi(n); setChiediNome(null); }} />}
     </div>
   );
+}
+
+function numero(s: string | null): number | null {
+  return s != null && s !== '' && Number.isFinite(Number(s)) ? Number(s) : null;
 }
 
 function ChiediNome({ onFine }: { onFine: (n: string | null) => void }) {

@@ -27,12 +27,12 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
       <div className="ab-due parentela">
         <div className="ab-campo">
           <span className="ab-lab">Prima persona</span>
-          {A ? <div className="ab-cella"><CartaPersona p={A} g={g} /><button className="ab-mini" onClick={() => vai(`parentela/_/${b || ''}`, true)}>Cambia</button></div>
+          {A ? <div className="ab-cella con-mini"><CartaPersona p={A} g={g} /><button type="button" className="ab-mini no-min-h" onClick={() => vai(`parentela/_/${b || ''}`, true)}>Cambia</button></div>
             : <ScegliPersona onScegli={(p) => scegli('a', p)} escludi={B ? [B.id] : []} />}
         </div>
         <div className="ab-campo">
           <span className="ab-lab">Seconda persona</span>
-          {B ? <div className="ab-cella"><CartaPersona p={B} g={g} /><button className="ab-mini" onClick={() => vai(`parentela/${a || '_'}`, true)}>Cambia</button></div>
+          {B ? <div className="ab-cella con-mini"><CartaPersona p={B} g={g} /><button type="button" className="ab-mini no-min-h" onClick={() => vai(`parentela/${a || '_'}`, true)}>Cambia</button></div>
             : <ScegliPersona onScegli={(p) => scegli('b', p)} escludi={A ? [A.id] : []} />}
         </div>
       </div>

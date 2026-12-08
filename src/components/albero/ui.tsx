@@ -310,3 +310,17 @@ export function Contatore({ etichetta, valore, min = 0, max = 99, onChange }: { 
     </div>
   );
 }
+
+/** Testo con gli indirizzi web al posto giusto: al posto dell'indirizzo lungo (che uscirebbe dallo schermo) un collegamento breve. */
+export function TestoConLink({ testo }: { testo: string }) {
+  const parti = testo.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:)\]])/g);
+  return <>{parti.map((x, i) => (i % 2 ? <a key={i} className="ab-link" href={x} target="_blank" rel="noopener noreferrer">{nomeLink(x)}</a> : x))}</>;
+}
+
+function nomeLink(u: string): string {
+  let h = '';
+  try { h = new URL(u).hostname.replace(/^www\./, ''); } catch { return 'apri il collegamento'; }
+  if (h.includes('antenati')) return "vedi l'atto";
+  if (h.includes('familysearch')) return 'vedi su FamilySearch';
+  return h;
+}

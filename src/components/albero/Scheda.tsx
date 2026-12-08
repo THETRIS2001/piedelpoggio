@@ -7,7 +7,7 @@ import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { scriviData, leggiData, MESI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
 import { useAlbero, link, vai, azione, erroreAvviso } from './negozio';
-import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice } from './ui';
+import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice, TestoConLink } from './ui';
 import { FotoPersona } from './Foto';
 
 export default function Scheda({ id }: { id: string }) {
@@ -50,20 +50,23 @@ export default function Scheda({ id }: { id: string }) {
           <h2 className="ab-nome">{nomeCompleto(p)}</h2>
           {figlioDi(g, p) && <p className="ab-figliodi">{figlioDi(g, p)}</p>}
           {frasi.length > 0 && <p className="ab-fatti">{frasi.join(' ')}</p>}
-          {p.note && <p className="ab-note">{p.note}</p>}
-          {p.fonti && <p className="ab-fonti"><b>Fonti:</b> {p.fonti}</p>}
+          {p.note && <p className="ab-note"><TestoConLink testo={p.note} /></p>}
+          {p.fonti && (
+            <div className="ab-fonti">
+              <b>Fonti</b>
+              <ul>{p.fonti.split(/\r?\n/).map((r) => r.trim()).filter(Boolean).map((r, i) => <li key={i}><TestoConLink testo={r} /></li>)}</ul>
+            </div>
+          )}
         </div>
       </header>
 
       <div className="ab-comandi">
         <a className="ab-btn pieno grande" href={link(`modifica/${p.id}`)}>Correggi o completa la scheda</a>
         <Indice etichetta="Altri modi di vedere" voci={[
-          { testo: "Albero della famiglia (con fratelli, zii, cugini)", href: link(`intero/${p.id}`) },
-          { testo: 'Solo antenati e discendenti', href: link(`albero/${p.id}`) },
+          { testo: "Vedi l'albero", href: link(`intero/${p.id}`), evidente: true },
           { testo: 'Antenati a ventaglio', href: link(`ventaglio/${p.id}`) },
           { testo: 'Linea del tempo', href: link(`tempo/${p.id}?modo=famiglia`) },
           { testo: 'Come siamo parenti?', onClick: () => setMenu('parentela') },
-          { testo: 'Stampa o salva in PDF', href: link(`stampa/${p.id}`) },
         ]} />
       </div>
       <details className="ab-altre">
@@ -91,10 +94,10 @@ export default function Scheda({ id }: { id: string }) {
         <h3 className="ab-h3">Genitori</h3>
         <div className="ab-griglia due">
           {padre ? (
-            <div className="ab-cella"><CartaPersona p={padre} g={g} etichetta="il padre" /><button className="ab-mini" onClick={() => setTogli('padre')}>non è il padre? toglilo</button></div>
+            <div className="ab-cella con-mini"><CartaPersona p={padre} g={g} etichetta="il padre" /><button className="ab-mini no-min-h" onClick={() => setTogli('padre')}>non è il padre? toglilo</button></div>
           ) : <CartaAggiungi testo="Aggiungi il padre" href={link(`nuova?come=padre&di=${p.id}`)} />}
           {madre ? (
-            <div className="ab-cella"><CartaPersona p={madre} g={g} etichetta="la madre" /><button className="ab-mini" onClick={() => setTogli('madre')}>non è la madre? toglila</button></div>
+            <div className="ab-cella con-mini"><CartaPersona p={madre} g={g} etichetta="la madre" /><button className="ab-mini no-min-h" onClick={() => setTogli('madre')}>non è la madre? toglila</button></div>
           ) : <CartaAggiungi testo="Aggiungi la madre" href={link(`nuova?come=madre&di=${p.id}`)} />}
         </div>
       </section>

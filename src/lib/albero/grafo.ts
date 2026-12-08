@@ -246,3 +246,24 @@ export function figlioDi(g: Grafo, p: Persona): string {
   if (pa && ma) return `${f} di ${pa.nome || '?'} e ${ma.nome || '?'} ${ma.cognome || ''}`.trim();
   return `${f} di ${nomeCompleto(pa || ma)}`;
 }
+
+/** Gli alberi separati: gruppi di persone legate tra loro da genitori, figli o matrimoni, senza nessun legame con gli altri gruppi. Dal più grande. */
+export function alberiSeparati(g: Grafo): string[][] {
+  const visti = new Set<string>();
+  const gruppi: string[][] = [];
+  for (const id of g.persone.keys()) {
+    if (visti.has(id)) continue;
+    const gruppo: string[] = [];
+    const coda = [id];
+    visti.add(id);
+    while (coda.length) {
+      const x = coda.pop()!;
+      gruppo.push(x);
+      const p = g.get(x)!;
+      const vicini = [p.padre_id, p.madre_id, ...g.figli(p).map((f) => f.id), ...g.coniugi(p).map((c) => c.coniuge.id)];
+      for (const y of vicini) if (y && g.persone.has(y) && !visti.has(y)) { visti.add(y); coda.push(y); }
+    }
+    gruppi.push(gruppo);
+  }
+  return gruppi.sort((a, b) => b.length - a.length);
+}

@@ -3,9 +3,9 @@
 // Disposizione: generazioni in righe, coppie come blocchi, ordine scelto per incrociare meno linee possibile.
 
 import { useEffect, useMemo, useState } from 'react';
-import { nomeCompleto, figlioDi, perNascita, generazioniSopra, type Grafo } from '../../lib/albero/grafo';
+import { nomeCompleto, figlioDi, perNascita, generazioniSopra, alberiSeparati, type Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf, Scelte } from './ui';
 import { pdfDaSvg } from './pdf';
 import { NodoSvg, W, H, cella, misuraCelle, useCaratteri, type Cella, type Nodo } from './disegno';
 
@@ -26,21 +26,46 @@ export type DisegnoIntero = {
   lineaFiglio: Record<string, string>; nozze: Record<string, string>;
 };
 
-/** Chi mostrare: i discendenti degli antenati fino a `su` generazioni (con i coniugi); senza persona, tutti. */
-export function scegliPersone(g: Grafo, id: string | null, su: number): Set<string> {
-  if (!id) return new Set(g.persone.keys());
-  const radici = new Set<string>([id]);
-  for (const [a, dist] of g.antenati(id, su)) if (dist <= su) radici.add(a);
-  const s = new Set<string>();
-  const coda = [...radici];
-  while (coda.length && s.size < MAX) {
+/** La riga di ognuno rispetto alla persona scelta (0 = la sua, −1 = genitori, +1 = figli): gli antenati fino a `su`
+ *  generazioni sopra e tutti i loro discendenti fino a `giu` generazioni sotto la persona. */
+export function livelli(g: Grafo, id: string, su: number, giu: number): Map<string, number> {
+  const liv = new Map<string, number>([[id, 0]]);
+  for (const [a, dist] of g.antenati(id, su)) liv.set(a, -dist);
+  const coda = [...liv.keys()];
+  while (coda.length && liv.size < MAX) {
     const x = coda.shift()!;
-    if (s.has(x)) continue;
-    s.add(x);
-    for (const f of g.figli(g.get(x)!)) if (!s.has(f.id)) coda.push(f.id);
+    const l = liv.get(x)!;
+    if (l >= giu) continue;
+    for (const f of g.figli(g.get(x)!)) {
+      const prima = liv.get(f.id);
+      if (prima === undefined || l + 1 < prima) { liv.set(f.id, l + 1); coda.push(f.id); }
+    }
   }
+  return liv;
+}
+
+/** Chi mostrare: antenati e discendenti come in `livelli`, con mariti e mogli; senza persona, tutti (o il gruppo dato). */
+export function scegliPersone(g: Grafo, id: string | null, su: number, giu = 99, gruppo?: string[]): Set<string> {
+  if (!id) return new Set(gruppo ?? g.persone.keys());
+  const s = new Set(livelli(g, id, su, giu).keys());
   for (const x of [...s]) for (const { coniuge } of g.coniugi(g.get(x)!)) s.add(coniuge.id);
   return s;
+}
+
+/** Il nome di un albero separato: i cognomi più frequenti se è grande, se no il capostipite. */
+export function nomeAlbero(g: Grafo, ids: string[]): string {
+  const n = ids.length;
+  const persone = ids.map((x) => g.get(x)!);
+  if (n === 1) return `${nomeCompleto(persone[0])} (senza parenti nell'albero)`;
+  if (n >= 20) {
+    const conta = new Map<string, number>();
+    for (const p of persone) if (p.cognome) conta.set(p.cognome, (conta.get(p.cognome) || 0) + 1);
+    const primi = [...conta].sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0]);
+    return `${primi.join(', ')} e altri · ${n} persone`;
+  }
+  const capo = persone.filter((p) => !g.padre(p) && !g.madre(p))
+    .sort((a, b) => g.discendenti(b.id).size - g.discendenti(a.id).size || perNascita(a, b))[0] || persone[0];
+  return `${nomeCompleto(capo)} e famiglia · ${n} persone`;
 }
 
 export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): DisegnoIntero {
@@ -396,14 +421,23 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze };
 }
 
-export default function Intero({ id, su }: { id: string | null; su: number }) {
+export default function Intero({ id, su, giu, albero }: { id: string | null; su: number | null; giu: number | null; albero: string | null }) {
   const { grafo: g } = useAlbero();
   const [sel, setSel] = useState<string | null>(null);
-  const maxSu = id && g?.get(id) ? Math.max(1, generazioniSopra(g, id)) : 1;
-  const S_ = Math.max(1, Math.min(maxSu, su || 3));
   const p = id ? g?.get(id) : undefined;
+  // all'inizio si vede tutto: tutte le generazioni sopra e sotto; poi si può ridurre
+  const maxSu = g && p ? generazioniSopra(g, p.id) : 0;
+  const S_ = su == null ? maxSu : Math.max(0, Math.min(maxSu, su));
+  const maxGiu = useMemo(() => (g && p ? Math.max(0, ...livelli(g, p.id, S_, 99).values()) : 0), [g, p?.id, S_]);
+  const G_ = giu == null ? maxGiu : Math.max(0, Math.min(maxGiu, giu));
+  const gruppi = useMemo(() => (g && !id ? alberiSeparati(g) : []), [g, id]);
+  const gruppo = !id ? gruppi.find((x) => albero && x.includes(albero)) || gruppi[0] : undefined;
   const caratteri = useCaratteri();
-  const d = useMemo(() => (g ? disponiIntero(g, scegliPersone(g, p ? p.id : null, S_), p ? p.id : null) : null), [g, p?.id, S_, caratteri]);
+  const d = useMemo(() => {
+    if (!g) return null;
+    const S = p ? scegliPersone(g, p.id, S_, G_) : new Set(gruppo || []);
+    return S.size ? disponiIntero(g, S, p ? p.id : null) : null;
+  }, [g, p?.id, S_, G_, gruppo, caratteri]);
   const pz = usePanZoom();
   const centra = () => {
     const el = pz.ref.current;
@@ -414,25 +448,41 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
     if (f) pz.setT({ k, x: w / 2 - f.x * k, y: h / 2 - f.y * k });
     else pz.setT({ k, x: w / 2 - ((d.minX + d.maxX) / 2) * k, y: 40 - d.minY * k });
   };
-  useEffect(() => { centra(); setSel(null); }, [id, S_, d?.nodi.length]);
-  if (!g || !d) return null;
+  useEffect(() => { centra(); setSel(null); }, [id, S_, G_, gruppo?.[0], d?.nodi.length]);
+  if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
+  if (!d) return <p className="ab-vuoto">Nell'albero non c'è ancora nessuno.</p>;
   const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
   const scelta = sel ? g.get(sel) : null;
+  const vaiA = (s: number | null, gg: number | null) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : ''].filter(Boolean).join('&')}`, true);
   return (
     <div className="ab-vista">
       <div className="ab-vista-t">
-        <h2 className="ab-h2">{p ? <>La famiglia di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Tutto il paese'}</h2>
-        {p && (
+        <h2 className="ab-h2">{p ? <>L'albero di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Tutto il paese'}</h2>
+        {p && (maxSu > 0 || maxGiu > 0) && (
           <div className="ab-strumenti">
-            <Contatore etichetta="Generazioni sopra" valore={S_} min={1} max={maxSu} onChange={(v) => vai(`intero/${p.id}?su=${v}`, true)} />
+            {maxSu > 0 && <Contatore etichetta="Generazioni sopra" valore={S_} min={0} max={maxSu} onChange={(v) => vaiA(v, giu)} />}
+            {maxGiu > 0 && <Contatore etichetta="Generazioni sotto" valore={G_} min={0} max={maxGiu} onChange={(v) => vaiA(S_, v)} />}
           </div>
         )}
       </div>
+      {!p && gruppi.length > 1 && (
+        gruppi.length <= 5
+          ? <Scelte etichetta="Quale albero" valore={gruppo![0]} opzioni={gruppi.map((x) => [x[0], nomeAlbero(g, x)] as [string, string])} onChange={(v) => vai(`intero?albero=${v}`, true)} />
+          : (
+            <label className="ab-campo"><span className="ab-lab">Quale albero</span>
+              <select className="ab-input" value={gruppo![0]} onChange={(e) => vai(`intero?albero=${e.target.value}`, true)}>
+                {gruppi.map((x) => <option key={x[0]} value={x[0]}>{nomeAlbero(g, x)}</option>)}
+              </select>
+            </label>
+          )
+      )}
       <p className="ab-nota">
         {p
-          ? <>Si parte dagli antenati di {p.nome} fino a {S_} {S_ === 1 ? 'generazione' : 'generazioni'} sopra e si scende con tutti i loro discendenti: fratelli, zii, cugini, nipoti. </>
-          : <>Tutte le {d.quante} persone, una generazione per riga. </>}
+          ? <>{nomeCompleto(p)} è nel riquadro scuro. Si vedono {S_ === maxSu ? 'tutti i suoi antenati' : `gli antenati fino a ${S_} ${S_ === 1 ? 'generazione' : 'generazioni'} sopra`} e i loro discendenti {G_ === maxGiu ? 'fino in fondo' : `fino a ${G_} ${G_ === 1 ? 'generazione' : 'generazioni'} sotto ${p.nome || 'la persona'}`}: genitori, fratelli, zii, cugini, figli, nipoti. Con «−» e «+» si vedono meno o più generazioni. </>
+          : gruppi.length > 1
+            ? <>Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, una generazione per riga. </>
+            : <>Tutte le {d.quante} persone, una generazione per riga. </>}
         Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona per vederla.
       </p>
       {d.troppi && <p className="ab-nota">L'albero è molto grande: ne mostro solo una parte. Riduci le generazioni o parti da un'altra persona.</p>}
@@ -453,18 +503,12 @@ export default function Intero({ id, su }: { id: string | null; su: number }) {
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
           <div className="ab-azioni">
             <a className="ab-btn pieno" href={link(`p/${scelta.id}`)}>Apri la scheda</a>
-            {scelta.id !== id && <a className="ab-btn" href={link(`intero/${scelta.id}?su=${S_}`)}>Parti da questa persona</a>}
+            {scelta.id !== id && <a className="ab-btn" href={link(`intero/${scelta.id}`)}>Parti da questa persona</a>}
           </div>
         </div>
       )}
-      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `La famiglia di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
-      {p && (
-        <Indice etichetta="Altro" voci={[
-          { testo: 'Solo antenati e discendenti diretti', href: link(`albero/${p.id}`) },
-          { testo: 'Tutto il paese', href: link('intero') },
-        ]} />
-      )}
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
+      {p && <Indice etichetta="Altro" voci={[{ testo: 'Tutto il paese', href: link('intero') }]} />}
     </div>
   );
 }
-

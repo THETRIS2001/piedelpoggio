@@ -83,7 +83,7 @@ export function Famiglia({ chiave }: { chiave: string }) {
           <div className="ab-griglia">
             {capostipiti.slice(0, 12).map((p) => (
               <CartaPersona key={p.id} p={p} g={g} statica nomeHref={link(`p/${p.id}`)}
-                sotto={<a className="ab-capo-giu" href={link(`albero/${p.id}?su=0&giu=6`)}>{g.discendenti(p.id).size} discendenti: guarda l'albero →</a>} />
+                sotto={<a className="ab-capo-giu" href={link(`intero/${p.id}?su=0`)}>{g.discendenti(p.id).size} discendenti: guarda l'albero →</a>} />
             ))}
           </div>
         </section>

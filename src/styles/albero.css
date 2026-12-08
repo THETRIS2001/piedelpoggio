@@ -19,6 +19,7 @@
   --spunta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
   font-family: var(--f-text); font-size: 17px; line-height: 1.5; color: var(--ink);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;   /* nessuna parola lunga (indirizzi, nomi) esce dallo schermo */
 }
 .alb *, .alb *::before, .alb *::after { box-sizing: border-box; }
 .alb a { color: inherit; }
@@ -168,6 +169,10 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-carta-nome { color: inherit; text-decoration: none; }
 .ab-carta-nome:hover { color: var(--acc); }
 .ab-cella .ab-mini { margin-top: -2px; }
+/* «non è il padre? toglilo», «Cambia»: nella stessa cella della persona, sopra la riga che la chiude */
+.ab-cella.con-mini { position: relative; }
+.ab-cella.con-mini .ab-carta { padding-bottom: 38px; }
+.ab-cella.con-mini .ab-mini { position: absolute; right: 4px; bottom: 2px; margin: 0; }
 
 /* ---------- finestre ---------- */
 .ab-velo { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, #0d1a12 70%, transparent); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 12px; overflow-y: auto; }
@@ -218,12 +223,18 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-aiuto li { margin: .55em 0; }
 
 /* ---------- scheda ---------- */
-.ab-testa { display: grid; grid-template-columns: auto 1fr; gap: clamp(20px, 3.4vw, 44px); align-items: center; }
+.ab-testa { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3.4vw, 44px); align-items: center; }
+.ab-testa > div { min-width: 0; }
 .ab-nome { font-weight: 900; font-stretch: 64%; font-size: clamp(46px, 6.4vw, 104px); line-height: .86; margin: 0 0 .18em; letter-spacing: -.01em; overflow-wrap: break-word; hyphens: none; }
 .ab-figliodi { margin: 0 0 .25em; font-size: 1.12em; font-style: italic; }
 .ab-fatti { margin: 0 0 .5em; font-size: 1.12em; max-width: 56ch; }
 .ab-note { white-space: pre-line; margin: .6em 0; padding-left: 1em; border-left: 2px solid var(--riga); max-width: 66ch; }
 .ab-fonti { font-size: .88em; font-style: italic; color: var(--tenue); }
+.ab-fonti ul { list-style: none; margin: .2em 0 0; padding: 0; }
+.ab-fonti li { margin: .25em 0; }
+.ab-link { color: var(--acc); font-style: normal; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.ab-link::after { content: " ↗"; font-weight: 400; }
+.ab-link:hover { color: var(--ink); }
 .ab-comandi { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px clamp(24px, 4vw, 60px); align-items: start; margin: 1.8em 0 .4em; }
 .ab-comandi .ab-indice { max-width: none; }
 .ab-bottoni { display: flex; flex-wrap: wrap; gap: 10px; margin: .6em 0 .4em; }
@@ -420,19 +431,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-admin form { display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: flex-end; }
 .ab-admin form .ab-input { flex: 1 1 260px; }
 .ab-elenco { max-height: 40vh; overflow-y: auto; font-size: .9em; padding-left: 1.2em; }
-
-/* ---------- stampa ---------- */
-.ab-foglio { margin-top: 1.4em; padding: 18px; background: #fff; color: #111; }
-.ab-foglio h1 { font: 900 2.2em/1 var(--f-display); font-stretch: 66%; text-transform: uppercase; text-align: center; margin: 0 0 .4em; }
-.ab-foglio svg { display: block; width: 100%; height: auto; max-height: 75vh; }
-.ab-foglio-pie { text-align: center; font-size: 12px; font-style: italic; opacity: .6; margin: .8em 0 0; }
-@media print {
-  body * { visibility: hidden !important; }
-  .ab-foglio, .ab-foglio * { visibility: visible !important; }
-  .ab-foglio { position: fixed; inset: 0; padding: 0; margin: 0; border: 0; display: flex; flex-direction: column; }
-  .ab-foglio svg { flex: 1; max-height: none; height: 100%; }
-  .ab-avvisi { display: none !important; }
-}
 
 /* ---------- come eravamo ---------- */
 .alb-eravamo-t { font: 900 clamp(38px, 6.4vw, 100px)/.9 var(--f-display); font-stretch: 66%; text-transform: uppercase; margin: .15em 0 .3em; max-width: 14ch; }
