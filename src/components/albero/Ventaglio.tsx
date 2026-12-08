@@ -106,7 +106,7 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
       )}
       <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Antenati di ${nomeCompleto(root)}`)} />
       <Indice etichetta="Altro" voci={[
-        { testo: "Vedi l'albero", href: link(`intero/${root.id}`) },
+        { testo: `Albero di ${nomeCompleto(root)}`, href: link(`intero/${root.id}`) },
       ]} />
       <div className="ab-legenda">
         {dati.cognomi.map(([c, n]) => (
