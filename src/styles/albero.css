@@ -217,6 +217,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-passi li { margin: .45em 0; }
 .ab-aiuto, .ab-admin { margin-top: 2.6em; }
 .ab-aiuto summary, .ab-altro summary, .ab-admin summary, .ab-strada summary, .ab-altre summary { cursor: pointer; font-weight: 650; min-height: 52px; display: flex; align-items: center; gap: .6em; list-style: none; }
+/* titoli su più righe: il quadratino sta sulla prima riga, non a metà */
+.ab-aiuto summary, .ab-altro summary, .ab-admin summary, .ab-strada summary, .ab-altre summary { align-items: flex-start; min-height: 0; padding: .8em 0; line-height: 1.35; }
 .ab-aiuto summary::-webkit-details-marker, .ab-altro summary::-webkit-details-marker, .ab-admin summary::-webkit-details-marker, .ab-strada summary::-webkit-details-marker, .ab-altre summary::-webkit-details-marker { display: none; }
 .ab-aiuto summary::before, .ab-altro summary::before, .ab-admin summary::before, .ab-strada summary::before, .ab-altre summary::before { content: "+"; display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border: 2px solid currentColor; border-radius: 3px; font: 700 17px/1 var(--f-text); }
 .ab-aiuto[open] summary::before, .ab-altro[open] summary::before, .ab-admin[open] summary::before, .ab-strada[open] summary::before, .ab-altre[open] summary::before { content: "−"; }
@@ -399,7 +401,10 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-n.ramo .fondo { stroke: var(--acc); stroke-width: 3; }
 .ab-n.spento { opacity: .42; }
 .ab-n.spento:hover { opacity: .8; }
-.ab-strada { }
+/* le strade di parentela: una riga tra l'una e l'altra, aria tra titolo, pulsante e percorso */
+.ab-strada { border-bottom: 1px solid var(--riga); }
+.ab-strada > p { margin: .1em 0 1em; }
+.ab-strada > .ab-percorso { margin-bottom: 1.6em; }
 
 /* ---------- doppioni ---------- */
 .ab-coppia { padding: 1.4em 0 .8em; }
