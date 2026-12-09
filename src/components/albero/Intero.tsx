@@ -520,22 +520,20 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, riga, righeCoppie };
 }
 
-/** Solo le generazioni da `su` righe sopra la persona a `giu` righe sotto. L'albero resta quello intero della famiglia,
- *  con tutti al loro posto: le due scelte sono indipendenti (togliere righe sopra non toglie nessuno sotto). */
-export function ritaglia(d: DisegnoIntero, fuoco: string, su: number, giu: number): DisegnoIntero {
-  const r0 = d.riga[fuoco], lo = r0 - su, hi = r0 + giu;
-  const dentro = (r: number) => r >= lo && r <= hi;
-  if (Object.values(d.riga).every(dentro)) return d;
-  const nodi = d.nodi.filter((n) => n.id && dentro(d.riga[n.id]));
-  const vis = new Set(nodi.map((n) => n.id!));
-  const archi = d.archi.filter((a) => dentro(a.da) && dentro(a.a));
-  const coppie = d.coppie.filter((_, i) => dentro(d.righeCoppie[i]));
-  const righeCoppie = d.righeCoppie.filter(dentro);
-  const lineaFiglio = Object.fromEntries(Object.entries(d.lineaFiglio).filter(([c]) => vis.has(c) && dentro(d.riga[c] - 1)));
-  const nozze = Object.fromEntries(Object.entries(d.nozze).filter(([k]) => k.split('|').every((x) => vis.has(x))));
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  for (const n of nodi) { minX = Math.min(minX, n.x - n.w! / 2); maxX = Math.max(maxX, n.x + n.w! / 2); minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y); }
-  return { ...d, nodi, archi, coppie, righeCoppie, lineaFiglio, nozze, minX: minX - 30, maxX: maxX + 30, minY: minY - H / 2 - 30, maxY: maxY + H / 2 + 30, quante: nodi.length };
+/** Chi si vede scegliendo `su` generazioni sopra la persona e `giu` sotto: le righe dell'albero intero della famiglia
+ *  in quella fascia (le due scelte sono indipendenti), e tra queste solo chi è legato alla persona da linee che restano
+ *  visibili (genitori, figli, coniugi). Così, senza i genitori, i cugini e i loro rami non restano lì staccati. */
+export function visibili(g: Grafo, d: DisegnoIntero, fuoco: string, su: number, giu: number): Set<string> {
+  const r0 = d.riga[fuoco];
+  const fascia = new Set(Object.keys(d.riga).filter((x) => d.riga[x] >= r0 - su && d.riga[x] <= r0 + giu));
+  const vis = new Set([fuoco]);
+  const coda = [fuoco];
+  while (coda.length) {
+    const p = g.get(coda.shift()!)!;
+    const vicini = [p.padre_id, p.madre_id, ...g.figli(p).map((f) => f.id), ...g.coniugi(p).map((c) => c.coniuge.id)];
+    for (const y of vicini) if (y && fascia.has(y) && !vis.has(y)) { vis.add(y); coda.push(y); }
+  }
+  return vis;
 }
 
 export default function Intero({ id, su, giu, albero, vedi }: { id: string | null; su: number | null; giu: number | null; albero: string | null; vedi?: string | null }) {
@@ -561,7 +559,12 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
   const maxGiu = righe.length ? Math.max(...righe) - r0 : 0;
   const S_ = su == null ? maxSu : Math.max(0, Math.min(maxSu, su));
   const G_ = giu == null ? maxGiu : Math.max(0, Math.min(maxGiu, giu));
-  const d = useMemo(() => (pieno && p ? ritaglia(pieno, p.id, S_, G_) : pieno), [pieno, p?.id, S_, G_]);
+  // con meno generazioni si ridisegna solo chi resta collegato: l'albero si stringe attorno alla persona
+  const d = useMemo(() => {
+    if (!g || !pieno || !p) return pieno;
+    const vis = visibili(g, pieno, p.id, S_, G_);
+    return vis.size === pieno.quante ? pieno : disponiIntero(g, vis, p.id);
+  }, [pieno, p?.id, S_, G_]);
   const pz = usePanZoom();
   const centra = () => {
     const el = pz.ref.current;
@@ -605,7 +608,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
       )}
       <p className="ab-nota">
         {p
-          ? <>{nomeCompleto(p)} è nel riquadro scuro, con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti. {S_ < maxSu || G_ < maxGiu ? <>Ora si vedono {quanteGen(S_)} sopra e {quanteGen(G_)} sotto. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
+          ? <>{nomeCompleto(p)} è nel riquadro scuro, con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti. {S_ < maxSu || G_ < maxGiu ? <>Ora si vedono {quanteGen(S_)} sopra e {quanteGen(G_)} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
           : gruppi.length > 1
             ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, una generazione per riga. </>
             : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro. </>}Tutte le {d.quante} persone, una generazione per riga. </>}
