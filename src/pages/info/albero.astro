@@ -55,4 +55,7 @@ const foto = [
       </div>
     </div>
   </section>
+  <!-- «Come eravamo» solo nella pagina principale: se si apre subito una scheda o un albero (#/p/…), resta nascosta
+       da subito, senza comparire e sparire; poi ci pensa l'app a ogni cambio di pagina -->
+  <script is:inline>(function () { if (/^#\/[^?]/.test(location.hash)) { var s = document.querySelector('.alb-eravamo'); if (s) s.hidden = true; } })();</script>
 </PageLayout>

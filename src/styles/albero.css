@@ -435,6 +435,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-elenco { max-height: 40vh; overflow-y: auto; font-size: .9em; padding-left: 1.2em; }
 
 /* ---------- come eravamo ---------- */
+.alb-eravamo[hidden] { display: none !important; }
 .alb-eravamo-t { font: 900 clamp(38px, 6.4vw, 100px)/.9 var(--f-display); font-stretch: 66%; text-transform: uppercase; margin: .15em 0 .3em; max-width: 14ch; }
 .alb-eravamo-p { max-width: 58ch; font-size: 1.12em; opacity: .9; }
 .alb-polaroid { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: clamp(12px, 2.4vw, 34px); margin: clamp(26px, 5vh, 56px) 0 10px; }

@@ -24,6 +24,9 @@ function livelloSopra(g: Grafo, parti: string[], q: URLSearchParams): [string, s
   if (p0 === 'unisci') return ['doppioni', 'I doppioni'];
   if (p0 === 'nuova') return scheda(q.get('di'));
   if (['modifica', 'albero', 'ventaglio', 'stampa', 'intero'].includes(p0 || '') && p1) return scheda(p1);
+  // tutto il paese aperto su una persona: si torna al suo albero
+  const vedi = p0 === 'intero' ? g.get(q.get('vedi') || '') : undefined;
+  if (vedi) return [`intero/${vedi.id}`, `L'albero di ${nomeCompleto(vedi)}`];
   return inizio;
 }
 
@@ -70,7 +73,7 @@ export default function App() {
   else if (p0 === 'modifica' && p1) vista = <Modulo id={p1} />;
   else if (p0 === 'mappa') vista = <Mappa />;
   // un solo albero per tutto: i vecchi indirizzi (#/albero/…, #/stampa/…) portano qui
-  else if (p0 === 'intero' || ((p0 === 'albero' || p0 === 'stampa') && p1)) vista = <Intero id={p1 || null} su={numero(rotta.q.get('su'))} giu={numero(rotta.q.get('giu'))} albero={rotta.q.get('albero')} />;
+  else if (p0 === 'intero' || ((p0 === 'albero' || p0 === 'stampa') && p1)) vista = <Intero id={p1 || null} su={numero(rotta.q.get('su'))} giu={numero(rotta.q.get('giu'))} albero={rotta.q.get('albero')} vedi={rotta.q.get('vedi')} />;
   else if (p0 === 'ventaglio' && p1) vista = <Ventaglio id={p1} gen={Number(rotta.q.get('gen') || 5)} />;
   else if (p0 === 'famiglie') vista = <Famiglie />;
   else if (p0 === 'famiglia' && p1) vista = <Famiglia chiave={p1} />;
@@ -81,6 +84,15 @@ export default function App() {
   else if (p0 === 'doppioni') vista = <Doppioni />;
   else if (p0 === 'unisci' && p1 && p2) vista = <Unisci a={p1} b={p2} />;
   else vista = <Home />;
+
+  // «Come eravamo» (le foto d'epoca sotto l'app) sta solo nella pagina principale dell'albero
+  const principale = vista.type === Home || (!g && !rotta.parti.length);
+  useEffect(() => {
+    const s = document.querySelector<HTMLElement>('.alb-eravamo');
+    if (!s || s.hidden === !principale) return;
+    s.hidden = !principale;
+    (window as unknown as { pdp?: { refresh?: () => void } }).pdp?.refresh?.();
+  }, [principale]);
 
   return (
     <div className="alb" ref={radice}>
