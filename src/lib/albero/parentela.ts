@@ -232,7 +232,7 @@ function collegamento(g: Grafo, A: Persona, B: Persona): Relazione | null {
   return {
     tipo: 'collegamento',
     termine: 'nessuna parentela di sangue',
-    frase: `Non risultano parenti di sangue, ma sono collegati: partendo da ${nomeCompleto(A)}, ${passi.join('; poi ')}.`,
+    frase: `Non risultano parenti di sangue, ma sono collegati: partendo da ${nomeCompleto(A)}, ${passi.join('; poi ')}`,
     grado: null, su: 0, giu: 0, percorso, comuni: [],
   };
 }

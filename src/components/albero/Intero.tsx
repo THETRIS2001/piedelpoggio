@@ -437,7 +437,21 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     // tutti i figli pendono dalla stessa linea dei genitori, anche chi è disegnato accanto al coniuge
     // in un'altra famiglia: la linea si allunga fin sopra di lui (come nell'albero di una persona)
     f.figli.push(c);
-    f.sx = Math.min(f.sx, posX.get(c)!); f.dx = Math.max(f.dx, posX.get(c)!);
+  }
+  // dove la linea arriva sul figlio: di solito al centro del riquadro; ma se proprio lì scende la linea
+  // di un'altra coppia della stessa generazione, le due linee si sovrapporrebbero e il figlio sembrerebbe
+  // di quella coppia: allora la linea arriva un po' più in là, dalla parte dei suoi genitori
+  const attacco = new Map<string, number>();
+  const discese = [...fams.values()].filter((f) => f.figli.length);
+  for (const f of discese) for (const c of f.figli) {
+    const cx = posX.get(c)!, libero = (x: number) => !discese.some((o) => o !== f && o.gp === f.gp && Math.abs(o.ax - x) < 8);
+    let x = cx;
+    if (!libero(cx)) {
+      const verso = Math.sign(f.ax - cx) || 1;
+      for (const k of [1, 2, 3, -1, -2, -3]) { const y = cx + verso * k * 12; if (Math.abs(y - cx) <= lw(c) / 2 - 10 && libero(y)) { x = y; break; } }
+    }
+    attacco.set(c, x);
+    f.sx = Math.min(f.sx, x); f.dx = Math.max(f.dx, x);
   }
   const corsie = new Map<number, number>();
   const assegna = (voci: { sx: number; dx: number; corsia: number }[], primo: number) => {
@@ -520,7 +534,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     const ls: Spezzata[] = [[[f.ax, da], [f.ax, by]]];
     if (f.dx > f.sx) ls.push([[f.sx, by], [f.dx, by]]);
     for (const c of f.figli) {
-      const cx = posX.get(c)!, cima = Y(gen.get(c)!) - H / 2;
+      const cx = attacco.get(c)!, cima = Y(gen.get(c)!) - H / 2;
       ls.push([[cx, by], [cx, cima]]);
       percorsi.push([c, [Math.abs(cx - f.ax) < 1 ? [[cx, da], [cx, cima]] : [[f.ax, da], [f.ax, by], [cx, by], [cx, cima]]], f]);
     }
