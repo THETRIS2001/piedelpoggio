@@ -224,24 +224,29 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     const base = [...kids].sort((a, b) => (verso.get(a.n) || 0) - (verso.get(b.n) || 0) || nato.get(a.n)! - nato.get(b.n)!);
     if (modoFigli === 'linee') return base;
     const ins = vuoto();
-    // la prima voce (larghezza o righe) può solo crescere aggiungendo fratelli: appena supera la migliore, si smette
-    const costo = (ord: Unita[], limite: number) => {
+    // prima di tutto: chi ha sposato qualcuno di un'altra famiglia sta all'estremità del gruppo, dalla parte
+    // di quella famiglia (sv = quante coppie di fratelli sono al contrario); così la linea dei genitori del
+    // coniuge non passa in mezzo ai fratelli e lui non sembra figlio di questi genitori.
+    // Poi la larghezza (o le righe), che può solo crescere aggiungendo fratelli: appena supera la migliore, si smette
+    const costo = (ord: Unita[], mig: number[] | null) => {
+      let sv = 0, inv = 0;
+      for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length; j++) {
+        if ((verso.get(ord[i].n) || 0) > (verso.get(ord[j].n) || 0)) sv++;
+        if (nato.get(ord[i].n)! > nato.get(ord[j].n)!) inv++;
+      }
+      if (mig && sv * 100 > mig[0]) return null;
+      const limite = mig && sv * 100 === mig[0] ? mig[1] : Infinity;
       ins.l.fill(Infinity); ins.r.fill(-Infinity);
       for (let i = 0; i < ord.length; i++) {
         const k = cc.get(ord[i].n)!;
         unisci(ins, k, i ? accosta(ins, k, GF, ord[i].gen) : 0);
         if ((modoFigli === 'magro' ? profilo(ins) : ampiezza(ins)) > limite + 1) return null;
       }
-      let sv = 0, inv = 0;
-      for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length; j++) {
-        if ((verso.get(ord[i].n) || 0) > (verso.get(ord[j].n) || 0)) sv++;
-        if (nato.get(ord[i].n)! > nato.get(ord[j].n)!) inv++;
-      }
       const w = ampiezza(ins), p = profilo(ins);
-      return modoFigli === 'magro' ? [p, w, sv, inv] : [w, p, sv, inv];
+      return modoFigli === 'magro' ? [sv * 100, p, w, inv] : [sv * 100, w, p, inv];
     };
-    let best = base, bc = costo(base, Infinity)!;
-    const prova = (ord: Unita[]) => { const c = costo(ord, bc[0]); if (!c || !meglio(c, bc)) return false; best = [...ord]; bc = c; return true; };
+    let best = base, bc = costo(base, null)!;
+    const prova = (ord: Unita[]) => { const c = costo(ord, bc); if (!c || !meglio(c, bc)) return false; best = [...ord]; bc = c; return true; };
     if (kids.length <= 7) {
       // pochi fratelli: si provano tutti gli ordini possibili (algoritmo di Heap)
       const a = [...base], cnt = new Array(a.length).fill(0);
