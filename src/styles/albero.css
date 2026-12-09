@@ -457,7 +457,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
   .ab-allarme-r { grid-template-columns: 1fr; }
   .ab-data-r { grid-template-columns: 3.6em 1fr 5.2em; gap: 0 12px; }
   .ab-scelte.piccole { display: grid; grid-template-columns: 1fr 1fr; }
-  .ab-tela { height: 64vh; min-height: 320px; }
+  .ab-tela { height: 43vh; min-height: 240px; }
+  .ab-tela.alta { height: 53vh; }
   /* su telefono le date vanno sotto il nome */
   .ab-carta { grid-template-columns: auto 1fr; }
   .ab-carta .ab-anni { grid-column: 2; justify-self: start; text-align: left; font-size: .9em; color: var(--tenue); }
