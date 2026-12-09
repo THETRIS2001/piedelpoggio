@@ -552,13 +552,27 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
     const S = p ? scegliPersone(g, p.id, generazioniSopra(g, p.id), 99) : new Set(gruppo || []);
     return S.size ? disponiIntero(g, S, p ? p.id : null) : null;
   }, [g, p?.id, gruppo, caratteri]);
-  // le generazioni sopra e sotto si contano sulle righe dell'albero intero, ognuna per conto suo
-  const righe = pieno && p ? Object.values(pieno.riga) : [];
-  const r0 = pieno && p ? pieno.riga[p.id] : 0;
-  const maxSu = righe.length ? r0 - Math.min(...righe) : 0;
-  const maxGiu = righe.length ? Math.max(...righe) - r0 : 0;
-  const S_ = su == null ? maxSu : Math.max(0, Math.min(maxSu, su));
-  const G_ = giu == null ? maxGiu : Math.max(0, Math.min(maxGiu, giu));
+  // Ogni contatore arriva fin dove c'è ancora qualcuno collegato alla persona: quante generazioni sotto si possono
+  // vedere dipende da quante se ne vedono sopra (senza i genitori, i nipoti dei fratelli non sono collegati) e viceversa.
+  // Si parte dalla scelta e si scende finché i due limiti vanno d'accordo (bastano pochi giri).
+  const fascia = useMemo(() => {
+    if (!g || !pieno || !p) return { S: 0, G: 0, maxSu: 0, maxGiu: 0, tutteSu: 0, tutteGiu: 0 };
+    const r0 = pieno.riga[p.id], righe = Object.values(pieno.riga);
+    const tutteSu = r0 - Math.min(...righe), tutteGiu = Math.max(...righe) - r0;
+    const finoSopra = (gg: number) => { let m = r0; for (const x of visibili(g, pieno, p.id, tutteSu, gg)) m = Math.min(m, pieno.riga[x]); return r0 - m; };
+    const finoSotto = (ss: number) => { let m = r0; for (const x of visibili(g, pieno, p.id, ss, tutteGiu)) m = Math.max(m, pieno.riga[x]); return m - r0; };
+    let S = su == null ? tutteSu : Math.max(0, Math.min(tutteSu, su));
+    let G = giu == null ? tutteGiu : Math.max(0, Math.min(tutteGiu, giu));
+    let maxSu = tutteSu, maxGiu = tutteGiu;
+    for (let giro = 0; giro < 6; giro++) {
+      maxGiu = finoSotto(S); G = Math.min(G, maxGiu);
+      maxSu = finoSopra(G);
+      if (S <= maxSu) break;
+      S = maxSu;
+    }
+    return { S, G, maxSu, maxGiu, tutteSu, tutteGiu };
+  }, [g, pieno, p?.id, su, giu]);
+  const { S: S_, G: G_, maxSu, maxGiu } = fascia;
   // con meno generazioni si ridisegna solo chi resta collegato: l'albero si stringe attorno alla persona
   const d = useMemo(() => {
     if (!g || !pieno || !p) return pieno;
@@ -588,7 +602,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
     <div className="ab-vista">
       <div className="ab-vista-t">
         <h2 className="ab-h2">{p ? <>L'albero di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Tutto il paese'}</h2>
-        {p && (maxSu > 0 || maxGiu > 0) && (
+        {p && (fascia.tutteSu > 0 || fascia.tutteGiu > 0) && (
           <div className="ab-strumenti">
             {maxSu > 0 && <Contatore etichetta="Generazioni sopra" valore={S_} min={0} max={maxSu} onChange={(v) => vaiA(v, giu)} />}
             {maxGiu > 0 && <Contatore etichetta="Generazioni sotto" valore={G_} min={0} max={maxGiu} onChange={(v) => vaiA(S_, v)} />}
@@ -608,7 +622,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
       )}
       <p className="ab-nota">
         {p
-          ? <>{nomeCompleto(p)} è nel riquadro scuro, con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti. {S_ < maxSu || G_ < maxGiu ? <>Ora si vedono {quanteGen(S_)} sopra e {quanteGen(G_)} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
+          ? <>{nomeCompleto(p)} è nel riquadro scuro, con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti. {pieno && d.quante < pieno.quante ? <>Generazioni mostrate: {S_} sopra e {G_} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
           : gruppi.length > 1
             ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, una generazione per riga. </>
             : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro. </>}Tutte le {d.quante} persone, una generazione per riga. </>}
@@ -645,8 +659,4 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
       ]} />}
     </div>
   );
-}
-
-function quanteGen(n: number): string {
-  return n === 0 ? 'nessuna generazione' : n === 1 ? '1 generazione' : `${n} generazioni`;
 }
