@@ -1,6 +1,7 @@
 // L'albero intero: tutta la famiglia (o tutto il paese) per generazioni, con le coppie affiancate.
 // Ogni persona compare una volta sola, anche quando due famiglie si uniscono con un matrimonio.
-// Disposizione: generazioni in righe, coppie come blocchi, ordine scelto per incrociare meno linee possibile.
+// Disposizione: generazioni in righe, coppie come blocchi; tra tutti gli ordini provati vince l'albero più stretto,
+// e a parità di larghezza quello con le linee più corte.
 
 import { useEffect, useMemo, useState } from 'react';
 import { nomeCompleto, figlioDi, perNascita, generazioniSopra, alberiSeparati, type Grafo } from '../../lib/albero/grafo';
@@ -70,7 +71,11 @@ export function nomeAlbero(g: Grafo, ids: string[]): string {
   return `${nomeCompleto(capo)} e famiglia · ${n} persone`;
 }
 
-export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): DisegnoIntero {
+/** I modi provati per mettere in fila i fratelli (vedi sotto); si restringono solo nelle prove. */
+export type ModoFratelli = 'stretto' | 'magro' | 'linee';
+const TUTTI_I_MODI: ModoFratelli[] = ['stretto', 'magro', 'linee'];
+
+export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, modi: ModoFratelli[] = TUTTI_I_MODI): DisegnoIntero {
   const troppi = S.size >= MAX;
   // ogni cella grande quanto le sue scritte; W e H sono la più larga e la più alta
   const celle = new Map<string, Cella>([...S].map((x) => [x, cella(g.get(x)!, g)]));
@@ -151,23 +156,35 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
     l.sort((x, y) => fam(x).localeCompare(fam(y)) || anniU(x) - anniU(y));
   }
 
-  // 4) disposizione a blocchi: ogni sotto-albero ha un contorno per generazione e si accosta al vicino
-  //    il più possibile, con poco spazio tra fratelli e più spazio tra famiglie diverse
-  type Contorno = Map<number, [number, number]>;
+  // 4) disposizione a blocchi: ogni sotto-albero ha un contorno (dove comincia e dove finisce ciascuna riga) e si
+  //    accosta al vicino il più possibile, con poco spazio tra fratelli e più spazio tra famiglie diverse
+  const NG = Math.max(0, ...unita.map((u) => u.gen)) + 1;
+  type Contorno = { l: Float64Array; r: Float64Array };
+  const vuoto = (): Contorno => ({ l: new Float64Array(NG).fill(Infinity), r: new Float64Array(NG).fill(-Infinity) });
+  const unaRiga = (gn: number, da: number, a: number) => { const c = vuoto(); c.l[gn] = da; c.r[gn] = a; return c; };
   const rel = new Map<number, number>();
-  const accosta = (sx: Contorno | null, dx: Contorno, gap: (gn: number) => number) => {
+  /** Di quanto spostare dx perché stia subito a destra di sx: nella riga gn0 basta lo spazio stretto, nelle altre GU. */
+  const accosta = (sx: Contorno | null, dx: Contorno, stretto: number, gn0: number) => {
     if (!sx) return 0;
-    let off = -Infinity;
-    for (const [gn, [l]] of dx) { const p = sx.get(gn); if (p) off = Math.max(off, p[1] + gap(gn) - l); }
-    if (off === -Infinity) off = Math.max(...[...sx.values()].map((v) => v[1])) + GU - Math.min(...[...dx.values()].map((v) => v[0]));
-    return off;
+    let off = -Infinity, maxR = -Infinity, minL = Infinity;
+    for (let gn = 0; gn < NG; gn++) {
+      const l = dx.l[gn], r = sx.r[gn];
+      if (r > maxR) maxR = r;
+      if (l < minL) minL = l;
+      if (l !== Infinity && r !== -Infinity) { const o = r + (gn === gn0 ? stretto : GU) - l; if (o > off) off = o; }
+    }
+    return off === -Infinity ? maxR + GU - minL : off;
   };
   const unisci = (into: Contorno, c: Contorno, off: number) => {
-    for (const [gn, [l, r]] of c) {
-      const p = into.get(gn);
-      into.set(gn, p ? [Math.min(p[0], l + off), Math.max(p[1], r + off)] : [l + off, r + off]);
+    for (let gn = 0; gn < NG; gn++) {
+      if (c.l[gn] === Infinity) continue;
+      if (c.l[gn] + off < into.l[gn]) into.l[gn] = c.l[gn] + off;
+      if (c.r[gn] + off > into.r[gn]) into.r[gn] = c.r[gn] + off;
     }
   };
+  const ampiezza = (c: Contorno) => { let a = Infinity, b = -Infinity; for (let gn = 0; gn < NG; gn++) { if (c.l[gn] < a) a = c.l[gn]; if (c.r[gn] > b) b = c.r[gn]; } return b - a; };
+  /** La somma delle righe: a parità di larghezza, un blocco più "magro" si incastra meglio con i vicini. */
+  const profilo = (c: Contorno) => { let t = 0; for (let gn = 0; gn < NG; gn++) if (c.l[gn] !== Infinity) t += c.r[gn] - c.l[gn]; return t; };
   // punti esatti delle linee dentro una coppia: il centro di una persona, o il mezzo tra marito e moglie
   const centroMembro = (u: Unita, i: number) => { let x = 0; for (let j = 0; j < i; j++) x += lw(u.membri[j]) + GC; return x + lw(u.membri[i]) / 2; };
   const daGenitori = (m: string, u: Unita) => { const q = g.get(m)!; return [q.padre_id, q.madre_id].filter((x): x is string => !!x && unitaDi.get(x) === u.n); };
@@ -184,17 +201,80 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
     const i = c.membri.findIndex((m) => daGenitori(m, u).length > 0);
     return i < 0 ? c.w / 2 : centroMembro(c, i);
   };
+  // confronto tra due disposizioni: conta la prima voce (a meno di 1 px); se sono pari, la seconda, e così via
+  const meglio = (a: number[], b: number[]) => {
+    for (let i = 0; i < a.length; i++) {
+      if (Math.abs(a[i] - b[i]) <= (i === 0 ? 1 : 0.5)) continue;
+      return a[i] < b[i];
+    }
+    return false;
+  };
+  // da che parte stanno i genitori del coniuge (−1 a sinistra, +1 a destra): si misura sulla disposizione del giro prima
+  const verso = new Map<number, number>();
+  const nato = new Map<number, number>(); // posto tra i fratelli in ordine di nascita
+  for (const l of figliT.values()) l.forEach((u, i) => nato.set(u.n, i));
+  // Modi di mettere in fila i fratelli; si provano tutti e si tiene l'albero più stretto (a parità, linee più corte):
+  //  'stretto' = il gruppo più stretto; 'magro' = il gruppo con le righe più corte (si incastra meglio); 'linee' = solo linee corte
+  let modoFigli: ModoFratelli = 'stretto';
+  /** L'ordine dei fratelli: chi ha sposato qualcuno di una famiglia che sta a sinistra va a sinistra (linee corte),
+   *  poi l'ordine di nascita; nei modi 'stretto' e 'magro' prima di tutto conta quanto è largo il gruppo. */
+  const ordinaFigli = (kids: Unita[], cc: Map<number, Contorno>): Unita[] => {
+    if (kids.length < 2) return kids;
+    const base = [...kids].sort((a, b) => (verso.get(a.n) || 0) - (verso.get(b.n) || 0) || nato.get(a.n)! - nato.get(b.n)!);
+    if (modoFigli === 'linee') return base;
+    const ins = vuoto();
+    // la prima voce (larghezza o righe) può solo crescere aggiungendo fratelli: appena supera la migliore, si smette
+    const costo = (ord: Unita[], limite: number) => {
+      ins.l.fill(Infinity); ins.r.fill(-Infinity);
+      for (let i = 0; i < ord.length; i++) {
+        const k = cc.get(ord[i].n)!;
+        unisci(ins, k, i ? accosta(ins, k, GF, ord[i].gen) : 0);
+        if ((modoFigli === 'magro' ? profilo(ins) : ampiezza(ins)) > limite + 1) return null;
+      }
+      let sv = 0, inv = 0;
+      for (let i = 0; i < ord.length; i++) for (let j = i + 1; j < ord.length; j++) {
+        if ((verso.get(ord[i].n) || 0) > (verso.get(ord[j].n) || 0)) sv++;
+        if (nato.get(ord[i].n)! > nato.get(ord[j].n)!) inv++;
+      }
+      const w = ampiezza(ins), p = profilo(ins);
+      return modoFigli === 'magro' ? [p, w, sv, inv] : [w, p, sv, inv];
+    };
+    let best = base, bc = costo(base, Infinity)!;
+    const prova = (ord: Unita[]) => { const c = costo(ord, bc[0]); if (!c || !meglio(c, bc)) return false; best = [...ord]; bc = c; return true; };
+    if (kids.length <= 7) {
+      // pochi fratelli: si provano tutti gli ordini possibili (algoritmo di Heap)
+      const a = [...base], cnt = new Array(a.length).fill(0);
+      for (let i = 0; i < a.length;) {
+        if (cnt[i] < i) { const k = i % 2 ? cnt[i] : 0; [a[k], a[i]] = [a[i], a[k]]; prova(a); cnt[i]++; i = 0; }
+        else { cnt[i] = 0; i++; }
+      }
+    } else {
+      // tanti fratelli: si sposta uno alla volta finché qualcosa migliora
+      for (let giro = 0, cambiato = true; cambiato && giro < 20; giro++) {
+        cambiato = false;
+        const ora = [...best];
+        for (let i = 0; i < ora.length && !cambiato; i++) {
+          const senza = ora.filter((_, k) => k !== i);
+          for (let j = 0; j <= senza.length; j++) if (j !== i && prova([...senza.slice(0, j), ora[i], ...senza.slice(j)])) { cambiato = true; break; }
+        }
+      }
+    }
+    return best;
+  };
   const disponi = (u: Unita): Contorno => {
-    const kids = figliT.get(u.n) || [];
-    if (!kids.length) return new Map([[u.gen, [0, u.w]]]);
+    let kids = figliT.get(u.n) || [];
+    if (!kids.length) return unaRiga(u.gen, 0, u.w);
+    const cc = new Map(kids.map((c) => [c.n, disponi(c)] as [number, Contorno]));
+    kids = ordinaFigli(kids, cc);
+    figliT.set(u.n, kids);
     let insieme: Contorno | null = null;
     const offs: number[] = [];
     for (const c of kids) {
-      const cc = disponi(c);
-      const off = accosta(insieme, cc, (gn) => (gn === c.gen ? GF : GU));
+      const k = cc.get(c.n)!;
+      const off = accosta(insieme, k, GF, c.gen);
       offs.push(off);
-      if (!insieme) insieme = new Map();
-      unisci(insieme, cc, off);
+      if (!insieme) insieme = vuoto();
+      unisci(insieme, k, off);
     }
     // i genitori stanno esattamente sopra il mezzo dei figli: con un figlio solo la linea scende dritta
     const punti = kids.map((c, i) => offs[i] + ancoraGiu(c, u));
@@ -204,7 +284,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
     if (Math.abs(vicino - mezzo) < 40) mezzo = vicino;
     const px = mezzo - ancoraSu(u, kids[0]);
     kids.forEach((c, i) => rel.set(c.n, offs[i] - px));
-    const tutto: Contorno = new Map([[u.gen, [0, u.w]]]);
+    const tutto = unaRiga(u.gen, 0, u.w);
     unisci(tutto, insieme!, -px);
     return tutto;
   };
@@ -212,7 +292,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   const radiciT = unita.filter((u) => !primario.has(u.n));
   const segna = (u: Unita, r: number) => { radiceDi.set(u.n, r); (figliT.get(u.n) || []).forEach((c) => segna(c, r)); };
   radiciT.forEach((r) => segna(r, r.n));
-  // gli alberi legati da un matrimonio (coppia con genitori in due famiglie) vanno uno accanto all'altro
+  // gli alberi legati da un matrimonio (coppia con genitori in due famiglie) partono uno accanto all'altro
   const legati = new Map<number, Set<number>>();
   for (const u of unita) for (const k of u.su) {
     const a = radiceDi.get(u.n)!, b = radiceDi.get(k)!;
@@ -235,88 +315,101 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null): D
   const posa = (u: Unita, x: number) => { u.x = x; (figliT.get(u.n) || []).forEach((c) => posa(c, x + rel.get(c.n)!)); };
   const disponiTutto = () => {
     rel.clear();
-    // ogni ramo da solo: larghezza e posizione interna di ogni coppia
+    // ogni ramo da solo: il suo contorno e la posizione interna di ogni coppia
     const contorni = new Map<number, Contorno>();
     const dentro = new Map<number, number>();
-    for (const r of ordineR) {
-      const c = disponi(r);
-      contorni.set(r.n, c);
-      posa(r, 0);
-    }
+    for (const r of ordineR) { contorni.set(r.n, disponi(r)); posa(r, 0); }
     for (const u of unita) dentro.set(u.n, u.x + u.w / 2);
-    const estremi = (c: Contorno) => [Math.min(...[...c.values()].map((v) => v[0])), Math.max(...[...c.values()].map((v) => v[1]))];
-    // i legami tra rami: una coppia e i genitori di uno dei due, che stanno in un altro ramo
-    const legami: [number, number, number, number][] = [];
+    // i legami tra rami: una coppia e i genitori di uno dei due, che stanno in un altro ramo (a gruppi di 4 numeri)
+    const R = ordineR.length, rami = [...ordineR], cont = rami.map((r) => contorni.get(r.n)!);
+    const posto = new Map(rami.map((r, i) => [r.n, i]));
+    const cmin = cont.map((c) => Math.min(...c.l)), cmax = cont.map((c) => Math.max(...c.r));
+    const legami: number[] = [];
     for (const u of unita) for (const k of u.su) {
       const ra = radiceDi.get(u.n)!, rb = radiceDi.get(k)!;
-      if (ra !== rb) legami.push([ra, dentro.get(u.n)!, rb, dentro.get(k)!]);
+      if (ra !== rb) legami.push(posto.get(ra)!, dentro.get(u.n)!, posto.get(rb)!, dentro.get(k)!);
     }
-    if (legami.length && ordineR.length > 2) {
-      // si provano a spostare i rami uno per volta, tenendo l'ordine che accorcia di più le linee
-      const costo = (ord: Unita[]) => {
-        const off = new Map<number, number>();
-        let x = 0;
-        for (const r of ord) { const [l, d] = estremi(contorni.get(r.n)!); off.set(r.n, x - l); x += d - l + GU; }
-        let somma = 0;
-        for (const [ra, xa, rb, xb] of legami) somma += Math.abs(off.get(ra)! + xa - off.get(rb)! - xb);
-        return somma;
-      };
-      let migliore = costo(ordineR);
-      for (let giro = 0; giro < 30; giro++) {
-        let meglio = false;
-        for (let i = 0; i < ordineR.length; i++) {
-          const r = ordineR[i];
-          const senza = ordineR.filter((_, k) => k !== i);
-          for (let j = 0; j <= senza.length; j++) {
-            if (j === i) continue;
-            const prova = [...senza.slice(0, j), r, ...senza.slice(j)];
-            const c = costo(prova);
-            if (c < migliore - 0.5) { migliore = c; ordineR.splice(0, ordineR.length, ...prova); meglio = true; break; }
-          }
+    // i rami accostati in un certo ordine: quanto è largo l'albero e quanto sono lunghe le linee tra i rami;
+    // la larghezza può solo crescere aggiungendo rami: appena supera la migliore, si smette
+    const foresta = vuoto(), off = new Float64Array(R);
+    const accostaRami = (ord: number[], limite: number) => {
+      foresta.l.fill(Infinity); foresta.r.fill(-Infinity);
+      let da = Infinity, a = -Infinity;
+      for (let k = 0; k < ord.length; k++) {
+        const i = ord[k], o = k ? accosta(foresta, cont[i], GU, -1) : 0;
+        unisci(foresta, cont[i], o); off[i] = o;
+        da = Math.min(da, cmin[i] + o); a = Math.max(a, cmax[i] + o);
+        if (a - da > limite + 1) return null;
+      }
+      let linee = 0;
+      for (let q = 0; q < legami.length; q += 4) linee += Math.abs(off[legami[q]] + legami[q + 1] - off[legami[q + 2]] - legami[q + 3]);
+      return [a - da, linee];
+    };
+    // si sposta un ramo per volta e si tiene l'ordine più stretto (a parità, linee più corte), finché nessuno spostamento migliora
+    let ord = rami.map((_, i) => i), migliore = accostaRami(ord, Infinity)!;
+    for (let giro = 0; giro < 30 && R > 1; giro++) {
+      let cambiato = false;
+      for (let i = 0; i < R; i++) {
+        const r = ord[i], senza = ord.filter((_, k) => k !== i);
+        for (let j = 0; j <= senza.length; j++) {
+          if (j === i) continue;
+          const prova = [...senza.slice(0, j), r, ...senza.slice(j)];
+          const c = accostaRami(prova, migliore[0]);
+          if (c && meglio(c, migliore)) { migliore = c; ord = prova; cambiato = true; break; }
         }
-        if (!meglio) break;
+      }
+      if (!cambiato) break;
+    }
+    accostaRami(ord, Infinity);
+    ordineR.splice(0, R, ...ord.map((i) => rami[i]));
+    ord.forEach((i) => posa(rami[i], off[i]));
+  };
+  const centroU = (u: Unita) => u.x + u.w / 2;
+  const membri0 = unita.map((u) => [...u.membri]), figli0 = [...figliT].map(([k, l]) => [k, [...l]] as [number, Unita[]]), rami0 = [...ordineR];
+  /** Una disposizione completa nel modo scelto; dà quanto è largo l'albero e quanto sono lunghe le linee verso i genitori. */
+  const disponiNelModo = () => {
+    unita.forEach((u, i) => { u.membri = [...membri0[i]]; });
+    for (const [k, l] of figli0) figliT.set(k, [...l]);
+    ordineR.splice(0, ordineR.length, ...rami0);
+    verso.clear();
+    disponiTutto();
+    // chi ha sposato qualcuno di una famiglia che sta più a sinistra va a sinistra tra i fratelli, e viceversa:
+    // così la linea verso i genitori del coniuge resta corta (due giri bastano a sistemarsi)
+    for (let giro = 0; giro < 2; giro++) {
+      let cambiato = false;
+      for (const [k, l] of figliT) for (const u of l) {
+        const altri = u.su.filter((x) => x !== k);
+        const v = altri.length ? Math.sign(centroU(unita[altri[0]]) - centroU(unita[k])) : 0;
+        if ((verso.get(u.n) || 0) !== v) { verso.set(u.n, v); cambiato = true; }
+      }
+      if (!cambiato) break;
+      disponiTutto();
+    }
+    // nella coppia, chi viene da un'altra famiglia sta dal lato dei suoi genitori
+    for (const u of unita) {
+      if (u.membri.length !== 2) continue;
+      const casa = (m: string) => { const p = g.get(m)!; const k = [p.padre_id, p.madre_id].map((x) => (x && S.has(x) ? unitaDi.get(x) : undefined)).find((x) => x !== undefined); return k; };
+      for (const [i, m] of u.membri.entries()) {
+        const k = casa(m);
+        if (k === undefined || k === primario.get(u.n)) continue;
+        const aSinistra = centroU(unita[k]) < centroU(u);
+        if ((aSinistra && i === 1) || (!aSinistra && i === 0)) u.membri.reverse();
+        break;
       }
     }
-    let foresta: Contorno | null = null;
-    for (const r of ordineR) {
-      const c = contorni.get(r.n)!;
-      const off = accosta(foresta, c, () => GU);
-      if (!foresta) foresta = new Map();
-      unisci(foresta, c, off);
-      posa(r, off);
-    }
-  };
-  disponiTutto();
-  // chi ha sposato qualcuno di una famiglia che sta più a sinistra va per primo tra i fratelli, e viceversa:
-  // così la linea verso i genitori del coniuge resta corta (due giri bastano a sistemarsi)
-  const centroU = (u: Unita) => u.x + u.w / 2;
-  for (let giro = 0; giro < 2; giro++) {
-    let cambiato = false;
-    for (const [k, l] of figliT) {
-      const verso = new Map(l.map((u) => {
-        const altri = u.su.filter((x) => x !== k);
-        return [u.n, altri.length ? Math.sign(centroU(unita[altri[0]]) - centroU(unita[k])) : 0];
-      }));
-      const prima = l.map((u) => u.n).join();
-      l.sort((a, b) => verso.get(a.n)! - verso.get(b.n)!);
-      if (l.map((u) => u.n).join() !== prima) cambiato = true;
-    }
-    if (!cambiato) break;
     disponiTutto();
+    let da = Infinity, a = -Infinity, linee = 0;
+    for (const u of unita) { da = Math.min(da, u.x); a = Math.max(a, u.x + u.w); for (const k of u.su) linee += Math.abs(centroU(u) - centroU(unita[k])); }
+    return [a - da, linee];
+  };
+  // si provano tutti i modi e si tiene l'albero più stretto; a parità di larghezza, quello con le linee più corte
+  let scelta: { costo: number[]; x: number[]; membri: string[][] } | null = null;
+  for (const m of modi) {
+    modoFigli = m;
+    const costo = disponiNelModo();
+    if (!scelta || meglio(costo, scelta.costo)) scelta = { costo, x: unita.map((u) => u.x), membri: unita.map((u) => [...u.membri]) };
   }
-  // nella coppia, chi viene da un'altra famiglia sta dal lato dei suoi genitori
-  for (const u of unita) {
-    if (u.membri.length !== 2) continue;
-    const casa = (m: string) => { const p = g.get(m)!; const k = [p.padre_id, p.madre_id].map((x) => (x && S.has(x) ? unitaDi.get(x) : undefined)).find((x) => x !== undefined); return k; };
-    for (const [i, m] of u.membri.entries()) {
-      const k = casa(m);
-      if (k === undefined || k === primario.get(u.n)) continue;
-      const aSinistra = centroU(unita[k]) < centroU(u);
-      if ((aSinistra && i === 1) || (!aSinistra && i === 0)) u.membri.reverse();
-      break;
-    }
-  }
-  disponiTutto();
+  unita.forEach((u, i) => { u.x = scelta!.x[i]; u.membri = scelta!.membri[i]; });
   const gens = [...new Set(unita.map((u) => u.gen))].sort((a, b) => a - b);
 
   // 5) famiglie (genitori → figli): ognuna ha la sua linea orizzontale; se due linee si toccherebbero,
