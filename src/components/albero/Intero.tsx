@@ -25,7 +25,7 @@ type Unita = { n: number; membri: string[]; gen: number; x: number; w: number; s
 export type DisegnoIntero = {
   nodi: Nodo[]; archi: { d: string; c: string; da: number; a: number }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number;
   /** la linea che porta dai genitori a ogni figlio, e la linea di ogni matrimonio (chiave: i due id in ordine): servono per evidenziare un ramo */
-  lineaFiglio: Record<string, string>; nozze: Record<string, string>;
+  lineaFiglio: Record<string, string>; nozze: Record<string, string>; coloreFiglio: Record<string, string>;
   /** la riga (generazione) di ognuno, e quella di ogni matrimonio: servono per mostrare solo alcune generazioni */
   riga: Record<string, number>; righeCoppie: number[];
 };
@@ -498,7 +498,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const coppie: string[] = [];
   const righeCoppie: number[] = [];
   const nozze: Record<string, string> = {};
-  const lineaFiglio: Record<string, string> = {};
+  const lineaFiglio: Record<string, string> = {}, coloreFiglio: Record<string, string> = {};
   for (const u of unita) {
     for (let i = 0; i + 1 < u.membri.length; i++) {
       const a = u.membri[i], b = u.membri[i + 1];
@@ -559,12 +559,12 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     tratti.push({ ls: segnaVerticali(ls, f), f, da: f.gp, a: Math.max(...f.figli.map((c) => gen.get(c)!)) });
   }
   const archi = tratti.map((t) => ({ d: disegna(t.ls, t.f), c: t.f.c, da: t.da, a: t.a }));
-  for (const [c, ls, f] of percorsi) lineaFiglio[c] = disegna(ls, f);
+  for (const [c, ls, f] of percorsi) { lineaFiglio[c] = disegna(ls, f); coloreFiglio[c] = f.c; }
   let minX = Infinity, maxX = -Infinity, maxY = 0;
   for (const nd of nodi) { minX = Math.min(minX, nd.x - nd.w! / 2); maxX = Math.max(maxX, nd.x + nd.w! / 2); maxY = Math.max(maxY, nd.y); }
   const riga: Record<string, number> = {};
   for (const u of unita) for (const m of u.membri) riga[m] = u.gen;
-  return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, riga, righeCoppie };
+  return { nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, coloreFiglio, riga, righeCoppie };
 }
 
 /** Chi si vede scegliendo `su` generazioni sopra la persona e `giu` sotto: le righe dell'albero intero della famiglia
@@ -581,6 +581,31 @@ export function visibili(g: Grafo, d: DisegnoIntero, fuoco: string, su: number, 
     for (const y of vicini) if (y && fascia.has(y) && !vis.has(y)) { vis.add(y); coda.push(y); }
   }
   return vis;
+}
+
+/** Quante generazioni sopra e sotto si vedono davvero nell'albero di `id`, partendo da quelle chieste (vedi sotto). */
+function fasciaDi(g: Grafo, pieno: DisegnoIntero, id: string, su: number | null, giu: number | null) {
+  const r0 = pieno.riga[id], righe = Object.values(pieno.riga);
+  const tutteSu = r0 - Math.min(...righe), tutteGiu = Math.max(...righe) - r0;
+  const finoSopra = (gg: number) => { let m = r0; for (const x of visibili(g, pieno, id, tutteSu, gg)) m = Math.min(m, pieno.riga[x]); return r0 - m; };
+  const finoSotto = (ss: number) => { let m = r0; for (const x of visibili(g, pieno, id, ss, tutteGiu)) m = Math.max(m, pieno.riga[x]); return m - r0; };
+  let S = su == null ? tutteSu : Math.max(0, Math.min(tutteSu, su));
+  let G = giu == null ? tutteGiu : Math.max(0, Math.min(tutteGiu, giu));
+  let maxSu = tutteSu, maxGiu = tutteGiu;
+  for (let giro = 0; giro < 6; giro++) {
+    maxGiu = finoSotto(S); G = Math.min(G, maxGiu);
+    maxSu = finoSopra(G);
+    if (S <= maxSu) break;
+    S = maxSu;
+  }
+  return { S, G, maxSu, maxGiu, tutteSu, tutteGiu };
+}
+
+/** Le persone che si vedono in «L'albero di …» di `id`, con le stesse generazioni sopra e sotto. */
+export function famigliaDi(g: Grafo, id: string, su: number | null, giu: number | null): Set<string> {
+  const pieno = disponiIntero(g, scegliPersone(g, id, generazioniSopra(g, id), 99), id);
+  const f = fasciaDi(g, pieno, id, su, giu);
+  return visibili(g, pieno, id, f.S, f.G);
 }
 
 export default function Intero({ id, su, giu, albero, vedi }: { id: string | null; su: number | null; giu: number | null; albero: string | null; vedi?: string | null }) {
@@ -604,20 +629,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
   // Si parte dalla scelta e si scende finché i due limiti vanno d'accordo (bastano pochi giri).
   const fascia = useMemo(() => {
     if (!g || !pieno || !p) return { S: 0, G: 0, maxSu: 0, maxGiu: 0, tutteSu: 0, tutteGiu: 0 };
-    const r0 = pieno.riga[p.id], righe = Object.values(pieno.riga);
-    const tutteSu = r0 - Math.min(...righe), tutteGiu = Math.max(...righe) - r0;
-    const finoSopra = (gg: number) => { let m = r0; for (const x of visibili(g, pieno, p.id, tutteSu, gg)) m = Math.min(m, pieno.riga[x]); return r0 - m; };
-    const finoSotto = (ss: number) => { let m = r0; for (const x of visibili(g, pieno, p.id, ss, tutteGiu)) m = Math.max(m, pieno.riga[x]); return m - r0; };
-    let S = su == null ? tutteSu : Math.max(0, Math.min(tutteSu, su));
-    let G = giu == null ? tutteGiu : Math.max(0, Math.min(tutteGiu, giu));
-    let maxSu = tutteSu, maxGiu = tutteGiu;
-    for (let giro = 0; giro < 6; giro++) {
-      maxGiu = finoSotto(S); G = Math.min(G, maxGiu);
-      maxSu = finoSopra(G);
-      if (S <= maxSu) break;
-      S = maxSu;
-    }
-    return { S, G, maxSu, maxGiu, tutteSu, tutteGiu };
+    return fasciaDi(g, pieno, p.id, su, giu);
   }, [g, pieno, p?.id, su, giu]);
   const { S: S_, G: G_, maxSu, maxGiu } = fascia;
   // con meno generazioni si ridisegna solo chi resta collegato: l'albero si stringe attorno alla persona
@@ -626,6 +638,22 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
     const vis = visibili(g, pieno, p.id, S_, G_);
     return vis.size === pieno.quante ? pieno : disponiIntero(g, vis, p.id);
   }, [pieno, p?.id, S_, G_]);
+  // in tutto il paese, la famiglia della persona mostrata (chi si vede nel suo «L'albero di …») resta in evidenza
+  const evid = useMemo(() => (g && mostrata ? famigliaDi(g, mostrata.id, su, giu) : null), [g, mostrata?.id, su, giu]);
+  const nodi = useMemo(() => (d ? d.nodi.map((n) => {
+    if (mostrata && n.id === mostrata.id) return { ...n, centro: true };
+    return evid && n.id ? { ...n, ramo: evid.has(n.id), spento: !evid.has(n.id) } : n;
+  }) : []), [d, evid, mostrata?.id]);
+  const lineeEvid = useMemo(() => {
+    if (!d || !evid) return [];
+    const out: { d: string; c?: string }[] = [];
+    for (const x of evid) {
+      const px = g!.get(x)!;
+      if (d.lineaFiglio[x] && ((px.padre_id && evid.has(px.padre_id)) || (px.madre_id && evid.has(px.madre_id)))) out.push({ d: d.lineaFiglio[x], c: d.coloreFiglio[x] });
+      for (const { coniuge } of g!.coniugi(px)) if (x < coniuge.id && evid.has(coniuge.id) && d.nozze[[x, coniuge.id].sort().join('|')]) out.push({ d: d.nozze[[x, coniuge.id].sort().join('|')] });
+    }
+    return out;
+  }, [d, evid, g]);
   const pz = usePanZoom();
   const centra = () => {
     const el = pz.ref.current;
@@ -633,8 +661,16 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
     const w = el.clientWidth, h = el.clientHeight;
     const fuoco = p || mostrata;
     const f = fuoco ? d.nodi.find((n) => n.id === fuoco.id) : null;
+    // la famiglia evidenziata si vede tutta, se ci sta abbastanza grande da leggere i nomi; se no si parte dalla persona
+    const nn = evid ? d.nodi.filter((n) => n.id && evid.has(n.id)) : [];
+    if (nn.length > 1) {
+      const x0 = Math.min(...nn.map((n) => n.x - (n.w ?? 0) / 2)), x1 = Math.max(...nn.map((n) => n.x + (n.w ?? 0) / 2));
+      const y0 = Math.min(...nn.map((n) => n.y - H / 2)), y1 = Math.max(...nn.map((n) => n.y - H / 2 + (n.h ?? H)));
+      const k = Math.min(0.8, (w - 48) / (x1 - x0 || 1), (h - 48) / (y1 - y0 || 1));
+      if (k >= 0.35) { pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k }); return; }
+    }
     // la persona mostrata in tutto il paese si vede abbastanza grande da leggerne il nome
-    const k = mostrata ? 0.8 : Math.max(0.3, Math.min(1, w / (d.maxX - d.minX), h / (d.maxY - d.minY)));
+    const k = mostrata ? (nn.length > 1 ? 0.5 : 0.8) : Math.max(0.3, Math.min(1, w / (d.maxX - d.minX), h / (d.maxY - d.minY)));
     if (f) pz.setT({ k, x: w / 2 - f.x * k, y: h / 2 - f.y * k });
     else pz.setT({ k, x: w / 2 - ((d.minX + d.maxX) / 2) * k, y: 40 - d.minY * k });
   };
@@ -671,22 +707,24 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
         {p
           ? <>{nomeCompleto(p)} è nel riquadro scuro, con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti. {pieno && d.quante < pieno.quante ? <>Generazioni mostrate: {S_} sopra e {G_} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
           : gruppi.length > 1
-            ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, una generazione per riga. </>
-            : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro. </>}Tutte le {d.quante} persone, una generazione per riga. </>}
+            ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, una generazione per riga. </>
+            : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Tutte le {d.quante} persone, una generazione per riga. </>}
         Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona per vederla.
       </p>
       {d.troppi && <p className="ab-nota">L'albero è molto grande: ne mostro solo una parte. Riduci le generazioni o parti da un'altra persona.</p>}
       <div className="ab-tela alta" ref={pz.ref}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
-            <g className="ab-archi">
+            <g className={`ab-archi${evid ? ' spento' : ''}`}>
               {d.archi.map((a, i) => <path key={'a' + i} d={a.d} className="fam" style={{ stroke: a.c }} />)}
               {d.coppie.map((a, i) => <path key={'c' + i} d={a} className="coppia" />)}
             </g>
-            {d.nodi.map((n) => {
-              const m = mostrata && n.id === mostrata.id ? { ...n, centro: true } : n;
-              return <NodoSvg key={n.k} n={m} g={g} sel={sel === m.id && !m.centro} onClick={clic} />;
-            })}
+            {evid && (
+              <g className="ab-archi">
+                {lineeEvid.map((l, i) => <path key={'e' + i} d={l.d} className={l.c ? 'fam' : 'coppia'} style={l.c ? { stroke: l.c } : undefined} />)}
+              </g>
+            )}
+            {nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={sel === n.id && !n.centro} onClick={clic} />)}
           </g>
         </svg>
         <ComandiZoom zoom={pz.zoom} centra={centra} />
@@ -702,7 +740,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
       )}
       <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
       {p && <Indice etichetta="Altro" voci={[
-        { testo: `Mostra ${nomeCompleto(p)} nell'albero completo`, icona: 'albero', href: link(`intero?vedi=${p.id}`), evidente: true },
+        { testo: `Mostra ${nomeCompleto(p)} nell'albero completo`, icona: 'albero', href: link(`intero?vedi=${p.id}${pieno && d.quante < pieno.quante ? `&su=${S_}&giu=${G_}` : ''}`), evidente: true },
       ]} />}
     </div>
   );
