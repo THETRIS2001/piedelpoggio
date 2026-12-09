@@ -16,6 +16,7 @@ const GU = 84;     // spazio tra famiglie diverse: ogni gruppo di fratelli resta
 const SOPRA = 24;  // dal fondo dei genitori alla prima linea dei figli
 const SOTTO = 28;  // dall'ultima linea alla cima dei figli
 const CORSIA = 18; // famiglie le cui linee si sovrapporrebbero vanno ad altezze diverse
+const SALTO = 5;   // raggio del salto di una linea orizzontale sopra una verticale che incrocia
 /** Inchiostri delle linee: ogni coppia ha il suo colore, due famiglie vicine non hanno mai lo stesso. */
 export const INCHIOSTRI = ['#2f6b4f', '#b0472c', '#2d5a8c', '#97701b', '#7a3d6e', '#1f7a7a', '#5c4a8a', '#8a3b3b'];
 const MAX = 2500;
@@ -491,28 +492,64 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   }
   // colori a giro da sinistra a destra, per generazione: le linee vicine hanno sempre colori diversi
   for (const gn of gens) [...fams.values()].filter((f) => f.gp === gn).sort((a, b) => a.ax - b.ax).forEach((f, i) => (f.c = INCHIOSTRI[i % INCHIOSTRI.length]));
-  const archi: { d: string; c: string; da: number; a: number }[] = [];
+  // prima si raccolgono i tratti (spezzate fatte solo di tratti orizzontali e verticali), poi si disegnano:
+  // dove una linea orizzontale passa sopra una verticale di un'altra famiglia fa un piccolo salto,
+  // così si vede che le due linee non si toccano; le verticali restano dritte
+  type Spezzata = [number, number][];
+  const verticali: { x: number; y1: number; y2: number; f: Fam }[] = [];
+  const segnaVerticali = (ls: Spezzata[], f: Fam) => {
+    for (const l of ls) for (let i = 0; i + 1 < l.length; i++) {
+      const [[x0, y0], [x1, y1]] = [l[i], l[i + 1]];
+      if (x0 === x1 && y0 !== y1) verticali.push({ x: x0, y1: Math.min(y0, y1), y2: Math.max(y0, y1), f });
+    }
+    return ls;
+  };
+  const disegna = (ls: Spezzata[], f: Fam) => ls.map((l) => {
+    let d = `M${l[0][0]},${l[0][1]}`;
+    for (let i = 1; i < l.length; i++) {
+      const [x0, y0] = l[i - 1], [x1, y1] = l[i];
+      if (y0 !== y1) { d += ` V${y1}`; continue; }
+      const v = Math.sign(x1 - x0), lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+      const xs = verticali.filter((t) => t.f !== f && t.x > lo + 1 && t.x < hi - 1 && t.y1 < y0 - 1 && t.y2 > y0 + 1)
+        .map((t) => t.x).sort((a, b) => (a - b) * v);
+      // incroci vicini: un solo salto più largo
+      const gruppi: [number, number][] = [];
+      for (const x of xs) { const gr = gruppi[gruppi.length - 1]; if (gr && Math.abs(x - gr[1]) < 2 * SALTO + 4) gr[1] = x; else gruppi.push([x, x]); }
+      for (const [a, b] of gruppi) {
+        const r = Math.min(SALTO, Math.abs(a - x0) - 1, Math.abs(x1 - b) - 1);
+        if (r < 2) continue;
+        const s = a - v * r, e = b + v * r;
+        d += ` H${s} A${Math.abs(e - s) / 2},${r} 0 0 ${v > 0 ? 1 : 0} ${e},${y0}`;
+      }
+      d += ` H${x1}`;
+    }
+    return d;
+  }).join(' ');
+  const tratti: { ls: Spezzata[]; f: Fam; da: number; a: number }[] = [];
+  const percorsi: [string, Spezzata[], Fam][] = [];
   for (const l of lunghe) {
     const by = Y(l.gp) + H / 2 + SOPRA + l.corsia * CORSIA;
     const cx = posX.get(l.c)!;
     // regola generale: se il figlio sta quasi sotto i genitori la linea scende dritta, senza gradino
     const cima = Y(gen.get(l.c)!) - H / 2, da = Y(l.gp) - H / 2 + l.f.ay;
-    const dd = Math.abs(cx - l.ax) < 30 ? `M${cx},${da} V${cima}` : `M${l.ax},${da} V${by} H${cx} V${cima}`;
-    archi.push({ d: dd, c: l.f.c, da: l.gp, a: gen.get(l.c)! });
-    lineaFiglio[l.c] = dd;
+    const sp: Spezzata = Math.abs(cx - l.ax) < 30 ? [[cx, da], [cx, cima]] : [[l.ax, da], [l.ax, by], [cx, by], [cx, cima]];
+    tratti.push({ ls: segnaVerticali([sp], l.f), f: l.f, da: l.gp, a: gen.get(l.c)! });
+    percorsi.push([l.c, [sp], l.f]);
   }
   for (const f of fams.values()) {
     if (!f.figli.length) continue;
-    const by = Y(f.gp) + H / 2 + SOPRA + f.corsia * CORSIA;
-    let d = `M${f.ax},${Y(f.gp) - H / 2 + f.ay} V${by}`;
-    if (f.dx > f.sx) d += ` M${f.sx},${by} H${f.dx}`;
+    const by = Y(f.gp) + H / 2 + SOPRA + f.corsia * CORSIA, da = Y(f.gp) - H / 2 + f.ay;
+    const ls: Spezzata[] = [[[f.ax, da], [f.ax, by]]];
+    if (f.dx > f.sx) ls.push([[f.sx, by], [f.dx, by]]);
     for (const c of f.figli) {
-      const cx = posX.get(c)!, cima = Y(gen.get(c)!) - H / 2, da = Y(f.gp) - H / 2 + f.ay;
-      d += ` M${cx},${by} V${cima}`;
-      lineaFiglio[c] = Math.abs(cx - f.ax) < 1 ? `M${cx},${da} V${cima}` : `M${f.ax},${da} V${by} H${cx} V${cima}`;
+      const cx = posX.get(c)!, cima = Y(gen.get(c)!) - H / 2;
+      ls.push([[cx, by], [cx, cima]]);
+      percorsi.push([c, [Math.abs(cx - f.ax) < 1 ? [[cx, da], [cx, cima]] : [[f.ax, da], [f.ax, by], [cx, by], [cx, cima]]], f]);
     }
-    archi.push({ d, c: f.c, da: f.gp, a: Math.max(...f.figli.map((c) => gen.get(c)!)) });
+    tratti.push({ ls: segnaVerticali(ls, f), f, da: f.gp, a: Math.max(...f.figli.map((c) => gen.get(c)!)) });
   }
+  const archi = tratti.map((t) => ({ d: disegna(t.ls, t.f), c: t.f.c, da: t.da, a: t.a }));
+  for (const [c, ls, f] of percorsi) lineaFiglio[c] = disegna(ls, f);
   let minX = Infinity, maxX = -Infinity, maxY = 0;
   for (const nd of nodi) { minX = Math.min(minX, nd.x - nd.w! / 2); maxX = Math.max(maxX, nd.x + nd.w! / 2); maxY = Math.max(maxY, nd.y); }
   const riga: Record<string, number> = {};
