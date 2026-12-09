@@ -75,6 +75,22 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
   );
 }
 
+/** Chi è `p` per la persona del passo prima: «padre di …», «figlia di …», «moglie di …». */
+function legame(g: Grafo, prima: Persona, p: Persona): string {
+  const F = p.sesso === 'F', M = p.sesso === 'M';
+  const di = nomeCompleto(prima);
+  if (prima.padre_id === p.id || prima.madre_id === p.id) return `${F ? 'madre' : M ? 'padre' : 'genitore'} di ${di}`;
+  if (p.padre_id === prima.id || p.madre_id === prima.id) return `${F ? 'figlia' : 'figlio'} di ${di}`;
+  if (g.coniugi(p).some((c) => c.coniuge.id === prima.id)) return `${F ? 'moglie' : M ? 'marito' : 'coniuge'} di ${di}`;
+  return '';
+}
+
+/** La freccia tra due passi, con scritto chi è la persona che segue. */
+function Freccia({ g, prima, p }: { g: Grafo; prima: Persona; p: Persona }) {
+  const t = legame(g, prima, p);
+  return <div className="ab-perc-freccia"><span aria-hidden="true">↓</span>{t && <small>{t}</small>}</div>;
+}
+
 function Percorso({ g, r }: { g: NonNullable<ReturnType<typeof useAlbero>['grafo']>; r: Relazione }) {
   const ps = r.percorso.map((id) => g.get(id)).filter(Boolean) as Persona[];
   if (r.tipo === 'sangue' && r.su > 0 && r.giu > 0) {
@@ -92,8 +108,8 @@ function Percorso({ g, r }: { g: NonNullable<ReturnType<typeof useAlbero>['grafo
           </div>
         </div>
         <div className="ab-perc-rami">
-          <div>{sinistra.map((p, i) => <div key={p.id} className="ab-perc-passo"><span aria-hidden="true">↓</span><CartaPersona p={p} g={g} piccola evidenzia={i === sinistra.length - 1} /></div>)}</div>
-          <div>{destra.map((p, i) => <div key={p.id} className="ab-perc-passo"><span aria-hidden="true">↓</span><CartaPersona p={p} g={g} piccola evidenzia={i === destra.length - 1} /></div>)}</div>
+          <div>{sinistra.map((p, i) => <div key={p.id} className="ab-perc-passo"><Freccia g={g} prima={i ? sinistra[i - 1] : comune} p={p} /><CartaPersona p={p} g={g} piccola evidenzia={i === sinistra.length - 1} /></div>)}</div>
+          <div>{destra.map((p, i) => <div key={p.id} className="ab-perc-passo"><Freccia g={g} prima={i ? destra[i - 1] : comune} p={p} /><CartaPersona p={p} g={g} piccola evidenzia={i === destra.length - 1} /></div>)}</div>
         </div>
       </div>
     );
@@ -102,7 +118,7 @@ function Percorso({ g, r }: { g: NonNullable<ReturnType<typeof useAlbero>['grafo
     <div className="ab-percorso lineare">
       {ps.map((p, i) => (
         <div key={p.id + i} className="ab-perc-passo">
-          {i > 0 && <span aria-hidden="true">↓</span>}
+          {i > 0 && <Freccia g={g} prima={ps[i - 1]} p={p} />}
           <CartaPersona p={p} g={g} piccola evidenzia={i === 0 || i === ps.length - 1} />
         </div>
       ))}
