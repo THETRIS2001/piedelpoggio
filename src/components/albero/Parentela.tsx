@@ -131,7 +131,7 @@ function Percorso({ g, r }: { g: NonNullable<ReturnType<typeof useAlbero>['grafo
  */
 function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string; bId: string }) {
   const caratteri = useCaratteri();
-  const [tutto, setTutto] = useState(true);
+  const [tutto, setTutto] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const ramo = useMemo(() => new Set([...r.percorso, ...r.comuni]), [r]);
   const conAlbero = r.comuni.length > 0;
@@ -184,8 +184,8 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
         <p className="ab-nota">In scuro le due persone, in colore il ramo che le unisce{conAlbero && tutto ? '; più chiari gli altri discendenti degli antenati in comune' : ''}. Tocca una persona per vederla.</p>
         {conAlbero && (
           <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
-            <button className={`ab-btn piccolo${tutto ? ' pieno' : ''}`} aria-pressed={tutto} onClick={() => setTutto(true)}>Tutto l'albero</button>
             <button className={`ab-btn piccolo${!tutto ? ' pieno' : ''}`} aria-pressed={!tutto} onClick={() => setTutto(false)}>Solo il ramo</button>
+            <button className={`ab-btn piccolo${tutto ? ' pieno' : ''}`} aria-pressed={tutto} onClick={() => setTutto(true)}>Tutto l'albero</button>
           </div>
         )}
       </div>
