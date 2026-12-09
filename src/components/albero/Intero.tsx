@@ -417,7 +417,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   //    vanno ad altezze diverse, e lo spazio tra le generazioni cresce quanto serve
   const posX = new Map<string, number>();
   for (const u of unita) { let x = u.x; for (const m of u.membri) { posX.set(m, x + lw(m) / 2); x += lw(m) + GC; } }
-  type Fam = { gp: number; ax: number; ay: number; daCoppia: boolean; figli: string[]; altrove: string[]; sx: number; dx: number; corsia: number; c: string };
+  type Fam = { gp: number; ax: number; ay: number; daCoppia: boolean; figli: string[]; sx: number; dx: number; corsia: number; c: string };
   const fams = new Map<string, Fam>();
   for (const c of S) {
     const k = famiglia(c);
@@ -431,24 +431,13 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
       const [sx_, dx_] = coppia ? [pa, ma].sort((a, b) => posX.get(a)! - posX.get(b)!) : [pa || ma, pa || ma];
       const ax = coppia ? (posX.get(sx_)! + lw(sx_) / 2 + posX.get(dx_)! - lw(dx_) / 2) / 2 : posX.get(pa || ma)!;
       const ay = coppia ? Math.min(lh(pa), lh(ma)) / 2 : lh(pa || ma);
-      f = { gp: gen.get(pa || ma)!, ax, ay, daCoppia: coppia, figli: [], altrove: [], sx: ax, dx: ax, corsia: 0, c: '' };
+      f = { gp: gen.get(pa || ma)!, ax, ay, daCoppia: coppia, figli: [], sx: ax, dx: ax, corsia: 0, c: '' };
       fams.set(k, f);
     }
-    // chi è disegnato nella famiglia del coniuge non riceve una linea che attraversa tutto l'albero
-    const [pa, ma] = k.split('|');
-    const sotto = primario.get(unitaDi.get(c)!);
-    const qui = sotto !== undefined && (sotto === unitaDi.get(pa) || sotto === unitaDi.get(ma));
-    if (!qui) { f.altrove.push(c); continue; }
+    // tutti i figli pendono dalla stessa linea dei genitori, anche chi è disegnato accanto al coniuge
+    // in un'altra famiglia: la linea si allunga fin sopra di lui (come nell'albero di una persona)
     f.figli.push(c);
     f.sx = Math.min(f.sx, posX.get(c)!); f.dx = Math.max(f.dx, posX.get(c)!);
-  }
-  // chi è sposato in un'altra famiglia: una linea dai suoi genitori fino a lui (accanto al coniuge),
-  // sotto le linee dei fratelli, ognuna alla sua altezza
-  type Lunga = { gp: number; ax: number; daCoppia: boolean; c: string; sx: number; dx: number; corsia: number; f: Fam };
-  const lunghe: Lunga[] = [];
-  for (const f of fams.values()) for (const c of f.altrove) {
-    const cx = posX.get(c)!;
-    lunghe.push({ gp: f.gp, ax: f.ax, daCoppia: f.daCoppia, c, sx: Math.min(f.ax, cx), dx: Math.max(f.ax, cx), corsia: 0, f });
   }
   const corsie = new Map<number, number>();
   const assegna = (voci: { sx: number; dx: number; corsia: number }[], primo: number) => {
@@ -461,9 +450,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     return fine.length;
   };
   for (const gn of gens) {
-    const n = assegna([...fams.values()].filter((f) => f.gp === gn && f.figli.length), 0);
-    const m = assegna(lunghe.filter((l) => l.gp === gn), n);
-    corsie.set(gn, n + m);
+    corsie.set(gn, assegna([...fams.values()].filter((f) => f.gp === gn && f.figli.length), 0));
   }
   const rigaY = new Map<number, number>();
   let yy = 0;
@@ -527,15 +514,6 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   }).join(' ');
   const tratti: { ls: Spezzata[]; f: Fam; da: number; a: number }[] = [];
   const percorsi: [string, Spezzata[], Fam][] = [];
-  for (const l of lunghe) {
-    const by = Y(l.gp) + H / 2 + SOPRA + l.corsia * CORSIA;
-    const cx = posX.get(l.c)!;
-    // regola generale: se il figlio sta quasi sotto i genitori la linea scende dritta, senza gradino
-    const cima = Y(gen.get(l.c)!) - H / 2, da = Y(l.gp) - H / 2 + l.f.ay;
-    const sp: Spezzata = Math.abs(cx - l.ax) < 30 ? [[cx, da], [cx, cima]] : [[l.ax, da], [l.ax, by], [cx, by], [cx, cima]];
-    tratti.push({ ls: segnaVerticali([sp], l.f), f: l.f, da: l.gp, a: gen.get(l.c)! });
-    percorsi.push([l.c, [sp], l.f]);
-  }
   for (const f of fams.values()) {
     if (!f.figli.length) continue;
     const by = Y(f.gp) + H / 2 + SOPRA + f.corsia * CORSIA, da = Y(f.gp) - H / 2 + f.ay;
