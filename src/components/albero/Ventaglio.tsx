@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
-import { nomeCompleto, anni, figlioDi, generazioniSopra } from '../../lib/albero/grafo';
+import { nomeCompleto, nomeAlbero, partiNome, anni, figlioDi, generazioniSopra } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
@@ -121,8 +121,8 @@ export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchi
   return (
     <g className="ab-vent">
       <path d={arco(0.01, R0 - 4, -Math.PI, 0)} className="radice" />
-      <text y={-34} textAnchor="middle" className="rt">{root.nome}</text>
-      <text y={-14} textAnchor="middle" className="rt">{root.cognome}</text>
+      <text y={-34} textAnchor="middle" className="rt">{partiNome(root)[0]}</text>
+      <text y={-14} textAnchor="middle" className="rt">{partiNome(root)[1] || ''}</text>
       {spicchi.map((s) => {
         const am = (s.a0 + s.a1) / 2, rm = (s.r0 + s.r1) / 2;
         const x = rm * Math.cos(am), y = rm * Math.sin(am);
@@ -136,7 +136,7 @@ export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchi
         const caratteri = Math.floor(spazio / (fs * 0.56));
         const t = (x: string) => (x.length > caratteri ? x.slice(0, Math.max(1, caratteri - 1)) + '…' : x);
         const p = s.p;
-        const righe = p ? (alto > fs * 3.2 ? [t(p.nome || ''), t(p.cognome || ''), t(anni(p))] : alto > fs * 2.2 ? [t(p.nome || ''), t(p.cognome || '')] : [t(`${p.nome} ${p.cognome}`.trim())]) : [];
+        const righe = p ? (alto > fs * 3.2 ? [...partiNome(p).map(t), t(anni(p))] : alto > fs * 2.2 ? partiNome(p).map(t) : [t(nomeAlbero(p))]) : [];
         return (
           <g key={`${s.g}-${s.k}`} className={`sp${p ? '' : ' vuoto'}${sel && p?.id === sel ? ' sel' : ''}${s.ripetuto ? ' rip' : ''}`} onClick={() => onClick?.(s)}>
             <path d={arco(s.r0, s.r1, s.a0, s.a1)} style={p ? { fill: coloreCognome(p.cognome) } : undefined}>

@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
-import { nomeCompleto, anni, type Grafo } from '../../lib/albero/grafo';
+import { nomeCompleto, nomeAlbero, partiNome, anni, type Grafo } from '../../lib/albero/grafo';
 
 export const GX = 22, GY = 58;
 /** Margine dentro ogni cella: uguale per tutte, sopra, sotto e ai lati. */
@@ -57,9 +57,9 @@ export function useCaratteri(): number {
 }
 
 const sposato = (p: Persona) => (p.sesso === 'F' ? 'sposata con ' : 'sposato con ');
-/** Le due righe del nome: nome sopra, cognome sotto (se manca uno dei due, una riga sola). */
+/** Le due righe del nome: nome sopra, cognome sotto (quello che non si conosce è un trattino). */
 export function righeNome(p: Persona): string[] {
-  return [p.nome, p.cognome].map((x) => (x || '').trim()).filter(Boolean);
+  return partiNome(p);
 }
 
 export type RigaCella = { t: string; cls: 'nm' | 'an' | 'co'; y: number };
@@ -72,7 +72,7 @@ export function cella(p: Persona, g: Grafo, coniuge?: Persona): Cella {
   const testi: { t: string; cls: RigaCella['cls'] }[] = righeNome(p).map((t) => ({ t, cls: 'nm' as const }));
   const a = anni(p, g);
   if (a) testi.push({ t: a, cls: 'an' });
-  if (coniuge) testi.push({ t: sposato(p) + nomeCompleto(coniuge), cls: 'co' });
+  if (coniuge) testi.push({ t: sposato(p) + nomeAlbero(coniuge), cls: 'co' });
   const righe: RigaCella[] = [];
   let y = PAD + MAIUSCOLA;
   testi.forEach((x, i) => { if (i) y += PASSO[x.cls]; righe.push({ ...x, y }); });

@@ -213,6 +213,16 @@ export function nomeCompleto(p: Persona | null | undefined): string {
   return `${p.nome || ''} ${p.cognome || ''}`.replace(/\s+/g, ' ').trim() || 'Senza nome';
 }
 
+/** Nome e cognome per i disegni dell'albero: la parte che non si conosce è un trattino («– Rossi», «Lucia –»). */
+export function partiNome(p: Persona): string[] {
+  const n = (p.nome || '').trim(), c = (p.cognome || '').trim();
+  return n || c ? [n || '–', c || '–'] : ['Senza nome'];
+}
+
+export function nomeAlbero(p: Persona): string {
+  return partiNome(p).join(' ');
+}
+
 /** "1823 – 1890", "nato nel 1823", "morta nel 1890", con "circa" se incerte. Mai abbreviazioni. */
 export function anni(p: Persona, g?: Grafo): string {
   const n = anno(p.nascita), m = anno(p.morte);
