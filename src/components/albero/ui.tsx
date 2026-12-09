@@ -169,12 +169,17 @@ export function quandoBreve(iso: string): string {
 /** Spostamento e zoom con dito, mouse e rotellina; più i pulsanti + e − per chi non sa fare il "pizzico". */
 export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
   const [t, setT] = useState(iniziale);
-  const ref = useRef<HTMLDivElement>(null);
+  // la tela può comparire dopo (quando arrivano i dati) o cambiare: i comandi si attaccano ogni volta che c'è
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const ref = useMemo(() => {
+    const r = ((n: HTMLDivElement | null) => { r.current = n; setEl(n); }) as ((n: HTMLDivElement | null) => void) & { current: HTMLDivElement | null };
+    r.current = null;
+    return r;
+  }, []);
   const tRef = useRef(t);
   tRef.current = t;
   const mosso = useRef(false);
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const punti = new Map<number, { x: number; y: number }>();
     let inizio: { d: number; k: number; cx: number; cy: number; t: typeof t } | null = null;
@@ -182,7 +187,7 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
     let totale = 0;
     const giu = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('button, a, input, select')) return;
-      el.setPointerCapture(e.pointerId);
+      // niente "cattura" del puntatore qui: col mouse il clic andrebbe alla tela invece che alla persona toccata
       punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
       ultimo = { x: e.clientX, y: e.clientY };
       totale = 0;
@@ -195,6 +200,7 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
     };
     const muovi = (e: PointerEvent) => {
       if (!punti.has(e.pointerId)) return;
+      if (e.pointerType === 'mouse' && !e.buttons) { su(e); return; }
       punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (punti.size === 2 && inizio) {
         const [a, b] = [...punti.values()];
@@ -207,13 +213,17 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
       if (ultimo) {
         const dx = e.clientX - ultimo.x, dy = e.clientY - ultimo.y;
         totale += Math.abs(dx) + Math.abs(dy);
-        if (totale > 6) mosso.current = true;
+        // si sta trascinando davvero: ora sì, la tela segue il puntatore anche se esce dal riquadro
+        if (totale > 6 && !mosso.current) { mosso.current = true; try { el.setPointerCapture(e.pointerId); } catch { /* già rilasciato */ } }
         ultimo = { x: e.clientX, y: e.clientY };
         setT((o) => ({ ...o, x: o.x + dx, y: o.y + dy }));
       }
     };
     const su = (e: PointerEvent) => { punti.delete(e.pointerId); if (punti.size < 2) inizio = null; if (!punti.size) ultimo = null; else ultimo = [...punti.values()][0]; };
     const rotella = (e: WheelEvent) => {
+      // se la pagina stava già scorrendo, il browser non la lascia fermare: allora scorre e basta, senza ingrandire;
+      // altrimenti si ingrandisce e la pagina resta ferma. Mai le due cose insieme.
+      if (!e.cancelable) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
       const cx = e.clientX - r.left, cy = e.clientY - r.top;
@@ -235,7 +245,7 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
       el.removeEventListener('pointercancel', su);
       el.removeEventListener('wheel', rotella);
     };
-  }, []);
+  }, [el]);
   const zoom = (f: number) => {
     const el = ref.current;
     const w = el?.clientWidth || 600, h = el?.clientHeight || 400;
