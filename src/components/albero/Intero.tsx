@@ -668,9 +668,16 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
       const y0 = Math.min(...nn.map((n) => n.y - H / 2)), y1 = Math.max(...nn.map((n) => n.y - H / 2 + (n.h ?? H)));
       const k = Math.min(0.8, (w - 48) / (x1 - x0 || 1), (h - 48) / (y1 - y0 || 1));
       if (k >= 0.35) { pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k }); return; }
+      // troppo grande: si mostra quanta più famiglia possibile, tenendo la persona dentro lo schermo
+      if (f) {
+        const k2 = 0.45, mx = (w / 2 - 90) / k2, my = (h / 2 - 50) / k2;
+        const cx = Math.max(f.x - mx, Math.min(f.x + mx, (x0 + x1) / 2)), cy = Math.max(f.y - my, Math.min(f.y + my, (y0 + y1) / 2));
+        pz.setT({ k: k2, x: w / 2 - cx * k2, y: h / 2 - cy * k2 });
+        return;
+      }
     }
     // la persona mostrata in tutto il paese si vede abbastanza grande da leggerne il nome
-    const k = mostrata ? (nn.length > 1 ? 0.5 : 0.8) : Math.max(0.3, Math.min(1, w / (d.maxX - d.minX), h / (d.maxY - d.minY)));
+    const k = mostrata ? 0.8 : Math.max(0.3, Math.min(1, w / (d.maxX - d.minX), h / (d.maxY - d.minY)));
     if (f) pz.setT({ k, x: w / 2 - f.x * k, y: h / 2 - f.y * k });
     else pz.setT({ k, x: w / 2 - ((d.minX + d.maxX) / 2) * k, y: 40 - d.minY * k });
   };
