@@ -639,7 +639,6 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
       <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
       {p && <Indice etichetta="Altro" voci={[
         { testo: `Mostra ${nomeCompleto(p)} nell'albero completo`, icona: 'albero', href: link(`intero?vedi=${p.id}`), evidente: true },
-        { testo: 'Tutto il paese', icona: 'albero', href: link('intero') },
       ]} />}
     </div>
   );
