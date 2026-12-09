@@ -76,7 +76,12 @@ export function nomeAlbero(g: Grafo, ids: string[]): string {
 export type ModoFratelli = 'stretto' | 'magro' | 'linee';
 const TUTTI_I_MODI: ModoFratelli[] = ['stretto', 'magro', 'linee'];
 
-export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, modi: ModoFratelli[] = TUTTI_I_MODI): DisegnoIntero {
+/**
+ * `strada`: se c'è, è un percorso da una persona all'altra (la parentela): allora ogni cosa sta nell'ordine
+ * del percorso, da sinistra a destra (coppie, fratelli, rami), così la strada si legge senza linee che si incrociano.
+ */
+export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, modi: ModoFratelli[] = TUTTI_I_MODI, strada?: string[]): DisegnoIntero {
+  const passo = strada ? new Map(strada.map((id, i) => [id, i])) : null;
   const troppi = S.size >= MAX;
   // ogni cella grande quanto le sue scritte; W e H sono la più larga e la più alta
   const celle = new Map<string, Cella>([...S].map((x) => [x, cella(g.get(x)!, g)]));
@@ -116,6 +121,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     let membri = [x, ...coniugi];
     if (coniugi.length === 1 && p.sesso === 'F' && g.get(coniugi[0])?.sesso !== 'F') membri = [coniugi[0], x];
     if (coniugi.length > 1) membri = [coniugi[1], x, coniugi[0], ...coniugi.slice(2)];
+    if (passo) membri.sort((a, b) => (passo.get(a) ?? Infinity) - (passo.get(b) ?? Infinity));
     const u: Unita = { n: unita.length, membri, gen: gen.get(x)!, x: 0, w: membri.reduce((t, m) => t + lw(m), 0) + (membri.length - 1) * GC, su: [], giu: [] };
     unita.push(u);
     for (const m of membri) unitaDi.set(m, u.n);
@@ -318,6 +324,9 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     for (const x of radiciT) if (legati.get(r.n)?.has(x.n)) metti(x);
   };
   radiciT.forEach(metti);
+  /** Il primo passo della strada che sta in questo ramo (la coppia e chi è disegnato sotto di lei). */
+  const chiave = (u: Unita): number => Math.min(...u.membri.map((m) => passo?.get(m) ?? Infinity), ...(figliT.get(u.n) || []).map(chiave));
+  if (passo) ordineR.sort((a, b) => chiave(a) - chiave(b));
   const posa = (u: Unita, x: number) => { u.x = x; (figliT.get(u.n) || []).forEach((c) => posa(c, x + rel.get(c.n)!)); };
   const disponiTutto = () => {
     rel.clear();
@@ -353,7 +362,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     };
     // si sposta un ramo per volta e si tiene l'ordine più stretto (a parità, linee più corte), finché nessuno spostamento migliora
     let ord = rami.map((_, i) => i), migliore = accostaRami(ord, Infinity)!;
-    for (let giro = 0; giro < 30 && R > 1; giro++) {
+    for (let giro = 0; giro < 30 && R > 1 && !passo; giro++) {
       let cambiato = false;
       for (let i = 0; i < R; i++) {
         const r = ord[i], senza = ord.filter((_, k) => k !== i);
@@ -378,39 +387,43 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     for (const [k, l] of figli0) figliT.set(k, [...l]);
     ordineR.splice(0, ordineR.length, ...rami0);
     verso.clear();
+    // con la strada, fratelli in fila nell'ordine della strada; senza, come vengono meglio
+    if (passo) for (const l of figliT.values()) for (const u of l) verso.set(u.n, chiave(u));
     disponiTutto();
-    // chi ha sposato qualcuno di una famiglia che sta più a sinistra va a sinistra tra i fratelli, e viceversa:
-    // così la linea verso i genitori del coniuge resta corta (due giri bastano a sistemarsi)
-    for (let giro = 0; giro < 2; giro++) {
-      let cambiato = false;
-      for (const [k, l] of figliT) for (const u of l) {
-        const altri = u.su.filter((x) => x !== k);
-        const v = altri.length ? Math.sign(centroU(unita[altri[0]]) - centroU(unita[k])) : 0;
-        if ((verso.get(u.n) || 0) !== v) { verso.set(u.n, v); cambiato = true; }
+    if (!passo) {
+      // chi ha sposato qualcuno di una famiglia che sta più a sinistra va a sinistra tra i fratelli, e viceversa:
+      // così la linea verso i genitori del coniuge resta corta (due giri bastano a sistemarsi)
+      for (let giro = 0; giro < 2; giro++) {
+        let cambiato = false;
+        for (const [k, l] of figliT) for (const u of l) {
+          const altri = u.su.filter((x) => x !== k);
+          const v = altri.length ? Math.sign(centroU(unita[altri[0]]) - centroU(unita[k])) : 0;
+          if ((verso.get(u.n) || 0) !== v) { verso.set(u.n, v); cambiato = true; }
+        }
+        if (!cambiato) break;
+        disponiTutto();
       }
-      if (!cambiato) break;
+      // nella coppia, chi viene da un'altra famiglia sta dal lato dei suoi genitori
+      for (const u of unita) {
+        if (u.membri.length !== 2) continue;
+        const casa = (m: string) => { const p = g.get(m)!; const k = [p.padre_id, p.madre_id].map((x) => (x && S.has(x) ? unitaDi.get(x) : undefined)).find((x) => x !== undefined); return k; };
+        for (const [i, m] of u.membri.entries()) {
+          const k = casa(m);
+          if (k === undefined || k === primario.get(u.n)) continue;
+          const aSinistra = centroU(unita[k]) < centroU(u);
+          if ((aSinistra && i === 1) || (!aSinistra && i === 0)) u.membri.reverse();
+          break;
+        }
+      }
       disponiTutto();
     }
-    // nella coppia, chi viene da un'altra famiglia sta dal lato dei suoi genitori
-    for (const u of unita) {
-      if (u.membri.length !== 2) continue;
-      const casa = (m: string) => { const p = g.get(m)!; const k = [p.padre_id, p.madre_id].map((x) => (x && S.has(x) ? unitaDi.get(x) : undefined)).find((x) => x !== undefined); return k; };
-      for (const [i, m] of u.membri.entries()) {
-        const k = casa(m);
-        if (k === undefined || k === primario.get(u.n)) continue;
-        const aSinistra = centroU(unita[k]) < centroU(u);
-        if ((aSinistra && i === 1) || (!aSinistra && i === 0)) u.membri.reverse();
-        break;
-      }
-    }
-    disponiTutto();
     let da = Infinity, a = -Infinity, linee = 0;
     for (const u of unita) { da = Math.min(da, u.x); a = Math.max(a, u.x + u.w); for (const k of u.su) linee += Math.abs(centroU(u) - centroU(unita[k])); }
     return [a - da, linee];
   };
   // si provano tutti i modi e si tiene l'albero più stretto; a parità di larghezza, quello con le linee più corte
   let scelta: { costo: number[]; x: number[]; membri: string[][] } | null = null;
-  for (const m of modi) {
+  for (const m of passo ? ['linee' as const] : modi) {
     modoFigli = m;
     const costo = disponiNelModo();
     if (!scelta || meglio(costo, scelta.costo)) scelta = { costo, x: unita.map((u) => u.x), membri: unita.map((u) => [...u.membri]) };

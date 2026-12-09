@@ -143,7 +143,8 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
     if (tutto && conAlbero) for (const c of r.comuni) for (const x of scegliPersone(g, c, 0)) s.add(x);
     return s;
   }, [g, ramo, tutto, conAlbero, r.comuni]);
-  const d = useMemo(() => disponiIntero(g, S, aId), [g, S, aId, caratteri]);
+  // solo il ramo: tutto nell'ordine della strada, da sinistra (prima persona) a destra (seconda)
+  const d = useMemo(() => disponiIntero(g, S, aId, undefined, tutto && conAlbero ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto, conAlbero]);
   const nodi: Nodo[] = useMemo(() => d.nodi.map((n) => {
     const centro = n.id === aId || n.id === bId;
     return { ...n, centro, ramo: !centro && ramo.has(n.id!), spento: !ramo.has(n.id!) };
