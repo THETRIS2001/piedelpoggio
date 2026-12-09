@@ -75,13 +75,12 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
   );
 }
 
-/** Chi è `p` per la persona del passo prima: «padre di …», «figlia di …», «moglie di …». */
+/** Chi è `p` per la persona del passo prima, da leggere di seguito al suo nome: «il padre è:», «la figlia è:», «la moglie è:». */
 function legame(g: Grafo, prima: Persona, p: Persona): string {
   const F = p.sesso === 'F', M = p.sesso === 'M';
-  const di = nomeCompleto(prima);
-  if (prima.padre_id === p.id || prima.madre_id === p.id) return `${F ? 'madre' : M ? 'padre' : 'genitore'} di ${di}`;
-  if (p.padre_id === prima.id || p.madre_id === prima.id) return `${F ? 'figlia' : 'figlio'} di ${di}`;
-  if (g.coniugi(p).some((c) => c.coniuge.id === prima.id)) return `${F ? 'moglie' : M ? 'marito' : 'coniuge'} di ${di}`;
+  if (prima.padre_id === p.id || prima.madre_id === p.id) return F ? 'la madre è:' : M ? 'il padre è:' : 'il genitore è:';
+  if (p.padre_id === prima.id || p.madre_id === prima.id) return F ? 'la figlia è:' : 'il figlio è:';
+  if (g.coniugi(p).some((c) => c.coniuge.id === prima.id)) return F ? 'la moglie è:' : M ? 'il marito è:' : 'il coniuge è:';
   return '';
 }
 
