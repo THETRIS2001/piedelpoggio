@@ -181,6 +181,9 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
   const mosso = useRef(false);
   useEffect(() => {
     if (!el) return;
+    // lo scorrimento morbido del sito (Lenis) ascolta la rotellina su tutta la pagina e farebbe scorrere anche
+    // mentre si ingrandisce: con questo segno lascia stare la tela, come fa con il menu e le foto ingrandite
+    el.setAttribute('data-lenis-prevent', '');
     const punti = new Map<number, { x: number; y: number }>();
     let inizio: { d: number; k: number; cx: number; cy: number; t: typeof t } | null = null;
     let ultimo: { x: number; y: number } | null = null;
