@@ -12,6 +12,7 @@ import { Famiglie, Famiglia } from './Famiglie';
 import Parentela from './Parentela';
 import { Doppioni, Unisci } from './Doppioni';
 import Intero from './Intero';
+import { preparaInSottofondo } from './paese';
 import Mappa from './Mappa';
 import { nomeCompleto, type Grafo } from '../../lib/albero/grafo';
 
@@ -37,6 +38,9 @@ export default function App() {
   const [chiediNome, setChiediNome] = useState<{ risolvi: (n: string | null) => void } | null>(null);
   const radice = useRef<HTMLDivElement>(null);
   const primo = useRef(true);
+
+  // l'albero di tutto il paese si prepara subito in sottofondo: quando lo si apre è già pronto
+  useEffect(() => { if (g) preparaInSottofondo(g); }, [g]);
 
   useEffect(() => {
     registraRichiestaNome(() => new Promise((risolvi) => setChiediNome({ risolvi })));

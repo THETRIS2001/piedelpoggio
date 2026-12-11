@@ -26,8 +26,15 @@ export function grafo(): Grafo | null {
 
 const CACHE = 'albero-pdp-dati-v1';
 
+/** Il testo dei dati da cui è fatto il grafo attuale (serve al worker che prepara il disegno di tutto il paese). */
+let testoAttuale: string | null = null;
+export function testoDati(): string | null {
+  return testoAttuale;
+}
+
 function costruisci(testo: string): Grafo {
   const j = JSON.parse(testo);
+  testoAttuale = testo;
   const d: Dataset = {
     v: j.v,
     persone: daArray('persone', j.p),

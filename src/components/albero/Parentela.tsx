@@ -5,9 +5,10 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { parentela, type Relazione } from '../../lib/albero/parentela';
 import { useAlbero, vai, link } from './negozio';
-import { CartaPersona, ScegliPersona, usePanZoom, ComandiZoom } from './ui';
-import { disponiIntero, scegliPersone } from './Intero';
-import { NodoSvg, H, useCaratteri, type Nodo } from './disegno';
+import { CartaPersona, ScegliPersona, usePanZoom, ComandiZoom, EsportaPdf } from './ui';
+import { pdfDaSvg } from './pdf';
+import { disponiInteroMemo, scegliPersone } from './intero-disegno';
+import { NodoSvg, useCaratteri, type Nodo } from './disegno';
 
 export default function Parentela({ a, b }: { a?: string; b?: string }) {
   const { grafo: g } = useAlbero();
@@ -143,7 +144,7 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
     return s;
   }, [g, ramo, tutto, conAlbero, r.comuni]);
   // solo il ramo: tutto nell'ordine della strada, da sinistra (prima persona) a destra (seconda)
-  const d = useMemo(() => disponiIntero(g, S, aId, undefined, tutto && conAlbero ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto, conAlbero]);
+  const d = useMemo(() => disponiInteroMemo(g, S, aId, undefined, tutto && conAlbero ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto, conAlbero]);
   const nodi: Nodo[] = useMemo(() => d.nodi.map((n) => {
     const centro = n.id === aId || n.id === bId;
     return { ...n, centro, ramo: !centro && ramo.has(n.id!), spento: !ramo.has(n.id!) };
@@ -170,7 +171,7 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
     const nn = nodi.filter((n) => ramo.has(n.id!));
     if (!nn.length) return;
     const x0 = Math.min(...nn.map((n) => n.x - (n.w ?? 0) / 2)), x1 = Math.max(...nn.map((n) => n.x + (n.w ?? 0) / 2));
-    const y0 = Math.min(...nn.map((n) => n.y - H / 2)), y1 = Math.max(...nn.map((n) => n.y - H / 2 + (n.h ?? H)));
+    const y0 = Math.min(...nn.map((n) => n.y - d.hr / 2)), y1 = Math.max(...nn.map((n) => n.y - d.hr / 2 + (n.h ?? d.hr)));
     const w = el.clientWidth, h = el.clientHeight;
     const k = Math.max(0.2, Math.min(1, (w - 48) / (x1 - x0 || 1), (h - 48) / (y1 - y0 || 1)));
     pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k });
@@ -204,6 +205,7 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
         </svg>
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} />
       {scelta && (
         <div className="ab-selezione">
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />

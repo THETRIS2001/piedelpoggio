@@ -44,6 +44,18 @@ function larghezza(t: string, cls: 'nm' | 'an' | 'co'): number {
   misure.set(k, w);
   return w;
 }
+const PROVA = 'Abcdefghijklmnopqrstuvwxyz 0123456789';
+/** Una firma dei caratteri in uso (la misura di una scritta di prova): se cambia, i disegni già fatti non valgono più. */
+export function firmaCaratteri(): string {
+  return `${larghezza(PROVA, 'nm').toFixed(2)}/${larghezza(PROVA, 'an').toFixed(2)}/${larghezza(PROVA, 'co').toFixed(2)}`;
+}
+/** Le misure già prese, per passarle a un worker (che non ha la pagina e non può misurare le scritte). */
+export function misureNote(): [string, number][] {
+  return [...misure];
+}
+export function aggiungiMisure(l: [string, number][]) {
+  for (const [k, w] of l) misure.set(k, w);
+}
 /** Quando i caratteri della pagina sono pronti le misure vanno rifatte: questo numero cambia e i disegni si rifanno. */
 export function useCaratteri(): number {
   const [v, setV] = useState(0);
@@ -91,7 +103,7 @@ export function misuraCelle(celle: Iterable<Cella>) {
   for (const c of celle) { W = Math.max(W, c.w); H = Math.max(H, c.h); }
 }
 
-export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona; ramo?: boolean; spento?: boolean };
+export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; /** l'altezza della riga con cui è stato disegnato */ hr?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona; ramo?: boolean; spento?: boolean };
 export type Arco = { d: string };
 export type Disegno = { nodi: Nodo[]; archi: Arco[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean };
 
@@ -209,7 +221,7 @@ export function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boole
     const c = cellaSegnaposto(n.aggiungi.come);
     const w = n.w ?? c.w, h = n.h ?? c.h;
     return (
-      <g className="ab-n agg" transform={`translate(${n.x - w / 2},${n.y - H / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0}>
+      <g className="ab-n agg" transform={`translate(${n.x - w / 2},${n.y - (n.hr ?? H) / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0}>
         <rect className="fondo" width={w} height={h} rx={8} />
         <text x={w / 2} y={c.righe[0].y} textAnchor="middle">{c.righe[0].t}</text>
       </g>
@@ -219,7 +231,7 @@ export function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boole
   const c = cella(p, g, n.coniuge);
   const w = n.w ?? c.w, h = n.h ?? c.h;
   return (
-    <g className={`ab-n${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`} transform={`translate(${n.x - w / 2},${n.y - H / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
+    <g className={`ab-n${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`} transform={`translate(${n.x - w / 2},${n.y - (n.hr ?? H) / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
       <rect className="fondo" width={w} height={h} rx={8} />
       {c.righe.map((r, i) => <text key={i} x={PAD} y={r.y} className={r.cls}>{r.t}</text>)}
       {n.ripetuto && <text x={w - 8} y={16} textAnchor="end" className="rp" aria-label="compare più volte">↺</text>}

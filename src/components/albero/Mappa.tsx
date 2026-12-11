@@ -21,7 +21,8 @@ export default function Mappa() {
   const dati = useMemo(() => {
     if (!g) return null;
     const tutte = fam.filter((f) => f.chiave !== '—');
-    const scelte = tutte.slice(0, 40);
+    // tutti i cognomi, nessuno escluso
+    const scelte = tutte;
     const dentro = new Set(scelte.map((f) => f.chiave));
     const coppie = new Map<string, number>();
     const stesse = new Map<string, number>();
@@ -57,7 +58,7 @@ export default function Mappa() {
       return { a: s, b: t, w, d: `M${CX},${s.y} C${CX + largo},${s.y} ${CX + largo},${t.y} ${CX},${t.y}`, largo };
     }).sort((x, y) => y.largo - x.largo);
     const larghezza = CX + Math.max(40, ...archi.map((x) => x.largo * 0.75)) + 24;
-    return { nodi, archi, stesse, altri: tutte.length - scelte.length, larghezza, altezza: SU * 2 + nodi.length * RH };
+    return { nodi, archi, stesse, larghezza, altezza: SU * 2 + nodi.length * RH };
   }, [g, fam]);
   if (!g || !dati) return null;
   const nome = (k: string) => dati.nodi.find((x) => x.chiave === k)?.nome || k;
@@ -93,7 +94,6 @@ export default function Mappa() {
         </div>
       )}
       {dati.nodi.length > 0 && <EsportaPdf scarica={() => pdfDaSvg(tela.current!.querySelector('svg')!, 'Come si sono unite le famiglie di Piedelpoggio')} />}
-      {dati.altri > 0 && <p className="ab-nota">Sono mostrati i {dati.nodi.length} cognomi con più persone; altri {dati.altri} sono nell'elenco delle famiglie.</p>}
       <section className="ab-sez">
         <h3 className="ab-h3">Matrimoni tra famiglie</h3>
         {!elenco.length && !dati.stesse.size ? <p className="ab-nota">Ancora nessun matrimonio registrato.</p> : (
