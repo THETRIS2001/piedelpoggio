@@ -25,6 +25,7 @@ function larghezza(t: string, cls: 'nm' | 'an' | 'co'): number {
   let w: number;
   if (typeof document === 'undefined') w = t.length * (cls === 'nm' ? 10.2 : 7.2);
   else {
+    if (t !== PROVA && !misure.has('nm|' + PROVA)) firmaCaratteri();
     if (!misuratore || !misuratore.nm.isConnected) {
       const NS = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(NS, 'svg');
@@ -56,16 +57,73 @@ export function misureNote(): [string, number][] {
 export function aggiungiMisure(l: [string, number][]) {
   for (const [k, w] of l) misure.set(k, w);
 }
-/** Quando i caratteri della pagina sono pronti le misure vanno rifatte: questo numero cambia e i disegni si rifanno. */
+/** Se i caratteri sono cambiati da quando si è misurato (la scritta di prova non misura più uguale), le misure si buttano. */
+function caratteriCambiati(): boolean {
+  const CL = ['nm', 'an', 'co'];
+  const prima = CL.map((c) => misure.get(c + '|' + PROVA));
+  if (prima.some((x) => x == null)) return false; // non si è ancora misurato niente
+  CL.forEach((c) => misure.delete(c + '|' + PROVA));
+  const ora = CL.map((c) => larghezza(PROVA, c as 'nm'));
+  if (ora.every((x, i) => Math.abs(x - prima[i]!) < 0.01)) return false;
+  misure.clear();
+  return true;
+}
+/**
+ * Quando i caratteri della pagina sono pronti si controlla se le misure prese prima valgono ancora:
+ * se no si rifanno, e questo numero cambia così i disegni si rifanno.
+ */
 export function useCaratteri(): number {
   const [v, setV] = useState(0);
   useEffect(() => {
     if (typeof document === 'undefined' || !document.fonts) return;
     let vivo = true;
-    document.fonts.ready.then(() => { if (vivo) { misure.clear(); setV((x) => x + 1); } });
+    document.fonts.ready.then(() => { if (caratteriCambiati() && vivo) setV((x) => x + 1); });
     return () => { vivo = false; };
   }, []);
   return v;
+}
+
+/**
+ * Misura in una volta sola le scritte di molte persone: tutte insieme costano una sola impaginazione della pagina,
+ * una per volta ne costerebbero centinaia (con un albero grande, secondi).
+ */
+export function misuraPersone(ps: Iterable<Persona>, g: Grafo) {
+  misuraInBlocco(function* () { for (const p of ps) yield* testiCella(p, g); }());
+}
+/** Come misuraPersone, per le persone (e i coniugi scritti sotto) di un disegno già fatto. */
+export function misuraNodi(nodi: Iterable<Nodo>, g: Grafo) {
+  misuraInBlocco(function* () { for (const n of nodi) if (n.p) yield* testiCella(n.p, g, n.coniuge); }());
+}
+function* testiCella(p: Persona, g: Grafo, coniuge?: Persona): Generator<[string, 'nm' | 'an' | 'co']> {
+  for (const t of righeNome(p)) yield [t, 'nm'];
+  const a = anni(p, g);
+  if (a) yield [a, 'an'];
+  if (coniuge) yield [sposato(p) + nomeAlbero(coniuge), 'co'];
+}
+function misuraInBlocco(testi: Iterable<[string, 'nm' | 'an' | 'co']>) {
+  if (typeof document === 'undefined') return;
+  const da = new Map<string, [string, 'nm' | 'an' | 'co']>();
+  for (const [t, cls] of testi) if (t && !misure.has(cls + '|' + t)) da.set(cls + '|' + t, [t, cls]);
+  if (da.size < 2) return;
+  if (!misure.has('nm|' + PROVA)) firmaCaratteri();
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText = 'position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden';
+  const gr = document.createElementNS(NS, 'g');
+  gr.setAttribute('class', 'ab-n');
+  const el: [string, SVGTextElement][] = [];
+  for (const [k, [t, cls]] of da) {
+    const e = document.createElementNS(NS, 'text');
+    e.setAttribute('class', cls);
+    e.textContent = cls === 'nm' ? t.toUpperCase() : t;
+    gr.appendChild(e);
+    el.push([k, e]);
+  }
+  svg.appendChild(gr);
+  (document.querySelector('.alb') || document.body).appendChild(svg);
+  for (const [k, e] of el) misure.set(k, e.getComputedTextLength() + 1);
+  svg.remove();
 }
 
 const sposato = (p: Persona) => (p.sesso === 'F' ? 'sposata con ' : 'sposato con ');

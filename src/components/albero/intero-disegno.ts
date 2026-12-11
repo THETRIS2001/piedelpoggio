@@ -4,7 +4,7 @@
 // e a parità di larghezza quello con le linee più corte.
 
 import { nomeCompleto, perNascita, generazioniSopra, type Grafo } from '../../lib/albero/grafo';
-import { H, cella, misuraCelle, firmaCaratteri, type Cella, type Nodo } from './disegno';
+import { H, cella, misuraCelle, misuraPersone, firmaCaratteri, type Cella, type Nodo } from './disegno';
 
 const GC = 16;     // spazio tra marito e moglie
 const GF = 24;     // spazio tra fratelli (stessi genitori)
@@ -82,6 +82,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const passo = strada ? new Map(strada.map((id, i) => [id, i])) : null;
   const troppi = S.size >= MAX;
   // ogni cella grande quanto le sue scritte; W e H sono la più larga e la più alta
+  misuraPersone([...S].map((x) => g.get(x)!), g);
   const celle = new Map<string, Cella>([...S].map((x) => [x, cella(g.get(x)!, g)]));
   misuraCelle(celle.values());
   const lw = (id: string) => celle.get(id)!.w, lh = (id: string) => celle.get(id)!.h;

@@ -8,7 +8,7 @@ import { useAlbero, vai, link } from './negozio';
 import { CartaPersona, ScegliPersona, usePanZoom, ComandiZoom, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
 import { disponiInteroMemo, scegliPersone } from './intero-disegno';
-import { NodoSvg, useCaratteri, type Nodo } from './disegno';
+import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
 
 export default function Parentela({ a, b }: { a?: string; b?: string }) {
   const { grafo: g } = useAlbero();
@@ -145,6 +145,7 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
   }, [g, ramo, tutto, conAlbero, r.comuni]);
   // solo il ramo: tutto nell'ordine della strada, da sinistra (prima persona) a destra (seconda)
   const d = useMemo(() => disponiInteroMemo(g, S, aId, undefined, tutto && conAlbero ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto, conAlbero]);
+  useMemo(() => misuraNodi(d.nodi, g), [d, g]);
   const nodi: Nodo[] = useMemo(() => d.nodi.map((n) => {
     const centro = n.id === aId || n.id === bId;
     return { ...n, centro, ramo: !centro && ramo.has(n.id!), spento: !ramo.has(n.id!) };

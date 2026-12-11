@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { alberiSeparati, type Grafo } from '../../lib/albero/grafo';
-import { cella, misureNote, firmaCaratteri } from './disegno';
+import { misuraPersone, misureNote, firmaCaratteri } from './disegno';
 import { disponiIntero, disponiInteroMemo, type DisegnoIntero } from './intero-disegno';
 import { testoDati, grafo as grafoAttuale } from './negozio';
 
@@ -82,7 +82,7 @@ function nelWorker(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
     };
   }
   // le scritte si misurano qui, con i caratteri veri della pagina; il worker usa queste misure
-  for (const id of gruppo) { const p = g.get(id); if (p) cella(p, g); }
+  misuraPersone(gruppo.map((id) => g.get(id)!).filter(Boolean), g);
   firmaCaratteri();
   const n = ++numero;
   worker.postMessage({ n, v: g.v, testo: g.v !== vMandata ? testo : null, gruppo, misure: misureNote() });

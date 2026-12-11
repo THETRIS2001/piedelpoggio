@@ -7,7 +7,7 @@ import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf, Scelte } from './ui';
 import { pdfDaSvg } from './pdf';
-import { NodoSvg, useCaratteri, type Nodo } from './disegno';
+import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
 import { disponiInteroMemo, scegliPersone, fasciaDi, visibili, famigliaDi, nomeAlbero } from './intero-disegno';
 import { usePaese } from './paese';
 
@@ -48,6 +48,8 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
   }, [pieno, p?.id, S_, G_]);
   // in tutto il paese, la famiglia della persona mostrata (chi si vede nel suo «L'albero di …») resta in evidenza
   const evid = useMemo(() => (g && mostrata ? famigliaDi(g, mostrata.id, su, giu) : null), [g, mostrata?.id, su, giu]);
+  // le scritte di tutte le persone si misurano insieme, prima di disegnarle (una per una, centinaia di persone costano secondi)
+  useMemo(() => { if (d && g) misuraNodi(d.nodi, g); }, [d, g, caratteri]);
   const nodi = useMemo(() => (d ? d.nodi.map((n) => {
     if (mostrata && n.id === mostrata.id) return { ...n, centro: true };
     return evid && n.id ? { ...n, ramo: evid.has(n.id), spento: !evid.has(n.id) } : n;
