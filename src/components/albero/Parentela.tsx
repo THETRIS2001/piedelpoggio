@@ -46,7 +46,12 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
         ) : (
           <>
             <div className="ab-risultato">
-              <p className="ab-frase">{rel[0].frase}.</p>
+              {rel[0].breve ? (
+                <>
+                  <p className="ab-frase">{rel[0].breve}</p>
+                  <p className="ab-nota">{rel[0].frase}.</p>
+                </>
+              ) : <p className="ab-frase">{rel[0].frase}.</p>}
               {rel[0].grado != null && rel[0].grado > 0 && <p className="ab-grado">Parenti di <b>{rel[0].grado}° grado</b> (come si conta per legge){rel[0].grado > 6 ? ': oltre il 6° grado per la legge non si è più parenti, ma per il paese sì!' : ''}</p>}
             </div>
             <div ref={tela} className="ab-par-albero">
@@ -82,6 +87,7 @@ function legame(g: Grafo, prima: Persona, p: Persona): string {
   if (prima.padre_id === p.id || prima.madre_id === p.id) return F ? 'la madre è:' : M ? 'il padre è:' : 'il genitore è:';
   if (p.padre_id === prima.id || p.madre_id === prima.id) return F ? 'la figlia è:' : 'il figlio è:';
   if (g.coniugi(p).some((c) => c.coniuge.id === prima.id)) return F ? 'la moglie è:' : M ? 'il marito è:' : 'il coniuge è:';
+  if (g.figli(prima).some((f) => f.padre_id === p.id || f.madre_id === p.id)) return 'ha avuto figli con:';
   return '';
 }
 

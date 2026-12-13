@@ -20,6 +20,9 @@ export type Relazione = {
   /** l'antenato comune, o la coppia di antenati comuni */
   comuni: string[];
   mezza?: string;
+  /** solo per i collegamenti: la stessa strada detta con le parentele, con meno passaggi possibile
+   *  ("Il fratello del bisnonno di Marco Risa, Virgilio Risa, era sposato con Caterina Pietrolucci, cugina del padre di …") */
+  breve?: string;
 };
 
 const ORD = ['', 'primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo'];
@@ -202,37 +205,195 @@ function acquisita(g: Grafo, A: Persona, B: Persona): Relazione[] {
   return out;
 }
 
-/** Collegamento più corto passando per genitori, figli e matrimoni. */
-function collegamento(g: Grafo, A: Persona, B: Persona): Relazione | null {
-  const prec = new Map<string, string>([[A.id, '']]);
-  let livello = [A.id];
-  for (let d = 0; d < 40 && livello.length && !prec.has(B.id); d++) {
-    const prossimo: string[] = [];
-    for (const x of livello) {
-      const p = g.get(x)!;
-      const vicini = [p.padre_id, p.madre_id, ...g.figli(p).map((f) => f.id), ...g.coniugi(p).map((c) => c.coniuge.id)];
-      for (const y of vicini) if (y && g.persone.has(y) && !prec.has(y)) { prec.set(y, x); prossimo.push(y); }
-    }
-    livello = prossimo;
+/** Articolo davanti al nome della parentela: il padre, lo zio, l'antenato, la cugina. */
+function articolo(parola: string, F: boolean): string {
+  if (/^[aeiouàèéìòù]/i.test(parola)) return "l'";
+  if (F) return 'la ';
+  if (/^(z|s[^aeiouàèéìòù]|gn|ps|x|y)/i.test(parola)) return 'lo ';
+  return 'il ';
+}
+/** «del padre», «dello zio», «dell'antenato», «della nonna». */
+function de(parola: string, F: boolean): string {
+  return ({ 'il ': 'del ', 'lo ': 'dello ', "l'": "dell'", 'la ': 'della ' } as Record<string, string>)[articolo(parola, F)] + parola;
+}
+
+/**
+ * Nome corto della parentela di sangue di y vista da x, dato il ramo che sale da x all'antenato comune (su: x … C)
+ * e scende da lì a y (giu: C … y): «padre», «zia», «fratello del bisnonno», «cugina del padre», «figlio di un cugino».
+ */
+function nomeCorto(g: Grafo, su: string[], giu: string[]): string {
+  const a = su.length - 1, b = giu.length - 1;
+  const F = g.get(giu[b])?.sesso === 'F';
+  const fem = (id?: string) => g.get(id)?.sesso === 'F';
+  const cug = (n: number, f: boolean) => (f ? 'cugina' : 'cugino') + (n > 1 ? ` di ${ord(n)} grado` : '');
+  if (a === 0 && b === 0) return '';
+  const disc = (n: number, f: boolean) => (n <= 3 ? discendente(n, f) : `discendente alla ${n}ª generazione`);
+  if (b === 0) return ascendente(a, F);
+  if (a === 0) return disc(b, F);
+  if (b === 1) {
+    if (a === 1) return F ? 'sorella' : 'fratello';
+    if (a === 2) return F ? 'zia' : 'zio';
+    if (a === 3) return F ? 'prozia' : 'prozio';
+    const anc = su[a - 1];
+    return `${F ? 'sorella' : 'fratello'} ${de(ascendente(a - 1, fem(anc)), fem(anc))}`;
   }
-  if (!prec.has(B.id)) return null;
-  const percorso: string[] = [];
-  let x = B.id;
-  while (x) { percorso.unshift(x); x = prec.get(x) || ''; }
+  if (a === 1) {
+    if (b === 2) return 'nipote';
+    if (b === 3) return 'pronipote';
+    return `discendente ${fem(giu[1]) ? 'di una sorella' : 'di un fratello'}`;
+  }
+  if (a === b) return cug(a - 1, F);
+  if (a > b) {
+    const anc = su[a - b];
+    return `${cug(b - 1, F)} ${de(ascendente(a - b, fem(anc)), fem(anc))}`;
+  }
+  const c = giu[a];
+  return `${disc(b - a, F)} ${fem(c) ? 'di una cugina' : 'di un cugino'}${a - 1 > 1 ? ` di ${ord(a - 1)} grado` : ''}`;
+}
+
+type Passo = 'su' | 'giu' | 'coniuge' | 'figli';
+
+/**
+ * La strada da A a B con meno matrimoni possibile e, a parità, con meno passi. Tra un matrimonio e l'altro si può solo
+ * salire e poi scendere (così ogni tratto è una parentela di sangue con un nome). Chi ha avuto figli con qualcuno senza
+ * un matrimonio scritto conta come un matrimonio.
+ */
+function stradaCorta(g: Grafo, da: string, a: string): { ids: string[]; passi: Passo[] } | null {
+  const MATR = 1000;
+  const k = (id: string, f: number) => `${f}|${id}`;
+  const dist = new Map<string, number>();
+  const prima = new Map<string, [string, Passo]>();
+  // coda con priorità (heap binario): [costo, id, fase]; fase 0 = si può ancora salire, 1 = si sta scendendo
+  const heap: [number, string, number][] = [];
+  const metti = (x: [number, string, number]) => {
+    heap.push(x);
+    let i = heap.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+  };
+  const togli = () => {
+    const top = heap[0], ult = heap.pop()!;
+    if (heap.length) {
+      heap[0] = ult;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
+      }
+    }
+    return top;
+  };
+  const prova = (c: number, id: string, f: number, dal: string, passo: Passo) => {
+    if (!g.persone.has(id)) return;
+    const kk = k(id, f);
+    if (dist.has(kk) && dist.get(kk)! <= c) return;
+    dist.set(kk, c); prima.set(kk, [dal, passo]); metti([c, id, f]);
+  };
+  dist.set(k(da, 0), 0); metti([0, da, 0]);
+  let fine = '';
+  while (heap.length) {
+    const [c, x, f] = togli();
+    const kx = k(x, f);
+    if (c > dist.get(kx)!) continue;
+    if (x === a) { fine = kx; break; }
+    const p = g.get(x);
+    if (!p) continue;
+    if (f === 0) for (const gid of [p.padre_id, p.madre_id]) if (gid) prova(c + 1, gid, 0, kx, 'su');
+    const coniugi = new Set(g.coniugi(p).map((u) => u.coniuge.id));
+    for (const ch of g.figli(p)) {
+      prova(c + 1, ch.id, 1, kx, 'giu');
+      const altro = ch.padre_id === p.id ? ch.madre_id : ch.padre_id;
+      if (altro && altro !== p.id && !coniugi.has(altro)) prova(c + MATR + 1, altro, 0, kx, 'figli');
+    }
+    for (const s of coniugi) prova(c + MATR, s, 0, kx, 'coniuge');
+  }
+  if (!fine) return null;
+  const ids: string[] = [], passi: Passo[] = [];
+  let x = fine;
+  while (x) {
+    ids.unshift(x.slice(x.indexOf('|') + 1));
+    const pr = prima.get(x);
+    if (!pr) break;
+    passi.unshift(pr[1]);
+    x = pr[0];
+  }
+  return { ids, passi };
+}
+
+/** La strada detta in breve, partendo dal lato di B: «Il fratello del bisnonno di B, X, era sposato con Y, cugina del padre di A». */
+function fraseBreve(g: Grafo, ids: string[], passi: Passo[]): string {
+  // tratti di sangue (da A verso B) separati dai matrimoni
+  const tratti: { n: string[]; cima: number }[] = [];
+  const legami: Passo[] = [];
+  let cur: string[] = [ids[0]];
+  for (let i = 0; i < passi.length; i++) {
+    if (passi[i] === 'coniuge' || passi[i] === 'figli') { tratti.push({ n: cur, cima: 0 }); legami.push(passi[i]); cur = [ids[i + 1]]; }
+    else cur.push(ids[i + 1]);
+  }
+  tratti.push({ n: cur, cima: 0 });
+  // la cima di ogni tratto: dopo l'ultimo passo in su
+  let t = 0, pos = 0;
+  for (let i = 0; i < passi.length; i++) {
+    if (passi[i] === 'coniuge' || passi[i] === 'figli') { t++; pos = 0; continue; }
+    pos++;
+    if (passi[i] === 'su') tratti[t].cima = pos;
+  }
+  const nome = (id: string) => nomeCompleto(g.get(id)!);
+  // parentela dell'ultimo nodo vista dal primo (versoB) o del primo vista dall'ultimo
+  const daA = (tr: { n: string[]; cima: number }) => nomeCorto(g, tr.n.slice(0, tr.cima + 1), tr.n.slice(tr.cima));
+  const daB = (tr: { n: string[]; cima: number }) => nomeCorto(g, tr.n.slice(tr.cima).reverse(), tr.n.slice(0, tr.cima + 1).reverse());
+  const verbo = (l: Passo, chi: string, altro: string) => {
+    const p = g.get(chi)!, q = g.get(altro)!;
+    if (l === 'figli') return 'ha avuto figli con';
+    const ora = p.vivo === 'si' && q.vivo === 'si' && !p.morte && !q.morte;
+    return `${ora ? 'è' : 'era'} ${p.sesso === 'F' ? 'sposata' : 'sposato'} con`;
+  };
+  const T = [...tratti].reverse(), L = [...legami].reverse();
+  if (T.length < 2) return '';
+  let s = '';
+  for (let i = 0; i < T.length; i++) {
+    const tr = T[i];
+    const latoB = tr.n[tr.n.length - 1], latoA = tr.n[0];
+    if (i === 0) {
+      const r = daB(tr);
+      s = r ? `${articolo(r, g.get(latoA)?.sesso === 'F')}${r} di ${nome(latoB)}, ${nome(latoA)},` : nome(latoB);
+    } else {
+      s += ` ${nome(latoB)}`;
+      if (i === T.length - 1) {
+        const r = daA(tr);
+        if (r) s += `, ${r} di ${nome(latoA)}`;
+        break;
+      }
+      const r = daB(tr);
+      s += r ? `; ${articolo(r, g.get(latoA)?.sesso === 'F')}${r} di ${nome(latoB)}, ${nome(latoA)},` : `; ${nome(latoB)}`;
+      if (!r) { s += ` ${verbo(L[i], latoA, T[i + 1].n[T[i + 1].n.length - 1]).replace(' con', ' anche con')}`; continue; }
+    }
+    s += ` ${verbo(L[i], latoA, T[i + 1].n[T[i + 1].n.length - 1])}`;
+  }
+  return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+}
+
+/** Collegamento passando per genitori, figli e matrimoni: quello con meno matrimoni e, a parità, il più corto. */
+function collegamento(g: Grafo, A: Persona, B: Persona): Relazione | null {
+  const st = stradaCorta(g, A.id, B.id);
+  if (!st) return null;
+  const { ids: percorso, passi: tipi } = st;
   const passi: string[] = [];
   for (let i = 1; i < percorso.length; i++) {
-    const da = g.get(percorso[i - 1])!, a = g.get(percorso[i])!;
+    const a = g.get(percorso[i])!;
     const F = a.sesso === 'F';
-    let r = '';
-    if (da.padre_id === a.id || da.madre_id === a.id) r = F ? 'madre' : 'padre';
-    else if (a.padre_id === da.id || a.madre_id === da.id) r = F ? 'figlia' : 'figlio';
-    else r = F ? 'moglie' : 'marito';
-    passi.push(`${art(F) === 'la' ? 'la' : 'il'} ${r} è ${nomeCompleto(a)}`);
+    const t = tipi[i - 1];
+    if (t === 'figli') { passi.push(`ha avuto figli con ${nomeCompleto(a)}`); continue; }
+    const r = t === 'su' ? (F ? 'madre' : 'padre') : t === 'giu' ? (F ? 'figlia' : 'figlio') : (F ? 'moglie' : 'marito');
+    passi.push(`${F ? 'la' : 'il'} ${r} è ${nomeCompleto(a)}`);
   }
   return {
     tipo: 'collegamento',
     termine: 'nessuna parentela di sangue',
     frase: `Non risultano parenti di sangue, ma sono collegati: partendo da ${nomeCompleto(A)}, ${passi.join('; poi ')}`,
+    breve: fraseBreve(g, percorso, tipi),
     grado: null, su: 0, giu: 0, percorso, comuni: [],
   };
 }
