@@ -341,9 +341,39 @@ function fraseBreve(g: Grafo, ids: string[], passi: Passo[]): string {
     if (passi[i] === 'su') tratti[t].cima = pos;
   }
   const nome = (id: string) => nomeCompleto(g.get(id)!);
-  // parentela dell'ultimo nodo vista dal primo (versoB) o del primo vista dall'ultimo
-  const daA = (tr: { n: string[]; cima: number }) => nomeCorto(g, tr.n.slice(0, tr.cima + 1), tr.n.slice(tr.cima));
-  const daB = (tr: { n: string[]; cima: number }) => nomeCorto(g, tr.n.slice(tr.cima).reverse(), tr.n.slice(0, tr.cima + 1).reverse());
+  const fem = (id: string) => g.get(id)?.sesso === 'F';
+  const vive = (id: string) => { const p = g.get(id)!; return p.vivo === 'si' && !p.morte; };
+  const disc = (n: number, f: boolean) => (n <= 3 ? discendente(n, f) : `discendente alla ${n}ª generazione`);
+  // Se la parentela passa per un parente senza nome («nipote di un cugino», «discendente di un fratello»),
+  // quel parente diventa un anello con il suo nome, così la catena resta collegata: dà la sua posizione in giu, o -1.
+  const perno = (su: string[], giu: string[]) => {
+    const a = su.length - 1, b = giu.length - 1;
+    return (a === 1 && b >= 4) || (a >= 2 && a < b) ? a : -1;
+  };
+  // «il cugino di X, Y,» oppure, con un perno, «il cugino di X, Z, era il nonno di Y, che»
+  const presenta = (tr: { n: string[]; cima: number }) => {
+    const latoB = tr.n[tr.n.length - 1], latoA = tr.n[0];
+    const su = tr.n.slice(tr.cima).reverse(), giu = tr.n.slice(0, tr.cima + 1).reverse();
+    const r = nomeCorto(g, su, giu);
+    if (!r) return '';
+    const k = perno(su, giu);
+    if (k < 0) return `${articolo(r, fem(latoA))}${r} di ${nome(latoB)}, ${nome(latoA)},`;
+    const Z = giu[k];
+    const rz = nomeCorto(g, su, giu.slice(0, k + 1));
+    const asc = ascendente(giu.length - 1 - k, fem(Z));
+    return `${articolo(rz, fem(Z))}${rz} di ${nome(latoB)}, ${nome(Z)}, ${vive(Z) ? 'è' : 'era'} ${articolo(asc, fem(Z))}${asc} di ${nome(latoA)}, che`;
+  };
+  // «, cugino di A» oppure, con un perno, «, nipote di Z, cugino di A»
+  const chiudi = (tr: { n: string[]; cima: number }) => {
+    const latoA = tr.n[0], latoB = tr.n[tr.n.length - 1];
+    const su = tr.n.slice(0, tr.cima + 1), giu = tr.n.slice(tr.cima);
+    const r = nomeCorto(g, su, giu);
+    if (!r) return '';
+    const k = perno(su, giu);
+    if (k < 0) return `, ${r} di ${nome(latoA)}`;
+    const Z = giu[k];
+    return `, ${disc(giu.length - 1 - k, fem(latoB))} di ${nome(Z)}, ${nomeCorto(g, su, giu.slice(0, k + 1))} di ${nome(latoA)}`;
+  };
   const verbo = (l: Passo, chi: string, altro: string) => {
     const p = g.get(chi)!, q = g.get(altro)!;
     if (l === 'figli') return 'ha avuto figli con';
@@ -357,18 +387,13 @@ function fraseBreve(g: Grafo, ids: string[], passi: Passo[]): string {
     const tr = T[i];
     const latoB = tr.n[tr.n.length - 1], latoA = tr.n[0];
     if (i === 0) {
-      const r = daB(tr);
-      s = r ? `${articolo(r, g.get(latoA)?.sesso === 'F')}${r} di ${nome(latoB)}, ${nome(latoA)},` : nome(latoB);
+      s = presenta(tr) || nome(latoB);
     } else {
       s += ` ${nome(latoB)}`;
-      if (i === T.length - 1) {
-        const r = daA(tr);
-        if (r) s += `, ${r} di ${nome(latoA)}`;
-        break;
-      }
-      const r = daB(tr);
-      s += r ? `; ${articolo(r, g.get(latoA)?.sesso === 'F')}${r} di ${nome(latoB)}, ${nome(latoA)},` : `; ${nome(latoB)}`;
-      if (!r) { s += ` ${verbo(L[i], latoA, T[i + 1].n[T[i + 1].n.length - 1]).replace(' con', ' anche con')}`; continue; }
+      if (i === T.length - 1) { s += chiudi(tr); break; }
+      const p = presenta(tr);
+      s += p ? `; ${p}` : `; ${nome(latoB)}`;
+      if (!p) { s += ` ${verbo(L[i], latoA, T[i + 1].n[T[i + 1].n.length - 1]).replace(' con', ' anche con')}`; continue; }
     }
     s += ` ${verbo(L[i], latoA, T[i + 1].n[T[i + 1].n.length - 1])}`;
   }
