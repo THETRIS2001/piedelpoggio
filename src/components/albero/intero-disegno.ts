@@ -78,7 +78,7 @@ const TUTTI_I_MODI: ModoFratelli[] = ['stretto', 'magro', 'linee'];
  * `strada`: se c'è, è un percorso da una persona all'altra (la parentela): allora ogni cosa sta nell'ordine
  * del percorso, da sinistra a destra (coppie, fratelli, rami), così la strada si legge senza linee che si incrociano.
  */
-export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, modi: ModoFratelli[] = TUTTI_I_MODI, strada?: string[]): DisegnoIntero {
+export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, modi: ModoFratelli[] = TUTTI_I_MODI, strada?: string[], gradini?: string[]): DisegnoIntero {
   const passo = strada ? new Map(strada.map((id, i) => [id, i])) : null;
   const troppi = S.size >= MAX;
   // ogni cella grande quanto le sue scritte; W e H sono la più larga e la più alta
@@ -88,12 +88,29 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const lw = (id: string) => celle.get(id)!.w, lh = (id: string) => celle.get(id)!.h;
   // 1) generazioni: genitore = -1, figlio = +1, coniuge = stessa riga (per ogni gruppo collegato)
   const gen = new Map<string, number>();
-  const semi = [...(fuoco && S.has(fuoco) ? [fuoco] : []), ...[...S].sort((a, b) => perNascita(g.get(a)!, g.get(b)!))];
+  // `gradini`: un percorso di parentela (genitore/figlio/coniuge passo per passo). Le sue generazioni si fissano
+  // prima di tutto, contando i passi: così il ramo resta giusto anche quando due parenti di generazioni diverse
+  // si sono sposati tra loro (es. cugini di quarto grado con un ramo più lungo dell'altro), invece di finire
+  // sulla stessa riga e staccare una coppia di antenati dal figlio.
+  const fisse = new Map<string, number>();
+  const passi = (gradini || []).filter((x) => S.has(x));
+  if (passi.length) {
+    let gx = 0;
+    fisse.set(passi[0], 0);
+    for (let i = 1; i < passi.length; i++) {
+      const x = g.get(passi[i - 1])!, y = g.get(passi[i])!;
+      if (x.padre_id === y.id || x.madre_id === y.id) gx--;
+      else if (y.padre_id === x.id || y.madre_id === x.id) gx++;
+      if (!fisse.has(y.id)) fisse.set(y.id, gx);
+    }
+  }
+  const semi = [...(passi.length ? [passi[0]] : []), ...(fuoco && S.has(fuoco) ? [fuoco] : []), ...[...S].sort((a, b) => perNascita(g.get(a)!, g.get(b)!))];
   for (const seme of semi) {
     if (gen.has(seme)) continue;
     const comp: string[] = [];
-    gen.set(seme, 0);
-    const coda = [seme];
+    const coda = fisse.has(seme) ? [...fisse.keys()] : [seme];
+    if (fisse.has(seme)) for (const [x, gx] of fisse) gen.set(x, gx);
+    else gen.set(seme, 0);
     while (coda.length) {
       const x = coda.shift()!;
       comp.push(x);
@@ -644,11 +661,11 @@ export function famigliaDi(g: Grafo, id: string, su: number | null, giu: number 
 /** I disegni già fatti (gli ultimi 24): tornando su un albero già visto non si ricalcola niente. */
 const memo = new Map<string, DisegnoIntero>();
 /** Come disponiIntero, ma se lo stesso disegno è già stato fatto (stessi dati, stesse persone, stessi caratteri) lo riusa. */
-export function disponiInteroMemo(g: Grafo, S: Set<string>, fuoco: string | null, modi?: ModoFratelli[], strada?: string[]): DisegnoIntero {
-  const k = [g.v, firmaCaratteri(), fuoco, modi?.join(',') ?? '', strada?.join(',') ?? '', [...S].sort().join(',')].join('|');
+export function disponiInteroMemo(g: Grafo, S: Set<string>, fuoco: string | null, modi?: ModoFratelli[], strada?: string[], gradini?: string[]): DisegnoIntero {
+  const k = [g.v, firmaCaratteri(), fuoco, modi?.join(',') ?? '', strada?.join(',') ?? '', gradini?.join(',') ?? '', [...S].sort().join(',')].join('|');
   let d = memo.get(k);
   if (d) { memo.delete(k); memo.set(k, d); return d; }
-  d = disponiIntero(g, S, fuoco, modi, strada);
+  d = disponiIntero(g, S, fuoco, modi, strada, gradini);
   memo.set(k, d);
   if (memo.size > 24) memo.delete(memo.keys().next().value!);
   return d;
