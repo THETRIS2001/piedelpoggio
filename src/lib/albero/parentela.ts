@@ -23,7 +23,30 @@ export type Relazione = {
   /** solo per i collegamenti: la stessa strada detta con le parentele, con meno passaggi possibile
    *  ("Il fratello del bisnonno di Marco Risa, Virgilio Risa, era sposato con Caterina Pietrolucci, cugina del padre di …") */
   breve?: string;
+  /** le stesse frasi a pezzi: dove c'è `id` il pezzo indica una persona del disegno (il nome, o una parola
+   *  come «bisnonno» se `nome` è falso), così si può colorare come il suo riquadro */
+  pezzi?: Pezzo[];
+  pezziBreve?: Pezzo[];
 };
+export type Pezzo = { t: string; id?: string; nome?: boolean };
+
+// dentro le frasi le persone si segnano così: \u0001 id \u0002 testo \u0003 (nomi) o \u0004 id \u0002 testo \u0003 (parole)
+const segnaNome = (g: Grafo, id: string) => `\u0001${id}\u0002${nomeCompleto(g.get(id))}\u0003`;
+const segnaParola = (id: string | undefined, t: string) => (id ? `\u0004${id}\u0002${t}\u0003` : t);
+const SEGNI = /([\u0001\u0004])([^\u0002]*)\u0002([^\u0003]*)\u0003/g;
+/** Una frase coi segni → i suoi pezzi; senza segni → il testo pulito. */
+export function aPezzi(s: string): Pezzo[] {
+  const out: Pezzo[] = [];
+  let i = 0;
+  for (const m of s.matchAll(SEGNI)) {
+    if (m.index! > i) out.push({ t: s.slice(i, m.index) });
+    out.push({ t: m[3], id: m[2], nome: m[1] === '\u0001' });
+    i = m.index! + m[0].length;
+  }
+  if (i < s.length) out.push({ t: s.slice(i) });
+  return out;
+}
+const pulisci = (s: string) => s.replace(SEGNI, '$3');
 
 const ORD = ['', 'primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo'];
 const ord = (n: number) => ORD[n] || `${n}°`;
@@ -124,7 +147,7 @@ export function sangue(g: Grafo, aId: string, bId: string): Relazione[] {
     const mezza = gr.length === 1 && a >= 1 && b >= 1 ? (g.get(c)!.sesso === 'F' ? 'per parte di madre' : g.get(c)!.sesso === 'M' ? 'per parte di padre' : 'per parte di un solo genitore') : undefined;
     let termine = '';
     let frase = '';
-    const nA = nomeCompleto(A), nB = nomeCompleto(B);
+    const nA = segnaNome(g, A.id), nB = segnaNome(g, B.id);
     if (b === 0) termine = ascendente(a, F);
     else if (a === 0) termine = discendente(b, F);
     else if (a === 1 && b === 1) termine = F ? 'sorella' : 'fratello';
@@ -142,13 +165,13 @@ export function sangue(g: Grafo, aId: string, bId: string): Relazione[] {
       const anc = g.get(suA[a - b]);
       const ancF = anc?.sesso === 'F';
       termine = `${F ? 'cugina' : 'cugino'} di ${ord(b - 1)} grado ${di(ancF)} ${ascendente(a - b, ancF)}`;
-      frase = `${nB} è ${art(F)} ${F ? 'cugina' : 'cugino'} di ${ord(b - 1)} grado di ${nomeCompleto(anc)}, ${art(ancF)} ${ascendente(a - b, ancF)} di ${nA}`;
+      frase = `${nB} è ${art(F)} ${F ? 'cugina' : 'cugino'} di ${ord(b - 1)} grado di ${segnaNome(g, suA[a - b])}, ${art(ancF)} ${ascendente(a - b, ancF)} di ${nA}`;
     } else {
       // B discende da un cugino/a di A
       const cug = g.get(giuB[a]);
       const cugF = cug?.sesso === 'F';
       termine = `${discendente(b - a, F)} ${cugF ? 'di una cugina' : 'di un cugino'} di ${ord(a - 1)} grado`;
-      frase = `${nB} è ${b - a === 1 ? art(F) + ' ' : ''}${discendente(b - a, F)} di ${nomeCompleto(cug)}, ${cugF ? 'cugina' : 'cugino'} di ${ord(a - 1)} grado di ${nA}`;
+      frase = `${nB} è ${b - a === 1 ? art(F) + ' ' : ''}${discendente(b - a, F)} di ${segnaNome(g, giuB[a])}, ${cugF ? 'cugina' : 'cugino'} di ${ord(a - 1)} grado di ${nA}`;
     }
     if (mezza && a === 1 && b === 1) termine = `${F ? 'sorella' : 'fratello'} ${mezza}`;
     if (!frase) {
@@ -165,7 +188,7 @@ export function sangue(g: Grafo, aId: string, bId: string): Relazione[] {
 /** Parentele acquisite (tramite matrimonio): suocero, genero, cognato, ecc. */
 function acquisita(g: Grafo, A: Persona, B: Persona): Relazione[] {
   const F = B.sesso === 'F';
-  const nA = nomeCompleto(A), nB = nomeCompleto(B);
+  const nA = segnaNome(g, A.id), nB = segnaNome(g, B.id);
   const out: Relazione[] = [];
   for (const { coniuge } of g.coniugi(A)) {
     if (coniuge.id === B.id) {
@@ -183,8 +206,8 @@ function acquisita(g: Grafo, A: Persona, B: Persona): Relazione[] {
     else if (r.su === 1 && r.giu === 1) termine = F ? 'cognata' : 'cognato';
     else if (r.su === 0 && r.giu === 1) termine = F ? 'figliastra' : 'figliastro';
     const frase = termine
-      ? `${nB} è ${art(F)} ${termine} di ${nA} (${F ? 'parente' : 'parente'} ${SF ? 'della moglie' : 'del marito'} ${nomeCompleto(S)})`
-      : `${nB} è ${/^(nipote|pronipote|discendente)/.test(r.termine) ? (F ? 'la ' : 'il ') : art(F) + ' '}${r.termine} ${SF ? 'della moglie' : 'del marito'} di ${nA}, ${nomeCompleto(S)}`;
+      ? `${nB} è ${art(F)} ${termine} di ${nA} (${F ? 'parente' : 'parente'} ${SF ? 'della moglie' : 'del marito'} ${segnaNome(g, S.id)})`
+      : `${nB} è ${/^(nipote|pronipote|discendente)/.test(r.termine) ? (F ? 'la ' : 'il ') : art(F) + ' '}${r.termine} ${SF ? 'della moglie' : 'del marito'} di ${nA}, ${segnaNome(g, S.id)}`;
     out.push({ tipo: 'acquisita', termine: termine || `${r.termine} ${SF ? 'della moglie' : 'del marito'}`, frase, grado: null, su: r.su, giu: r.giu, percorso: [A.id, ...r.percorso], comuni: r.comuni });
   }
   // B coniuge di un parente di A
@@ -197,8 +220,8 @@ function acquisita(g: Grafo, A: Persona, B: Persona): Relazione[] {
     else if (r.su === 1 && r.giu === 0) termine = F ? 'matrigna' : 'patrigno';
     else if (r.su === 2 && r.giu === 1) termine = F ? 'zia acquisita' : 'zio acquisito';
     const frase = termine
-      ? `${nB} è ${art(F)} ${termine} di ${nA} (${F ? 'moglie' : 'marito'} di ${nomeCompleto(S)}, ${r.termine} di ${nA})`
-      : `${nB} è ${F ? 'la moglie' : 'il marito'} di ${nomeCompleto(S)}, ${r.termine} di ${nA}`;
+      ? `${nB} è ${art(F)} ${termine} di ${nA} (${F ? 'moglie' : 'marito'} di ${segnaNome(g, S.id)}, ${r.termine} di ${nA})`
+      : `${nB} è ${F ? 'la moglie' : 'il marito'} di ${segnaNome(g, S.id)}, ${r.termine} di ${nA}`;
     out.push({ tipo: 'acquisita', termine: termine || `${F ? 'moglie' : 'marito'} di ${r.termine}`, frase, grado: null, su: r.su, giu: r.giu, percorso: [...r.percorso, B.id], comuni: r.comuni });
   }
   out.sort((x, y) => x.su + x.giu - (y.su + y.giu));
@@ -213,8 +236,8 @@ function articolo(parola: string, F: boolean): string {
   return 'il ';
 }
 /** «del padre», «dello zio», «dell'antenato», «della nonna». */
-function de(parola: string, F: boolean): string {
-  return ({ 'il ': 'del ', 'lo ': 'dello ', "l'": "dell'", 'la ': 'della ' } as Record<string, string>)[articolo(parola, F)] + parola;
+function de(parola: string, F: boolean, id?: string): string {
+  return ({ 'il ': 'del ', 'lo ': 'dello ', "l'": "dell'", 'la ': 'della ' } as Record<string, string>)[articolo(parola, F)] + segnaParola(id, parola);
 }
 
 /**
@@ -235,20 +258,20 @@ function nomeCorto(g: Grafo, su: string[], giu: string[]): string {
     if (a === 2) return F ? 'zia' : 'zio';
     if (a === 3) return F ? 'prozia' : 'prozio';
     const anc = su[a - 1];
-    return `${F ? 'sorella' : 'fratello'} ${de(ascendente(a - 1, fem(anc)), fem(anc))}`;
+    return `${F ? 'sorella' : 'fratello'} ${de(ascendente(a - 1, fem(anc)), fem(anc), anc)}`;
   }
   if (a === 1) {
     if (b === 2) return 'nipote';
     if (b === 3) return 'pronipote';
-    return `discendente ${fem(giu[1]) ? 'di una sorella' : 'di un fratello'}`;
+    return `discendente di ${segnaParola(giu[1], fem(giu[1]) ? 'una sorella' : 'un fratello')}`;
   }
   if (a === b) return cug(a - 1, F);
   if (a > b) {
     const anc = su[a - b];
-    return `${cug(b - 1, F)} ${de(ascendente(a - b, fem(anc)), fem(anc))}`;
+    return `${cug(b - 1, F)} ${de(ascendente(a - b, fem(anc)), fem(anc), anc)}`;
   }
   const c = giu[a];
-  return `${disc(b - a, F)} ${fem(c) ? 'di una cugina' : 'di un cugino'}${a - 1 > 1 ? ` di ${ord(a - 1)} grado` : ''}`;
+  return `${disc(b - a, F)} di ${segnaParola(c, fem(c) ? 'una cugina' : 'un cugino')}${a - 1 > 1 ? ` di ${ord(a - 1)} grado` : ''}`;
 }
 
 type Passo = 'su' | 'giu' | 'coniuge' | 'figli';
@@ -340,7 +363,7 @@ function fraseBreve(g: Grafo, ids: string[], passi: Passo[]): string {
     pos++;
     if (passi[i] === 'su') tratti[t].cima = pos;
   }
-  const nome = (id: string) => nomeCompleto(g.get(id)!);
+  const nome = (id: string) => segnaNome(g, id);
   // parentela dell'ultimo nodo vista dal primo (versoB) o del primo vista dall'ultimo
   const daA = (tr: { n: string[]; cima: number }) => nomeCorto(g, tr.n.slice(0, tr.cima + 1), tr.n.slice(tr.cima));
   const daB = (tr: { n: string[]; cima: number }) => nomeCorto(g, tr.n.slice(tr.cima).reverse(), tr.n.slice(0, tr.cima + 1).reverse());
@@ -385,14 +408,14 @@ function collegamento(g: Grafo, A: Persona, B: Persona): Relazione | null {
     const a = g.get(percorso[i])!;
     const F = a.sesso === 'F';
     const t = tipi[i - 1];
-    if (t === 'figli') { passi.push(`ha avuto figli con ${nomeCompleto(a)}`); continue; }
+    if (t === 'figli') { passi.push(`ha avuto figli con ${segnaNome(g, a.id)}`); continue; }
     const r = t === 'su' ? (F ? 'madre' : 'padre') : t === 'giu' ? (F ? 'figlia' : 'figlio') : (F ? 'moglie' : 'marito');
-    passi.push(`${F ? 'la' : 'il'} ${r} è ${nomeCompleto(a)}`);
+    passi.push(`${F ? 'la' : 'il'} ${r} è ${segnaNome(g, a.id)}`);
   }
   return {
     tipo: 'collegamento',
     termine: 'nessuna parentela di sangue',
-    frase: `Non risultano parenti di sangue, ma sono collegati: partendo da ${nomeCompleto(A)}, ${passi.join('; poi ')}`,
+    frase: `Non risultano parenti di sangue, ma sono collegati: partendo da ${segnaNome(g, A.id)}, ${passi.join('; poi ')}`,
     breve: fraseBreve(g, percorso, tipi),
     grado: null, su: 0, giu: 0, percorso, comuni: [],
   };
@@ -404,7 +427,10 @@ export function parentela(g: Grafo, aId: string, bId: string): Relazione[] {
   if (aId === bId) return [{ tipo: 'stessa', frase: 'È la stessa persona.', termine: 'stessa persona', grado: 0, su: 0, giu: 0, percorso: [aId], comuni: [] }];
   const s = sangue(g, aId, bId);
   const acq = acquisita(g, A, B);
-  if (s.length || acq.length) return [...s, ...acq];
-  const c = collegamento(g, A, B);
-  return c ? [c] : [];
+  const c = s.length || acq.length ? null : collegamento(g, A, B);
+  // le frasi escono pulite; i pezzi tengono le persone a cui si riferiscono
+  return (c ? [c] : [...s, ...acq]).map((r) => ({
+    ...r, frase: pulisci(r.frase), pezzi: aPezzi(r.frase),
+    ...(r.breve ? { breve: pulisci(r.breve), pezziBreve: aPezzi(r.breve) } : {}),
+  }));
 }

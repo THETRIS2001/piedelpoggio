@@ -400,6 +400,14 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-n.ramo .fondo { stroke: var(--acc); stroke-width: 3; }
 .ab-n.spento { opacity: .42; }
 .ab-n.spento:hover { opacity: .8; }
+/* chi è nominato nella frase ha lo stesso colore del suo riquadro; col mouse si accendono tutti e due */
+.ab-nom { color: var(--col); transition: background-color .15s, box-shadow .15s; }
+.ab-nom.scuro { color: var(--ink); text-decoration: underline; text-decoration-thickness: .1em; text-underline-offset: .12em; }
+.ab-nom.acceso { background: color-mix(in srgb, var(--col, var(--ink)) 18%, transparent); box-shadow: 0 .08em 0 var(--col, var(--ink)); }
+.ab-n.col .fondo { stroke: var(--col); stroke-width: 3.5; fill: color-mix(in srgb, var(--col) 10%, #fff); }
+.ab-n.col .nm { fill: var(--col); }
+.ab-n.acceso .fondo { stroke-width: 7; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--col, var(--ink)) 65%, transparent)); }
+@media (prefers-reduced-motion: reduce) { .ab-nom { transition: none; } }
 /* le strade di parentela: una riga tra l'una e l'altra, aria tra titolo, pulsante e percorso */
 .ab-strada { border-bottom: 1px solid var(--riga); }
 .ab-strada > p { margin: .1em 0 1em; }

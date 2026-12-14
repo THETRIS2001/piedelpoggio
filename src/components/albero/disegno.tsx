@@ -1,7 +1,7 @@
 // Disposizione e disegno dell'albero a clessidra: antenati sopra, discendenti sotto la persona centrale.
 // Usato sia nella vista interattiva sia nella stampa. Qui stanno anche le misure delle celle.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, nomeAlbero, partiNome, anni, type Grafo } from '../../lib/albero/grafo';
 
@@ -161,7 +161,7 @@ export function misuraCelle(celle: Iterable<Cella>) {
   for (const c of celle) { W = Math.max(W, c.w); H = Math.max(H, c.h); }
 }
 
-export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; /** l'altezza della riga con cui è stato disegnato */ hr?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona; ramo?: boolean; spento?: boolean };
+export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; /** l'altezza della riga con cui è stato disegnato */ hr?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona; ramo?: boolean; spento?: boolean; /** colore di chi è nominato in una frase (parentela) */ colore?: string; acceso?: boolean };
 export type Arco = { d: string };
 export type Disegno = { nodi: Nodo[]; archi: Arco[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean };
 
@@ -289,7 +289,7 @@ export function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boole
   const c = cella(p, g, n.coniuge);
   const w = n.w ?? c.w, h = n.h ?? c.h;
   return (
-    <g className={`ab-n${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`} transform={`translate(${n.x - w / 2},${n.y - (n.hr ?? H) / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
+    <g className={`ab-n${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={n.colore ? ({ '--col': n.colore } as CSSProperties) : undefined} data-id={n.id ?? undefined} transform={`translate(${n.x - w / 2},${n.y - (n.hr ?? H) / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
       <rect className="fondo" width={w} height={h} rx={8} />
       {c.righe.map((r, i) => <text key={i} x={PAD} y={r.y} className={r.cls}>{r.t}</text>)}
       {n.ripetuto && <text x={w - 8} y={16} textAnchor="end" className="rp" aria-label="compare più volte">↺</text>}

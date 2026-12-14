@@ -1,14 +1,46 @@
 // "Come siamo parenti?": due persone, la parentela in parole semplici e il percorso disegnato.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
-import { parentela, type Relazione } from '../../lib/albero/parentela';
+import { parentela, type Relazione, type Pezzo } from '../../lib/albero/parentela';
 import { useAlbero, vai, link } from './negozio';
 import { CartaPersona, ScegliPersona, usePanZoom, ComandiZoom, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
 import { disponiInteroMemo, scegliPersone } from './intero-disegno';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
+
+/** I colori delle persone nominate nella frase (le due persone scelte restano scure, come nel disegno). */
+const TINTE = ['#b0472c', '#2d5a8c', '#97701b', '#7a3d6e', '#1f7a7a', '#5c4a8a', '#8a3b3b'];
+type Colori = Map<string, string>;
+/** Chi è nominato nella frase della strada mostrata (anche con parole come «bisnonno»): un colore per persona,
+ *  nell'ordine in cui si legge. Scelta di Marco del 14/12/2026: colorati i nomi e le parole di parentela. */
+function coloriDi(r: Relazione | undefined, aId: string, bId: string): Colori {
+  const m: Colori = new Map();
+  let i = 0;
+  for (const p of [...(r?.pezziBreve || []), ...(r?.breve ? [] : r?.pezzi || [])]) {
+    if (!p.id || m.has(p.id)) continue;
+    m.set(p.id, p.id === aId || p.id === bId ? 'scuro' : TINTE[i++ % TINTE.length]);
+  }
+  return m;
+}
+
+/** Una frase con le persone colorate come i loro riquadri; col mouse sopra si accende anche il riquadro. */
+function Frase({ pezzi, testo, colori, acceso, accendi }: { pezzi?: Pezzo[]; testo: string; colori: Colori; acceso: string | null; accendi: (id: string | null) => void }) {
+  if (!pezzi) return <>{testo}</>;
+  return (
+    <>
+      {pezzi.map((p, i) => {
+        const c = p.id ? colori.get(p.id) : undefined;
+        if (!c) return <Fragment key={i}>{p.t}</Fragment>;
+        return (
+          <span key={i} className={`ab-nom${c === 'scuro' ? ' scuro' : ''}${acceso === p.id ? ' acceso' : ''}`} style={c === 'scuro' ? undefined : ({ '--col': c } as CSSProperties)}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && accendi(p.id!)} onPointerLeave={(e) => e.pointerType === 'mouse' && accendi(null)}>{p.t}</span>
+        );
+      })}
+    </>
+  );
+}
 
 export default function Parentela({ a, b }: { a?: string; b?: string }) {
   const { grafo: g } = useAlbero();
@@ -19,6 +51,10 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
   useEffect(() => setStrada(0), [A?.id, B?.id]);
   const tela = useRef<HTMLDivElement>(null);
   const mostra = (i: number) => { setStrada(i); tela.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  // la persona accesa col mouse (nella frase o nel disegno)
+  const [acceso, accendi] = useState<string | null>(null);
+  const colori = useMemo(() => (rel && rel.length && A && B ? coloriDi(rel[Math.min(strada, rel.length - 1)], A.id, B.id) : new Map() as Colori), [rel, strada, A?.id, B?.id]);
+  const F = (r: Relazione, breve = false) => <Frase pezzi={breve ? r.pezziBreve : r.pezzi} testo={breve ? r.breve! : r.frase} colori={colori} acceso={acceso} accendi={accendi} />;
   if (!g) return null;
   const scegli = (lato: 'a' | 'b', p: Persona) => vai(`parentela/${lato === 'a' ? p.id : a || '_'}/${lato === 'b' ? p.id : b || ''}`.replace(/\/$/, ''), true);
   return (
@@ -48,15 +84,15 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
             <div className="ab-risultato">
               {rel[0].breve ? (
                 <>
-                  <p className="ab-frase">{rel[0].breve}</p>
-                  <p className="ab-nota">{rel[0].frase}.</p>
+                  <p className="ab-frase">{F(rel[0], true)}</p>
+                  <p className="ab-nota">{F(rel[0])}.</p>
                 </>
-              ) : <p className="ab-frase">{rel[0].frase}.</p>}
+              ) : <p className="ab-frase">{F(rel[0])}.</p>}
               {rel[0].grado != null && rel[0].grado > 0 && <p className="ab-grado">Parenti di <b>{rel[0].grado}° grado</b> (come si conta per legge){rel[0].grado > 6 ? ': oltre il 6° grado per la legge non si è più parenti, ma per il paese sì!' : ''}</p>}
             </div>
             <div ref={tela} className="ab-par-albero">
-              {strada > 0 && rel[strada] && <p className="ab-nota">Nell'albero: {rel[strada].frase}. <button className="ab-mini" onClick={() => setStrada(0)}>Torna alla strada più stretta</button></p>}
-              <AlberoStrada key={`${A!.id}-${B!.id}-${strada}`} g={g} r={rel[Math.min(strada, rel.length - 1)]} aId={A!.id} bId={B!.id} />
+              {strada > 0 && rel[strada] && <p className="ab-nota">Nell'albero: {F(rel[strada])}. <button className="ab-mini" onClick={() => setStrada(0)}>Torna alla strada più stretta</button></p>}
+              <AlberoStrada key={`${A!.id}-${B!.id}-${strada}`} g={g} r={rel[Math.min(strada, rel.length - 1)]} aId={A!.id} bId={B!.id} colori={colori} acceso={acceso} accendi={accendi} />
             </div>
             <details className="ab-strada">
               <summary>Il percorso passo per passo</summary>
@@ -136,7 +172,7 @@ function Percorso({ g, r }: { g: NonNullable<ReturnType<typeof useAlbero>['grafo
  * L'albero della parentela: tutti i discendenti dell'antenato in comune (o solo il ramo), con le due persone
  * in scuro, il ramo che le unisce in colore e il resto più chiaro.
  */
-function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string; bId: string }) {
+function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r: Relazione; aId: string; bId: string; colori: Colori; acceso: string | null; accendi: (id: string | null) => void }) {
   const caratteri = useCaratteri();
   const [tutto, setTutto] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
@@ -154,8 +190,15 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
   useMemo(() => misuraNodi(d.nodi, g), [d, g]);
   const nodi: Nodo[] = useMemo(() => d.nodi.map((n) => {
     const centro = n.id === aId || n.id === bId;
-    return { ...n, centro, ramo: !centro && ramo.has(n.id!), spento: !ramo.has(n.id!) };
-  }), [d, ramo, aId, bId]);
+    const c = n.id ? colori.get(n.id) : undefined;
+    return { ...n, centro, ramo: !centro && ramo.has(n.id!), spento: !ramo.has(n.id!) && !c, colore: c && c !== 'scuro' ? c : undefined, acceso: !!n.id && n.id === acceso && !!c };
+  }), [d, ramo, aId, bId, colori, acceso]);
+  // col mouse su un riquadro di chi è nella frase, si accende anche il suo nome
+  const sopra = (e: { pointerType: string; target: EventTarget }) => {
+    if (e.pointerType !== 'mouse') return;
+    const id = (e.target as Element).closest('[data-id]')?.getAttribute('data-id') || null;
+    accendi(id && colori.has(id) ? id : null);
+  };
   // le linee del ramo: genitore → figlio e marito – moglie, nell'ordine del percorso
   const linee = useMemo(() => {
     const out: string[] = [];
@@ -189,7 +232,7 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
   return (
     <div className="ab-par-tela">
       <div className="ab-vista-t">
-        <p className="ab-nota">In scuro le due persone, in colore il ramo che le unisce{conAlbero && tutto ? '; più chiari gli altri discendenti degli antenati in comune' : ''}. Tocca una persona per vederla.</p>
+        <p className="ab-nota">In scuro le due persone, in verde il ramo che le unisce{conAlbero && tutto ? '; più chiari gli altri discendenti degli antenati in comune' : ''}. Chi è nominato nella frase ha lo stesso colore qui. Tocca una persona per vederla.</p>
         {conAlbero && (
           <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
             <button className={`ab-btn piccolo${!tutto ? ' pieno' : ''}`} aria-pressed={!tutto} onClick={() => setTutto(false)}>Solo il ramo</button>
@@ -197,7 +240,7 @@ function AlberoStrada({ g, r, aId, bId }: { g: Grafo; r: Relazione; aId: string;
           </div>
         )}
       </div>
-      <div className="ab-tela" ref={pz.ref}>
+      <div className="ab-tela" ref={pz.ref} onPointerOver={sopra} onPointerLeave={() => accendi(null)}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
             <g className="ab-archi spento">
