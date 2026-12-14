@@ -75,42 +75,21 @@ export type ModoFratelli = 'stretto' | 'magro' | 'linee';
 const TUTTI_I_MODI: ModoFratelli[] = ['stretto', 'magro', 'linee'];
 
 /**
- * `strada`: se c'è, è un percorso da una persona all'altra (la parentela): allora ogni cosa sta nell'ordine
- * del percorso, da sinistra a destra (coppie, fratelli, rami), così la strada si legge senza linee che si incrociano.
+ * La riga (generazione) di ogni persona: genitore una riga sopra, figlio una sotto, coniugi sulla stessa riga.
+ * Si parte dalla persona scelta e si va di parente in parente. Se però nello stesso gruppo due strade
+ * non tornano (es. due parenti di generazioni diverse sposati tra loro, come cugini di quarto grado con un
+ * ramo più lungo dell'altro), allora le righe si rifanno per coppie: i coniugi restano accanto, ogni figlio
+ * sta sotto TUTTI e due i genitori e, dove serve, una linea scende di più righe (regola del 14/12/2026:
+ * prima una coppia di antenati poteva finire sulla riga del figlio e il legame spariva dal disegno).
  */
-export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, modi: ModoFratelli[] = TUTTI_I_MODI, strada?: string[], gradini?: string[]): DisegnoIntero {
-  const passo = strada ? new Map(strada.map((id, i) => [id, i])) : null;
-  const troppi = S.size >= MAX;
-  // ogni cella grande quanto le sue scritte; W e H sono la più larga e la più alta
-  misuraPersone([...S].map((x) => g.get(x)!), g);
-  const celle = new Map<string, Cella>([...S].map((x) => [x, cella(g.get(x)!, g)]));
-  misuraCelle(celle.values());
-  const lw = (id: string) => celle.get(id)!.w, lh = (id: string) => celle.get(id)!.h;
-  // 1) generazioni: genitore = -1, figlio = +1, coniuge = stessa riga (per ogni gruppo collegato)
+export function generazioni(g: Grafo, S: Set<string>, fuoco: string | null): Map<string, number> {
   const gen = new Map<string, number>();
-  // `gradini`: un percorso di parentela (genitore/figlio/coniuge passo per passo). Le sue generazioni si fissano
-  // prima di tutto, contando i passi: così il ramo resta giusto anche quando due parenti di generazioni diverse
-  // si sono sposati tra loro (es. cugini di quarto grado con un ramo più lungo dell'altro), invece di finire
-  // sulla stessa riga e staccare una coppia di antenati dal figlio.
-  const fisse = new Map<string, number>();
-  const passi = (gradini || []).filter((x) => S.has(x));
-  if (passi.length) {
-    let gx = 0;
-    fisse.set(passi[0], 0);
-    for (let i = 1; i < passi.length; i++) {
-      const x = g.get(passi[i - 1])!, y = g.get(passi[i])!;
-      if (x.padre_id === y.id || x.madre_id === y.id) gx--;
-      else if (y.padre_id === x.id || y.madre_id === x.id) gx++;
-      if (!fisse.has(y.id)) fisse.set(y.id, gx);
-    }
-  }
-  const semi = [...(passi.length ? [passi[0]] : []), ...(fuoco && S.has(fuoco) ? [fuoco] : []), ...[...S].sort((a, b) => perNascita(g.get(a)!, g.get(b)!))];
+  const semi = [...(fuoco && S.has(fuoco) ? [fuoco] : []), ...[...S].sort((a, b) => perNascita(g.get(a)!, g.get(b)!))];
   for (const seme of semi) {
     if (gen.has(seme)) continue;
     const comp: string[] = [];
-    const coda = fisse.has(seme) ? [...fisse.keys()] : [seme];
-    if (fisse.has(seme)) for (const [x, gx] of fisse) gen.set(x, gx);
-    else gen.set(seme, 0);
+    gen.set(seme, 0);
+    const coda = [seme];
     while (coda.length) {
       const x = coda.shift()!;
       comp.push(x);
@@ -122,9 +101,102 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
       ];
       for (const [y, gy] of vicini) if (y && S.has(y) && !gen.has(y)) { gen.set(y, gy); coda.push(y); }
     }
+    if (!righeGiuste(g, S, comp, gen)) righePerCoppie(g, S, comp, gen);
     const min = Math.min(...comp.map((x) => gen.get(x)!));
     for (const x of comp) gen.set(x, gen.get(x)! - min);
   }
+  return gen;
+}
+
+/** Ogni figlio sta sotto i genitori (anche più righe sotto) e ogni coppia sta sulla stessa riga? */
+function righeGiuste(g: Grafo, S: Set<string>, comp: string[], gen: Map<string, number>): boolean {
+  for (const x of comp) {
+    const p = g.get(x)!, gx = gen.get(x)!;
+    for (const y of [p.padre_id, p.madre_id]) if (y && S.has(y) && gx - gen.get(y)! < 1) return false;
+    for (const c of g.coniugi(p)) if (S.has(c.coniuge.id) && gen.get(c.coniuge.id) !== gx) return false;
+  }
+  return true;
+}
+
+/**
+ * Righe rifatte per coppie: i coniugi formano un gruppo e ogni gruppo sta almeno una riga sotto i gruppi dei
+ * genitori; dove serve una linea scende di più righe, e si cerca di farne il meno possibile. Se i dati fanno un giro (es. sposato con un proprio
+ * antenato) si lasciano le righe di prima.
+ */
+function righePerCoppie(g: Grafo, S: Set<string>, comp: string[], gen: Map<string, number>) {
+  const capo = new Map<string, string>(comp.map((x) => [x, x]));
+  const trova = (x: string): string => { while (capo.get(x) !== x) { capo.set(x, capo.get(capo.get(x)!)!); x = capo.get(x)!; } return x; };
+  for (const x of comp) for (const c of g.coniugi(g.get(x)!)) if (capo.has(c.coniuge.id)) capo.set(trova(c.coniuge.id), trova(x));
+  const figli = new Map<string, Set<string>>(), entrano = new Map<string, number>();
+  for (const x of comp) { const k = trova(x); if (!figli.has(k)) { figli.set(k, new Set()); entrano.set(k, 0); } }
+  for (const x of comp) {
+    const p = g.get(x)!, b = trova(x);
+    for (const y of [p.padre_id, p.madre_id]) {
+      if (!y || !S.has(y) || !capo.has(y)) continue;
+      const a = trova(y);
+      if (a === b) return;
+      if (!figli.get(a)!.has(b)) { figli.get(a)!.add(b); entrano.set(b, entrano.get(b)! + 1); }
+    }
+  }
+  const ordine: string[] = [...figli.keys()].filter((k) => entrano.get(k) === 0);
+  for (let i = 0; i < ordine.length; i++) for (const b of figli.get(ordine[i])!) { entrano.set(b, entrano.get(b)! - 1); if (entrano.get(b) === 0) ordine.push(b); }
+  if (ordine.length !== figli.size) return;
+  // una linea per figlio, dal gruppo dei genitori al suo
+  const su = new Map<string, Map<string, number>>(), giu = new Map<string, Map<string, number>>();
+  for (const k of figli.keys()) { su.set(k, new Map()); giu.set(k, new Map()); }
+  for (const x of comp) {
+    const p = g.get(x)!, b = trova(x);
+    const gs = new Set([p.padre_id, p.madre_id].filter((y): y is string => !!y && capo.has(y)).map(trova));
+    for (const a of gs) { su.get(b)!.set(a, (su.get(b)!.get(a) ?? 0) + 1); giu.get(a)!.set(b, (giu.get(a)!.get(b) ?? 0) + 1); }
+  }
+  /** Da righe di partenza: chi sta sopra o accanto a un genitore scende (con i suoi discendenti); poi ogni gruppo
+   *  si sposta, tra genitori e figli, dove le linee lunghe sono meno. Torna le righe e quante righe in più fanno le linee. */
+  const sistema = (riga: Map<string, number>): [Map<string, number>, number] => {
+    for (const a of ordine) for (const b of figli.get(a)!) riga.set(b, Math.max(riga.get(b)!, riga.get(a)! + 1));
+    for (let giro = 0, mosso = true; mosso && giro < 50; giro++) {
+      mosso = false;
+      for (const k of ordine) {
+        let lo = -Infinity, hi = Infinity, pend = 0;
+        for (const [a, n] of su.get(k)!) { lo = Math.max(lo, riga.get(a)! + 1); pend += n; }
+        for (const [b, n] of giu.get(k)!) { hi = Math.min(hi, riga.get(b)! - 1); pend -= n; }
+        const r = riga.get(k)!, nuova = pend > 0 ? lo : pend < 0 ? hi : r;
+        if (Number.isFinite(nuova) && nuova !== r) { riga.set(k, nuova); mosso = true; }
+      }
+    }
+    let costo = 0;
+    for (const [b, m] of su) for (const [a, n] of m) costo += n * (riga.get(b)! - riga.get(a)! - 1);
+    return [riga, costo];
+  };
+  // due partenze, si tiene quella con le linee più corte (a pari, la prima: linee lunghe in cima, verso gli antenati)
+  // 1) strada più lunga dall'alto, poi chi ha figli scende fin sopra il figlio più in alto
+  const r1 = new Map<string, number>(ordine.map((k) => [k, 0]));
+  for (const a of ordine) for (const b of figli.get(a)!) r1.set(b, Math.max(r1.get(b)!, r1.get(a)! + 1));
+  for (let i = ordine.length - 1; i >= 0; i--) {
+    const f = [...figli.get(ordine[i])!];
+    if (f.length) r1.set(ordine[i], Math.min(...f.map((b) => r1.get(b)!)) - 1);
+  }
+  // 2) le righe di prima (la coppia sulla riga più bassa dei due): si sposta solo chi non ci sta
+  const r2 = new Map<string, number>();
+  for (const x of comp) { const k = trova(x); r2.set(k, Math.max(r2.get(k) ?? -Infinity, gen.get(x)!)); }
+  const [a1, c1] = sistema(r1), [a2, c2] = sistema(r2);
+  const riga = c2 < c1 ? a2 : a1;
+  for (const x of comp) gen.set(x, riga.get(trova(x))!);
+}
+
+/**
+ * `strada`: se c'è, è un percorso da una persona all'altra (la parentela): allora ogni cosa sta nell'ordine
+ * del percorso, da sinistra a destra (coppie, fratelli, rami), così la strada si legge senza linee che si incrociano.
+ */
+export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, modi: ModoFratelli[] = TUTTI_I_MODI, strada?: string[]): DisegnoIntero {
+  const passo = strada ? new Map(strada.map((id, i) => [id, i])) : null;
+  const troppi = S.size >= MAX;
+  // ogni cella grande quanto le sue scritte; W e H sono la più larga e la più alta
+  misuraPersone([...S].map((x) => g.get(x)!), g);
+  const celle = new Map<string, Cella>([...S].map((x) => [x, cella(g.get(x)!, g)]));
+  misuraCelle(celle.values());
+  const lw = (id: string) => celle.get(id)!.w, lh = (id: string) => celle.get(id)!.h;
+  // 1) generazioni: genitore = -1, figlio = +1, coniuge = stessa riga (per ogni gruppo collegato)
+  const gen = generazioni(g, S, fuoco);
 
   // 2) unità: una persona con i suoi coniugi accanto (marito a sinistra)
   const unita: Unita[] = [];
@@ -661,11 +733,11 @@ export function famigliaDi(g: Grafo, id: string, su: number | null, giu: number 
 /** I disegni già fatti (gli ultimi 24): tornando su un albero già visto non si ricalcola niente. */
 const memo = new Map<string, DisegnoIntero>();
 /** Come disponiIntero, ma se lo stesso disegno è già stato fatto (stessi dati, stesse persone, stessi caratteri) lo riusa. */
-export function disponiInteroMemo(g: Grafo, S: Set<string>, fuoco: string | null, modi?: ModoFratelli[], strada?: string[], gradini?: string[]): DisegnoIntero {
-  const k = [g.v, firmaCaratteri(), fuoco, modi?.join(',') ?? '', strada?.join(',') ?? '', gradini?.join(',') ?? '', [...S].sort().join(',')].join('|');
+export function disponiInteroMemo(g: Grafo, S: Set<string>, fuoco: string | null, modi?: ModoFratelli[], strada?: string[]): DisegnoIntero {
+  const k = [g.v, firmaCaratteri(), fuoco, modi?.join(',') ?? '', strada?.join(',') ?? '', [...S].sort().join(',')].join('|');
   let d = memo.get(k);
   if (d) { memo.delete(k); memo.set(k, d); return d; }
-  d = disponiIntero(g, S, fuoco, modi, strada, gradini);
+  d = disponiIntero(g, S, fuoco, modi, strada);
   memo.set(k, d);
   if (memo.size > 24) memo.delete(memo.keys().next().value!);
   return d;
