@@ -202,14 +202,28 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const unita: Unita[] = [];
   const unitaDi = new Map<string, number>();
   const ordine = [...S].sort((a, b) => gen.get(a)! - gen.get(b)! || perNascita(g.get(a)!, g.get(b)!));
-  for (const x of ordine) {
+  const coniugiLiberi = (id: string, gn: number | undefined) => g.coniugi(g.get(id)!).map((c) => c.coniuge.id).filter((c) => S.has(c) && !unitaDi.has(c) && gen.get(c) === gn);
+  for (let x of ordine) {
     if (unitaDi.has(x)) continue;
+    let coniugi = coniugiLiberi(x, gen.get(x));
+    // chi ha più coniugi sta al centro dell'unità, con ognuno dei suoi accanto: se si parte da una moglie (o un marito)
+    // il cui coniuge ha altri coniugi, si parte da lui, se no le altre coppie resterebbero staccate (e senza linea)
+    if (coniugi.length === 1) {
+      const altri = coniugiLiberi(coniugi[0], gen.get(x)).filter((c) => c !== x);
+      if (altri.length) { x = coniugi[0]; coniugi = coniugiLiberi(x, gen.get(x)); }
+    }
     const p = g.get(x)!;
-    const coniugi = g.coniugi(p).map((c) => c.coniuge.id).filter((c) => S.has(c) && !unitaDi.has(c) && gen.get(c) === gen.get(x));
     let membri = [x, ...coniugi];
     if (coniugi.length === 1 && p.sesso === 'F' && g.get(coniugi[0])?.sesso !== 'F') membri = [coniugi[0], x];
     if (coniugi.length > 1) membri = [coniugi[1], x, coniugi[0], ...coniugi.slice(2)];
-    if (passo) membri.sort((a, b) => (passo.get(a) ?? Infinity) - (passo.get(b) ?? Infinity));
+    if (passo && membri.length < 3) membri.sort((a, b) => (passo.get(a) ?? Infinity) - (passo.get(b) ?? Infinity));
+    else if (passo) {
+      // più coniugi: la persona resta in mezzo e ogni coppia resta unita; da che parte va ciascun coniuge lo decide
+      // la strada (chi porta ai primi passi a sinistra), con le linee che non si incrociano
+      const prima = (c: string) => Math.min(passo.get(c) ?? Infinity, ...g.figli(g.get(c)!).map((f) => passo.get(f.id) ?? Infinity));
+      const sp = [...coniugi].sort((a, b) => prima(a) - prima(b));
+      membri = [sp[0], x, ...sp.slice(1)];
+    }
     const u: Unita = { n: unita.length, membri, gen: gen.get(x)!, x: 0, w: membri.reduce((t, m) => t + lw(m), 0) + (membri.length - 1) * GC, su: [], giu: [] };
     unita.push(u);
     for (const m of membri) unitaDi.set(m, u.n);

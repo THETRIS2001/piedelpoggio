@@ -206,8 +206,13 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
     for (let i = 1; i < ps.length; i++) {
       const x = g.get(ps[i - 1]), y = g.get(ps[i]);
       if (!x || !y) continue;
-      if (y.padre_id === x.id || y.madre_id === x.id) out.push(d.lineaFiglio[y.id]);
-      else if (x.padre_id === y.id || x.madre_id === y.id) out.push(d.lineaFiglio[x.id]);
+      // il legame con l'altro genitore si vede: anche la linea del suo matrimonio è in colore
+      const conAltro = (f: { padre_id?: string | null; madre_id?: string | null }, gid: string) => {
+        const altro = f.padre_id === gid ? f.madre_id : f.padre_id;
+        if (altro) out.push(d.nozze[[gid, altro].sort().join('|')]);
+      };
+      if (y.padre_id === x.id || y.madre_id === x.id) { out.push(d.lineaFiglio[y.id]); conAltro(y, x.id); }
+      else if (x.padre_id === y.id || x.madre_id === y.id) { out.push(d.lineaFiglio[x.id]); conAltro(x, y.id); }
       else out.push(d.nozze[[x.id, y.id].sort().join('|')]);
     }
     if (r.comuni.length === 2) out.push(d.nozze[[...r.comuni].sort().join('|')]);
