@@ -9,12 +9,12 @@ import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf, S
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
-import { disponiInteroMemo, scegliPersone, fasciaDi, visibili, famigliaDi, nomeAlbero } from './intero-disegno';
+import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero } from './intero-disegno';
 import { usePaese } from './paese';
 
-export { INCHIOSTRI, livelli, scegliPersone, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
+export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 
-export default function Intero({ id, su, giu, albero, vedi }: { id: string | null; su: number | null; giu: number | null; albero: string | null; vedi?: string | null }) {
+export default function Intero({ id, su, giu, albero, vedi, ramo = false }: { id: string | null; su: number | null; giu: number | null; albero: string | null; vedi?: string | null; ramo?: boolean }) {
   const { grafo: g } = useAlbero();
   const [sel, setSel] = useState<string | null>(null);
   const p = id ? g?.get(id) : undefined;
@@ -27,11 +27,14 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
   // l'albero intero della famiglia (tutti gli antenati e tutti i loro discendenti), disegnato una volta sola;
   // quello di tutto il paese è preparato in sottofondo e tenuto pronto (paese.ts)
   const paese = usePaese(g, gruppo, caratteri);
+  // «Tutto l'albero»: antenati e tutti i loro discendenti (fratelli, zii, cugini…); «Solo il ramo»: solo antenati e discendenti diretti
+  const insiemi = useMemo(() => (g && p ? { tutti: scegliPersone(g, p.id, generazioniSopra(g, p.id), 99), ramo: ramoDi(g, p.id) } : null), [g, p?.id]);
+  const soloRamo = ramo && !!insiemi && insiemi.ramo.size < insiemi.tutti.size;
   const pienoPersona = useMemo(() => {
-    if (!g || !p) return null;
-    const S = scegliPersone(g, p.id, generazioniSopra(g, p.id), 99);
+    if (!g || !p || !insiemi) return null;
+    const S = soloRamo ? insiemi.ramo : insiemi.tutti;
     return S.size ? disponiInteroMemo(g, S, p.id) : null;
-  }, [g, p?.id, caratteri]);
+  }, [g, p?.id, insiemi, soloRamo, caratteri]);
   const pieno = p ? pienoPersona : paese.d;
   // Ogni contatore arriva fin dove c'è ancora qualcuno collegato alla persona: quante generazioni sotto si possono
   // vedere dipende da quante se ne vedono sopra (senza i genitori, i nipoti dei fratelli non sono collegati) e viceversa.
@@ -48,7 +51,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
     return vis.size === pieno.quante ? pieno : disponiInteroMemo(g, vis, p.id);
   }, [pieno, p?.id, S_, G_]);
   // in tutto il paese, la famiglia della persona mostrata (chi si vede nel suo «L'albero di …») resta in evidenza
-  const evid = useMemo(() => (g && mostrata ? famigliaDi(g, mostrata.id, su, giu) : null), [g, mostrata?.id, su, giu]);
+  const evid = useMemo(() => (g && mostrata ? famigliaDi(g, mostrata.id, su, giu, ramo) : null), [g, mostrata?.id, su, giu, ramo]);
   // le scritte di tutte le persone si misurano insieme, prima di disegnarle (una per una, centinaia di persone costano secondi)
   useMemo(() => { if (d && g) misuraNodi(d.nodi, g); }, [d, g, caratteri]);
   const nodi = useMemo(() => (d ? d.nodi.map((n) => {
@@ -117,11 +120,19 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
   if (!d) return <p className="ab-vuoto">Nell'albero non c'è ancora nessuno.</p>;
   const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
   const scelta = sel ? g.get(sel) : null;
-  const vaiA = (s: number | null, gg: number | null) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : ''].filter(Boolean).join('&')}`, true);
+  const vaiA = (s: number | null, gg: number | null, r: boolean = soloRamo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', r ? 'ramo=1' : ''].filter(Boolean).join('&')}`, true);
+  // il pulsante c'è se il ramo è davvero più piccolo di tutto l'albero (se no sarebbero uguali)
+  const sceltaRamo = p && insiemi && insiemi.ramo.size < insiemi.tutti.size && (
+    <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
+      <button className={`ab-btn piccolo${soloRamo ? ' pieno' : ''}`} aria-pressed={soloRamo} onClick={() => vaiA(su, giu, true)}>Solo il ramo</button>
+      <button className={`ab-btn piccolo${!soloRamo ? ' pieno' : ''}`} aria-pressed={!soloRamo} onClick={() => vaiA(su, giu, false)}>Tutto l'albero</button>
+    </div>
+  );
   return (
     <div className="ab-vista">
       <div className="ab-vista-t">
         <h2 className="ab-h2">{p ? <>L'albero di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Tutto il paese'}</h2>
+        {sceltaRamo}
         {p && (fascia.tutteSu > 0 || fascia.tutteGiu > 0) && (
           <div className="ab-strumenti">
             {fascia.tutteSu > 0 && <Contatore etichetta="Generazioni sopra" valore={S_} min={0} max={maxSu} onChange={(v) => vaiA(v, giu)} />}
@@ -132,7 +143,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
       {sceltaAlbero}
       <p className="ab-nota">
         {p
-          ? <>{nomeCompleto(p)} è nel riquadro scuro, con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti. {pieno && d.quante < pieno.quante ? <>Generazioni mostrate: {S_} sopra e {G_} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
+          ? <>{nomeCompleto(p)} è nel riquadro scuro, {soloRamo ? <>solo con il suo ramo: i suoi antenati e i suoi discendenti, con mariti e mogli; senza fratelli, zii e cugini.</> : <>con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti.</>} {pieno && d.quante < pieno.quante ? <>Generazioni mostrate: {S_} sopra e {G_} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
           : gruppi.length > 1
             ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, una generazione per riga. </>
             : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Tutte le {d.quante} persone, una generazione per riga. </>}
@@ -167,7 +178,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
       )}
       <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} ged={() => scaricaGed(g!, nodi.map((n) => n.id), p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
       {p && <Indice etichetta="Altro" voci={[
-        { testo: `Mostra ${nomeCompleto(p)} nell'albero completo`, icona: 'albero', href: link(`intero?vedi=${p.id}${pieno && d.quante < pieno.quante ? `&su=${S_}&giu=${G_}` : ''}`), evidente: true },
+        { testo: `Mostra ${nomeCompleto(p)} nell'albero completo`, icona: 'albero', href: link(`intero?vedi=${p.id}${pieno && d.quante < pieno.quante ? `&su=${S_}&giu=${G_}` : ''}${soloRamo ? '&ramo=1' : ''}`), evidente: true },
       ]} />}
     </div>
   );

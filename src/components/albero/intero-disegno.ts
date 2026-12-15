@@ -54,6 +54,14 @@ export function scegliPersone(g: Grafo, id: string | null, su: number, giu = 99,
   return s;
 }
 
+/** Il ramo diretto di una persona: lei, tutti i suoi antenati e tutti i suoi discendenti, con mariti e mogli (le coppie
+ *  restano unite), senza fratelli, zii, cugini e le loro famiglie. È «Solo il ramo» di «Come sono parenti» applicato a una persona. */
+export function ramoDi(g: Grafo, id: string): Set<string> {
+  const s = new Set<string>([id, ...g.antenati(id).keys(), ...g.discendenti(id).keys()]);
+  for (const x of [...s]) for (const { coniuge } of g.coniugi(g.get(x)!)) s.add(coniuge.id);
+  return s;
+}
+
 /** Il nome di un albero separato: i cognomi più frequenti se è grande, se no il capostipite. */
 export function nomeAlbero(g: Grafo, ids: string[]): string {
   const n = ids.length;
@@ -772,8 +780,8 @@ export function fasciaDi(g: Grafo, pieno: DisegnoIntero, id: string, su: number 
 }
 
 /** Le persone che si vedono in «L'albero di …» di `id`, con le stesse generazioni sopra e sotto. */
-export function famigliaDi(g: Grafo, id: string, su: number | null, giu: number | null): Set<string> {
-  const pieno = disponiInteroMemo(g, scegliPersone(g, id, generazioniSopra(g, id), 99), id);
+export function famigliaDi(g: Grafo, id: string, su: number | null, giu: number | null, ramo = false): Set<string> {
+  const pieno = disponiInteroMemo(g, ramo ? ramoDi(g, id) : scegliPersone(g, id, generazioniSopra(g, id), 99), id);
   const f = fasciaDi(g, pieno, id, su, giu);
   return visibili(g, pieno, id, f.S, f.G);
 }
