@@ -1,15 +1,16 @@
-// Worker: disegna l'albero di tutto il paese in sottofondo, senza bloccare la pagina.
+// Worker: disegna l'albero di tutto il paese in sottofondo, senza bloccare la pagina. Può provare solo alcuni dei modi di
+// disposizione (`modi`): la pagina ne mette in lavoro uno per worker e poi tiene il migliore.
 // Riceve i dati (solo quando cambiano), le misure delle scritte prese nella pagina e le persone da disegnare.
 
 import { Grafo } from '../../lib/albero/grafo';
 import { daArray } from '../../lib/albero/tipi';
 import { aggiungiMisure } from './disegno';
-import { disponiIntero } from './intero-disegno';
+import { disponiIntero, type ModoFratelli } from './intero-disegno';
 
 let g: Grafo | null = null;
 
 self.onmessage = (e: MessageEvent) => {
-  const { n, v, testo, gruppo, misure } = e.data as { n: number; v: number; testo: string | null; gruppo: string[]; misure: [string, number][] };
+  const { n, v, testo, gruppo, misure, modi } = e.data as { n: number; v: number; testo: string | null; gruppo: string[]; misure: [string, number][]; modi?: ModoFratelli[] };
   try {
     if (testo) {
       const j = JSON.parse(testo);
@@ -18,7 +19,7 @@ self.onmessage = (e: MessageEvent) => {
     if (!g || g.v !== v) throw new Error('Dati non allineati');
     aggiungiMisure(misure);
     // man mano che il disegno avanza si dice a che punto è (la pagina lo mostra con una barra)
-    const d = disponiIntero(g, new Set(gruppo), null, undefined, undefined, (progresso) => (self as unknown as Worker).postMessage({ n, progresso }));
+    const d = disponiIntero(g, new Set(gruppo), null, modi, undefined, (progresso) => (self as unknown as Worker).postMessage({ n, progresso }));
     // le persone non si mandano indietro: la pagina le ha già, le rimette lei
     (self as unknown as Worker).postMessage({ n, d: { ...d, nodi: d.nodi.map(({ p, ...x }) => x) } });
   } catch (err: any) {

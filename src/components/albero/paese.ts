@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { alberiSeparati, type Grafo } from '../../lib/albero/grafo';
 import { misuraPersone, misureNote, firmaCaratteri } from './disegno';
-import { disponiIntero, disponiInteroMemo, type DisegnoIntero } from './intero-disegno';
+import { disponiIntero, disponiInteroMemo, meglioCosto, TUTTI_I_MODI, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 import { testoDati, grafo as grafoAttuale } from './negozio';
 
 /** Da quante persone in su il disegno si prepara in sottofondo. */
@@ -50,47 +50,99 @@ function salva(k: string, d: DisegnoIntero) {
 }
 
 // ---------------------------------------------------------------- worker
+// Il disegno prova tre modi di mettere in fila i fratelli e tiene il migliore. I tre modi non dipendono l'uno dall'altro:
+// ognuno lavora in un worker per conto suo (se il dispositivo ha più processori), così si finisce in circa un terzo del tempo.
+// Il risultato è identico a quello di un lavoro solo: si sceglie con lo stesso confronto, nello stesso ordine.
 
-let worker: Worker | null = null;
+type Lavoratore = { w: Worker; v: number; libero: boolean };
+type Attesa = { ok: (d: DisegnoIntero) => void; ko: (e: Error) => void; avanza: (f: number) => void; l: Lavoratore };
+type Compito = { avvia: (l: Lavoratore) => void; ko: (e: Error) => void };
+let lavoratori: Lavoratore[] = [];
 let senzaWorker = false;
 let numero = 0;
-let vMandata = -1;
-const attese = new Map<number, { ok: (d: DisegnoIntero) => void; ko: (e: Error) => void; g: Grafo; avanza: (f: number) => void }>();
+const attese = new Map<number, Attesa>();
+const coda: Compito[] = [];
+
+/** Quanti worker usare: uno per modo, lasciando un processore alla pagina. */
+const quantiWorker = () => Math.max(1, Math.min(TUTTI_I_MODI.length, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency || 2) - 1));
+
+function fermaTutto() {
+  senzaWorker = true;
+  for (const l of lavoratori) l.w.terminate();
+  lavoratori = [];
+  const errore = new Error('worker fermo');
+  for (const a of attese.values()) a.ko(errore);
+  attese.clear();
+  for (const c of coda.splice(0)) c.ko(errore);
+}
+
+function pompa() {
+  while (coda.length) {
+    const l = lavoratori.find((x) => x.libero);
+    if (!l) return;
+    coda.shift()!.avvia(l);
+  }
+}
+
+function nuovoLavoratore(): Lavoratore | null {
+  try {
+    const l: Lavoratore = { w: new Worker(new URL('./intero-worker.ts', import.meta.url), { type: 'module' }), v: -1, libero: true };
+    l.w.onmessage = (e: MessageEvent) => {
+      const a = attese.get(e.data.n);
+      if (!a) return;
+      if (e.data.progresso !== undefined) { a.avanza(e.data.progresso); return; }
+      attese.delete(e.data.n);
+      a.l.libero = true;
+      if (e.data.errore) a.ko(new Error(e.data.errore));
+      else a.ok(e.data.d);
+      pompa();
+    };
+    l.w.onerror = () => fermaTutto();
+    return l;
+  } catch {
+    senzaWorker = true;
+    return null;
+  }
+}
+
+/** Un lavoro su un worker libero: disegna `gruppo` provando solo i `modi` dati. */
+function lavora(l: Lavoratore, g: Grafo, testo: string, gruppo: string[], modi: ModoFratelli[], avanza: (f: number) => void): Promise<DisegnoIntero> {
+  const n = ++numero;
+  l.libero = false;
+  l.w.postMessage({ n, v: g.v, testo: g.v !== l.v ? testo : null, gruppo, modi, misure: misureNote() });
+  l.v = g.v;
+  return new Promise((ok, ko) => attese.set(n, { ok, ko, avanza, l }));
+}
 
 function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Promise<DisegnoIntero> {
   if (senzaWorker || typeof Worker === 'undefined') return Promise.reject(new Error('niente worker'));
   const testo = testoDati();
   if (grafoAttuale() !== g || !testo) return Promise.reject(new Error('dati cambiati'));
-  if (!worker) {
-    try {
-      worker = new Worker(new URL('./intero-worker.ts', import.meta.url), { type: 'module' });
-    } catch {
-      senzaWorker = true;
-      return Promise.reject(new Error('niente worker'));
-    }
-    worker.onmessage = (e: MessageEvent) => {
-      const a = attese.get(e.data.n);
-      if (!a) return;
-      if (e.data.progresso !== undefined) { a.avanza(e.data.progresso); return; }
-      attese.delete(e.data.n);
-      if (e.data.errore) a.ko(new Error(e.data.errore));
-      else a.ok(conPersone(a.g, e.data.d));
-    };
-    worker.onerror = () => {
-      senzaWorker = true;
-      worker?.terminate();
-      worker = null;
-      for (const a of attese.values()) a.ko(new Error('worker fermo'));
-      attese.clear();
-    };
+  while (lavoratori.length < quantiWorker()) {
+    const l = nuovoLavoratore();
+    if (!l) return Promise.reject(new Error('niente worker'));
+    lavoratori.push(l);
   }
-  // le scritte si misurano qui, con i caratteri veri della pagina; il worker usa queste misure
+  // le scritte si misurano qui, con i caratteri veri della pagina; i worker usano queste misure
   misuraPersone(gruppo.map((id) => g.get(id)!).filter(Boolean), g);
   firmaCaratteri();
-  const n = ++numero;
-  worker.postMessage({ n, v: g.v, testo: g.v !== vMandata ? testo : null, gruppo, misure: misureNote() });
-  vMandata = g.v;
-  return new Promise((ok, ko) => attese.set(n, { ok, ko, g, avanza }));
+  // un solo worker: tutti i modi di fila; se no, un modo a testa
+  const compiti: ModoFratelli[][] = lavoratori.length > 1 ? TUTTI_I_MODI.map((m) => [m]) : [TUTTI_I_MODI];
+  const fatto = compiti.map(() => 0);
+  const risultati = compiti.map((modi, i) => new Promise<DisegnoIntero>((ok, ko) => {
+    coda.push({
+      avvia: (l) => { lavora(l, g, testo, gruppo, modi, (f) => { fatto[i] = f; avanza(fatto.reduce((x, y) => x + y, 0) / fatto.length); }).then(ok, ko); },
+      ko,
+    });
+  }));
+  pompa();
+  return Promise.all(risultati).then((ds) => {
+    // si tiene il migliore, nell'ordine dei modi: cambia solo se un altro è davvero meglio
+    let miglior = ds[0];
+    for (const d of ds.slice(1)) if (meglioCosto(d.costo!, miglior.costo!)) miglior = d;
+    // le persone non arrivano dai worker: la pagina le ha già, le rimette lei
+    return conPersone(g, miglior);
+  });
 }
 
 /** Senza worker si disegna sulla pagina, dopo aver lasciato il tempo di mostrare «Sto preparando…». */

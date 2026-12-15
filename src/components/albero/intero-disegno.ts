@@ -26,6 +26,8 @@ export type DisegnoIntero = {
   lineaFiglio: Record<string, string>; nozze: Record<string, string>; coloreFiglio: Record<string, string>;
   /** la riga (generazione) di ognuno, e quella di ogni matrimonio: servono per mostrare solo alcune generazioni */
   riga: Record<string, number>; righeCoppie: number[];
+  /** quanto è larga la disposizione scelta e quanto sono lunghe le sue linee: serve a scegliere tra i modi provati in lavori separati */
+  costo?: number[];
 };
 
 /** La riga di ognuno rispetto alla persona scelta (0 = la sua, −1 = genitori, +1 = figli): gli antenati fino a `su`
@@ -62,6 +64,15 @@ export function ramoDi(g: Grafo, id: string): Set<string> {
   return s;
 }
 
+/** Confronto tra due disposizioni: conta la prima voce (a meno di 1 px); se sono pari, la seconda, e così via. Vero se `a` è meglio di `b`. */
+export function meglioCosto(a: number[], b: number[]): boolean {
+  for (let i = 0; i < a.length; i++) {
+    if (Math.abs(a[i] - b[i]) <= (i === 0 ? 1 : 0.5)) continue;
+    return a[i] < b[i];
+  }
+  return false;
+}
+
 /** Il nome di un albero separato: i cognomi più frequenti se è grande, se no il capostipite. */
 export function nomeAlbero(g: Grafo, ids: string[]): string {
   const n = ids.length;
@@ -80,7 +91,7 @@ export function nomeAlbero(g: Grafo, ids: string[]): string {
 
 /** I modi provati per mettere in fila i fratelli (vedi sotto); si restringono solo nelle prove. */
 export type ModoFratelli = 'stretto' | 'magro' | 'linee';
-const TUTTI_I_MODI: ModoFratelli[] = ['stretto', 'magro', 'linee'];
+export const TUTTI_I_MODI: ModoFratelli[] = ['stretto', 'magro', 'linee'];
 
 /**
  * La riga (generazione) di ogni persona: genitore una riga sopra, figlio una sotto, coniugi sulla stessa riga.
@@ -332,13 +343,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     return i < 0 ? c.w / 2 : centroMembro(c, i);
   };
   // confronto tra due disposizioni: conta la prima voce (a meno di 1 px); se sono pari, la seconda, e così via
-  const meglio = (a: number[], b: number[]) => {
-    for (let i = 0; i < a.length; i++) {
-      if (Math.abs(a[i] - b[i]) <= (i === 0 ? 1 : 0.5)) continue;
-      return a[i] < b[i];
-    }
-    return false;
-  };
+  const meglio = meglioCosto;
   // da che parte stanno i genitori del coniuge (−1 a sinistra, +1 a destra): si misura sulla disposizione del giro prima
   const verso = new Map<number, number>();
   const nato = new Map<number, number>(); // posto tra i fratelli in ordine di nascita
@@ -508,16 +513,31 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     };
     // si sposta un ramo per volta e si tiene l'ordine più stretto (a parità, linee più corte), finché nessuno spostamento migliora.
     // Spostando il ramo r al posto j, i rami prima di j sono messi come nella prova precedente: si riprende da lì.
+    // Per fare presto: dopo r si mettono i rami seguenti finché il bordo destro di ogni riga torna uguale a quello della disposizione
+    // senza r: da lì in poi tutto è identico (stesse posizioni, stessa larghezza), quindi non si rifà il conto.
     let ord = rami.map((_, i) => i), migliore = accostaRami(ord, Infinity)!;
+    const rifFr = new Float64Array((R + 1) * NG), rifOff = new Float64Array(R), rifMin = new Float64Array(R + 1), rifMax = new Float64Array(R + 1);
+    const diverso = new Uint8Array(NG);
     for (let giro = 0; giro < 30 && R > 1 && !passo; giro++) {
       let cambiato = false;
       for (let i = 0; i < R; i++) {
         // di quanto si è fatto: una scala che tende a 1 man mano che i giri si ripetono (quanti ne servano non si sa prima)
         sub(0.2 + 0.78 * (1 - 1 / (1 + giro + i / R)));
-        const r = ord[i], senza = ord.filter((_, k) => k !== i);
+        const r = ord[i], senza = ord.filter((_, k) => k !== i), n = senza.length;
+        // gli altri rami da soli, uno dopo l'altro: il bordo dopo ognuno, dove sta ognuno, e il minimo e il massimo da lì in avanti
+        lavoro.fill(-Infinity);
+        rifFr.fill(-Infinity, 0, NG);
+        let ra = -Infinity;
+        for (let k = 0; k < n; k++) {
+          const e = senza[k], o = metti(e, lavoro, k === 0, ra);
+          rifOff[k] = o; ra = Math.max(ra, cmax[e] + o);
+          rifFr.set(lavoro, (k + 1) * NG);
+        }
+        rifMin[n] = Infinity; rifMax[n] = -Infinity;
+        for (let k = n - 1; k >= 0; k--) { rifMin[k] = Math.min(rifMin[k + 1], cmin[senza[k]] + rifOff[k]); rifMax[k] = Math.max(rifMax[k + 1], cmax[senza[k]] + rifOff[k]); }
         fr.fill(-Infinity);
         let pda = Infinity, pa = -Infinity;
-        for (let j = 0; j <= senza.length; j++) {
+        for (let j = 0; j <= n; j++) {
           if (j > 0) {
             const e = senza[j - 1], o = metti(e, fr, j === 1, pa);
             off[e] = o; pda = Math.min(pda, cmin[e] + o); pa = Math.max(pa, cmax[e] + o);
@@ -526,11 +546,29 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
           }
           if (j === i) continue;
           lavoro.set(fr);
-          let da = pda, a = pa, ok = true;
-          for (let k = j - 1; k < senza.length; k++) {
-            const e = k < j ? r : senza[k], o = metti(e, lavoro, j === 0 && k < j, a);
-            off[e] = o; da = Math.min(da, cmin[e] + o); a = Math.max(a, cmax[e] + o);
-            if (a - da > migliore[0] + 1) { ok = false; break; }
+          const limite = migliore[0] + 1;
+          // r al posto j
+          let o = metti(r, lavoro, j === 0, pa);
+          off[r] = o;
+          let da = Math.min(pda, cmin[r] + o), a = Math.max(pa, cmax[r] + o), ok = a - da <= limite;
+          if (ok) {
+            // le righe dove il bordo è diverso da quello senza r
+            let nd = 0;
+            for (let gn = 0; gn < NG; gn++) { const x = lavoro[gn] !== rifFr[j * NG + gn] ? 1 : 0; diverso[gn] = x; nd += x; }
+            let k = j;
+            for (; k < n && nd > 0; k++) {
+              const e = senza[k];
+              o = metti(e, lavoro, false, a);
+              off[e] = o; da = Math.min(da, cmin[e] + o); a = Math.max(a, cmax[e] + o);
+              if (a - da > limite) { ok = false; break; }
+              for (let gn = r0[e]; gn <= r1[e]; gn++) { const x = lavoro[gn] !== rifFr[(k + 1) * NG + gn] ? 1 : 0; nd += x - diverso[gn]; diverso[gn] = x; }
+            }
+            if (ok && k < n) {
+              // da qui in poi è tutto come senza r
+              da = Math.min(da, rifMin[k]); a = Math.max(a, rifMax[k]);
+              if (a - da > limite) ok = false;
+              else for (let q = k; q < n; q++) off[senza[q]] = rifOff[q];
+            }
           }
           if (!ok) continue;
           const c = [a - da, linee()];
@@ -769,7 +807,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const riga: Record<string, number> = {};
   for (const u of unita) for (const m of u.membri) riga[m] = u.gen;
   prog(1);
-  return { hr: H, nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: sopraMin, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, coloreFiglio, riga, righeCoppie };
+  return { hr: H, nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: sopraMin, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, coloreFiglio, riga, righeCoppie, costo: scelta!.costo };
 }
 
 /** Il livello di ognuno rispetto alla persona, contando i passi di parentela e non le righe del disegno: genitore −1,
