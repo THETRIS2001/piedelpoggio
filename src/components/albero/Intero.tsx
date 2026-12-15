@@ -114,7 +114,11 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false }: { i
     <div className="ab-vista">
       <div className="ab-vista-t"><h2 className="ab-h2">Tutto il paese</h2></div>
       {sceltaAlbero}
-      <p className="ab-carica">Sto disegnando l'albero di {gruppo.length} persone: ancora qualche secondo…</p>
+      <p className="ab-carica">Sto disegnando l'albero di {gruppo.length} persone…</p>
+      <div className="ab-barra" role="progressbar" aria-label="Avanzamento del disegno" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(paese.avanza * 100)}>
+        <div className="ab-barra-p" style={{ width: `${Math.round(paese.avanza * 100)}%` }} />
+      </div>
+      <p className="ab-nota">{Math.round(paese.avanza * 100)}%</p>
     </div>
   );
   if (!d) return <p className="ab-vuoto">Nell'albero non c'è ancora nessuno.</p>;

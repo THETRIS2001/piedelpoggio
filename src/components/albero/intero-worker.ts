@@ -17,7 +17,8 @@ self.onmessage = (e: MessageEvent) => {
     }
     if (!g || g.v !== v) throw new Error('Dati non allineati');
     aggiungiMisure(misure);
-    const d = disponiIntero(g, new Set(gruppo), null);
+    // man mano che il disegno avanza si dice a che punto è (la pagina lo mostra con una barra)
+    const d = disponiIntero(g, new Set(gruppo), null, undefined, undefined, (progresso) => (self as unknown as Worker).postMessage({ n, progresso }));
     // le persone non si mandano indietro: la pagina le ha già, le rimette lei
     (self as unknown as Worker).postMessage({ n, d: { ...d, nodi: d.nodi.map(({ p, ...x }) => x) } });
   } catch (err: any) {

@@ -53,6 +53,8 @@ html.ab-bloccato { overflow: hidden; }
 .ab-vuoto { padding: 2em 0; text-align: center; font-size: 1.05em; }
 .ab-vuoto .ab-btn { margin-top: .8em; }
 .ab-carica { color: var(--tenue); font-style: italic; }
+.ab-barra { height: 10px; max-width: 420px; margin: .6em 0 .3em; border-radius: 5px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; }
+.ab-barra-p { height: 100%; background: var(--acc); border-radius: 5px; transition: width .25s linear; }
 .ab-sez { margin: 2.6em 0 0; }
 .ab-sez.prima { margin-top: 1.4em; }
 .ab-ruolo { font-style: italic; font-size: .9em; color: var(--tenue); }

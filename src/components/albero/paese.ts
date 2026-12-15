@@ -17,6 +17,8 @@ const pronti = new Map<string, DisegnoIntero>();
 /** L'ultimo disegno di ogni albero (per la sua prima persona): si mostra mentre si prepara quello con i dati nuovi. */
 const ultimo = new Map<string, DisegnoIntero>();
 const inCorso = new Map<string, Promise<DisegnoIntero>>();
+/** A che punto è il disegno in corso di ogni albero (da 0 a 1), detto dal worker mentre lavora. */
+const avanzamento = new Map<string, number>();
 
 let versione = 0;
 const ascolta = new Set<() => void>();
@@ -53,9 +55,9 @@ let worker: Worker | null = null;
 let senzaWorker = false;
 let numero = 0;
 let vMandata = -1;
-const attese = new Map<number, { ok: (d: DisegnoIntero) => void; ko: (e: Error) => void; g: Grafo }>();
+const attese = new Map<number, { ok: (d: DisegnoIntero) => void; ko: (e: Error) => void; g: Grafo; avanza: (f: number) => void }>();
 
-function nelWorker(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
+function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Promise<DisegnoIntero> {
   if (senzaWorker || typeof Worker === 'undefined') return Promise.reject(new Error('niente worker'));
   const testo = testoDati();
   if (grafoAttuale() !== g || !testo) return Promise.reject(new Error('dati cambiati'));
@@ -69,6 +71,7 @@ function nelWorker(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
     worker.onmessage = (e: MessageEvent) => {
       const a = attese.get(e.data.n);
       if (!a) return;
+      if (e.data.progresso !== undefined) { a.avanza(e.data.progresso); return; }
       attese.delete(e.data.n);
       if (e.data.errore) a.ko(new Error(e.data.errore));
       else a.ok(conPersone(a.g, e.data.d));
@@ -87,7 +90,7 @@ function nelWorker(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
   const n = ++numero;
   worker.postMessage({ n, v: g.v, testo: g.v !== vMandata ? testo : null, gruppo, misure: misureNote() });
   vMandata = g.v;
-  return new Promise((ok, ko) => attese.set(n, { ok, ko, g }));
+  return new Promise((ok, ko) => attese.set(n, { ok, ko, g, avanza }));
 }
 
 /** Senza worker si disegna sulla pagina, dopo aver lasciato il tempo di mostrare «Sto preparando…». */
@@ -101,14 +104,14 @@ export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
   if (fatto) { if (!pronti.has(k)) { ricorda(k, gruppo, fatto); cambiato(); } return Promise.resolve(fatto); }
   const gia = inCorso.get(k);
   if (gia) return gia;
-  const pr = nelWorker(g, gruppo)
+  const pr = nelWorker(g, gruppo, (f) => { avanzamento.set(k, f); cambiato(); })
     .catch(() => sulPosto(g, gruppo))
     .then((d) => {
       ricorda(k, gruppo, d);
       if (gruppo.length >= GRANDE) salva(k, d);
       return d;
     })
-    .finally(() => { inCorso.delete(k); cambiato(); });
+    .finally(() => { inCorso.delete(k); avanzamento.delete(k); cambiato(); });
   inCorso.set(k, pr);
   return pr;
 }
@@ -129,16 +132,16 @@ export function preparaInSottofondo(g: Grafo) {
  * Il disegno dell'albero `gruppo` di tutto il paese. Se è grande e non è ancora pronto, si mostra l'ultimo
  * disegno fatto di quell'albero (con i dati di prima, `vecchio`), oppure niente finché non arriva.
  */
-export function usePaese(g: Grafo | null, gruppo: string[] | undefined, caratteri: number): { d: DisegnoIntero | null; vecchio: boolean } {
+export function usePaese(g: Grafo | null, gruppo: string[] | undefined, caratteri: number): { d: DisegnoIntero | null; vecchio: boolean; avanza: number } {
   useSyncExternalStore((f) => { ascolta.add(f); return () => { ascolta.delete(f); }; }, () => versione, () => versione);
   const piccolo = !!gruppo && gruppo.length < GRANDE;
   const dPiccolo = useMemo(() => (g && gruppo && piccolo ? disponiInteroMemo(g, new Set(gruppo), null) : null), [g, gruppo, piccolo, caratteri]);
   const k = g && gruppo && !piccolo ? chiaveDi(g, gruppo) : '';
   const pronto = k ? pronti.get(k) ?? dalTelefono(g!, k) : null;
   useEffect(() => { if (k && g && gruppo) prepara(g, gruppo).catch(() => {}); }, [k]);
-  if (!g || !gruppo) return { d: null, vecchio: false };
-  if (piccolo) return { d: dPiccolo, vecchio: false };
-  if (pronto) return { d: pronto, vecchio: false };
+  if (!g || !gruppo) return { d: null, vecchio: false, avanza: 0 };
+  if (piccolo) return { d: dPiccolo, vecchio: false, avanza: 1 };
+  if (pronto) return { d: pronto, vecchio: false, avanza: 1 };
   const prima = ultimo.get(gruppo[0]);
-  return { d: prima ?? null, vecchio: !!prima };
+  return { d: prima ?? null, vecchio: !!prima, avanza: avanzamento.get(k) ?? 0 };
 }
