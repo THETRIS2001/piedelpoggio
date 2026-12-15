@@ -731,28 +731,34 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   return { hr: H, nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: sopraMin, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, coloreFiglio, riga, righeCoppie };
 }
 
-/** Chi si vede scegliendo `su` generazioni sopra la persona e `giu` sotto: le righe dell'albero intero della famiglia
- *  in quella fascia (le due scelte sono indipendenti), e tra queste solo chi è legato alla persona da linee che restano
- *  visibili (genitori, figli, coniugi). Così, senza i genitori, i cugini e i loro rami non restano lì staccati. */
-export function visibili(g: Grafo, d: DisegnoIntero, fuoco: string, su: number, giu: number): Set<string> {
-  const r0 = d.riga[fuoco];
-  const fascia = new Set(Object.keys(d.riga).filter((x) => d.riga[x] >= r0 - su && d.riga[x] <= r0 + giu));
-  const vis = new Set([fuoco]);
+/** Il livello di ognuno rispetto alla persona, contando i passi di parentela e non le righe del disegno: genitore −1,
+ *  figlio +1, marito o moglie lo stesso livello. Si va di parente in parente senza uscire da `−su … +giu`, quindi chi
+ *  si raggiunge solo passando da un livello escluso (es. i cugini, senza i genitori) non c'è.
+ *  Non si usano le righe del disegno intero perché lì un padre molto più vecchio della moglie del figlio può stare due
+ *  righe sopra di lui, e con «1 generazione sopra» si vedrebbero i genitori di lei e non i suoi. */
+function livelliPassi(g: Grafo, d: DisegnoIntero, fuoco: string, su: number, giu: number): Map<string, number> {
+  const liv = new Map<string, number>([[fuoco, 0]]);
   const coda = [fuoco];
   while (coda.length) {
-    const p = g.get(coda.shift()!)!;
-    const vicini = [p.padre_id, p.madre_id, ...g.figli(p).map((f) => f.id), ...g.coniugi(p).map((c) => c.coniuge.id)];
-    for (const y of vicini) if (y && fascia.has(y) && !vis.has(y)) { vis.add(y); coda.push(y); }
+    const x = coda.shift()!, l = liv.get(x)!, p = g.get(x)!;
+    const vicini: [string | null | undefined, number][] = [[p.padre_id, l - 1], [p.madre_id, l - 1], ...g.figli(p).map((f) => [f.id, l + 1] as [string, number]), ...g.coniugi(p).map((c) => [c.coniuge.id, l] as [string, number])];
+    for (const [y, ly] of vicini) if (y && y in d.riga && !liv.has(y) && ly >= -su && ly <= giu) { liv.set(y, ly); coda.push(y); }
   }
-  return vis;
+  return liv;
+}
+
+/** Chi si vede scegliendo `su` generazioni sopra la persona e `giu` sotto (le due scelte sono indipendenti): chi è legato
+ *  alla persona da una linea di genitori, figli e coniugi che non esce da quelle generazioni. */
+export function visibili(g: Grafo, d: DisegnoIntero, fuoco: string, su: number, giu: number): Set<string> {
+  return new Set(livelliPassi(g, d, fuoco, su, giu).keys());
 }
 
 /** Quante generazioni sopra e sotto si vedono davvero nell'albero di `id`, partendo da quelle chieste (vedi sotto). */
 export function fasciaDi(g: Grafo, pieno: DisegnoIntero, id: string, su: number | null, giu: number | null) {
-  const r0 = pieno.riga[id], righe = Object.values(pieno.riga);
-  const tutteSu = r0 - Math.min(...righe), tutteGiu = Math.max(...righe) - r0;
-  const finoSopra = (gg: number) => { let m = r0; for (const x of visibili(g, pieno, id, tutteSu, gg)) m = Math.min(m, pieno.riga[x]); return r0 - m; };
-  const finoSotto = (ss: number) => { let m = r0; for (const x of visibili(g, pieno, id, ss, tutteGiu)) m = Math.max(m, pieno.riga[x]); return m - r0; };
+  const tutti = [...livelliPassi(g, pieno, id, 99, 99).values()];
+  const tutteSu = Math.max(0, ...tutti.map((l) => -l)), tutteGiu = Math.max(0, ...tutti);
+  const finoSopra = (gg: number) => Math.max(0, ...[...livelliPassi(g, pieno, id, tutteSu, gg).values()].map((l) => -l));
+  const finoSotto = (ss: number) => Math.max(0, ...livelliPassi(g, pieno, id, ss, tutteGiu).values());
   let S = su == null ? tutteSu : Math.max(0, Math.min(tutteSu, su));
   let G = giu == null ? tutteGiu : Math.max(0, Math.min(tutteGiu, giu));
   let maxSu = tutteSu, maxGiu = tutteGiu;
