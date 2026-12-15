@@ -580,11 +580,17 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     if (!f) {
       const [pa, ma] = k.split('|');
       const u = unitaDi.get(pa);
-      const coppia = !!pa && !!ma && u === unitaDi.get(ma) && Math.abs(unita[u!].membri.indexOf(pa) - unita[u!].membri.indexOf(ma)) === 1;
+      const stessa = !!pa && !!ma && u !== undefined && u === unitaDi.get(ma);
+      const coppia = stessa && Math.abs(unita[u!].membri.indexOf(pa) - unita[u!].membri.indexOf(ma)) === 1;
+      // più mogli (o mariti) in fila: se i due genitori non stanno accanto, i figli partono da quello dei due che non sta al
+      // centro (la moglie, non il marito che ne ha più d'una): così si vede di quale moglie sono; il ponte sopra le carte
+      // (vedi sotto) la lega al marito
+      const nConiugi = (m: string) => unita[u!].membri.filter((o) => o !== m && g.coniugi(g.get(m)!).some((c) => c.coniuge.id === o)).length;
+      const unico = stessa && !coppia ? (nConiugi(pa) <= nConiugi(ma) ? pa : ma) : pa || ma;
       // dalla linea del matrimonio (a metà tra i due) o dal fondo della cella dell'unico genitore
-      const [sx_, dx_] = coppia ? [pa, ma].sort((a, b) => posX.get(a)! - posX.get(b)!) : [pa || ma, pa || ma];
-      const ax = coppia ? (posX.get(sx_)! + lw(sx_) / 2 + posX.get(dx_)! - lw(dx_) / 2) / 2 : posX.get(pa || ma)!;
-      const ay = coppia ? Math.min(lh(pa), lh(ma)) / 2 : lh(pa || ma);
+      const [sx_, dx_] = coppia ? [pa, ma].sort((a, b) => posX.get(a)! - posX.get(b)!) : [unico, unico];
+      const ax = coppia ? (posX.get(sx_)! + lw(sx_) / 2 + posX.get(dx_)! - lw(dx_) / 2) / 2 : posX.get(unico)!;
+      const ay = coppia ? Math.min(lh(pa), lh(ma)) / 2 : lh(unico);
       f = { gp: gen.get(pa || ma)!, ax, ay, daCoppia: coppia, figli: [], sx: ax, dx: ax, corsia: 0, c: '' };
       fams.set(k, f);
     }
@@ -635,9 +641,12 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const righeCoppie: number[] = [];
   const nozze: Record<string, string> = {};
   const lineaFiglio: Record<string, string> = {}, coloreFiglio: Record<string, string> = {};
+  const sposati = (a: string, b: string) => g.coniugi(g.get(a)!).some((c) => c.coniuge.id === b);
   for (const u of unita) {
     for (let i = 0; i + 1 < u.membri.length; i++) {
       const a = u.membri[i], b = u.membri[i + 1];
+      // due mogli (o due mariti) di fila non sono sposate tra loro: niente trattino
+      if (!sposati(a, b)) continue;
       const x1 = posX.get(a)! + lw(a) / 2, x2 = posX.get(b)! - lw(b) / 2;
       const dd = `M${x1},${Y(u.gen) - H / 2 + Math.min(lh(a), lh(b)) / 2} H${x2}`;
       coppie.push(dd);
@@ -696,11 +705,30 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   }
   const archi = tratti.map((t) => ({ d: disegna(t.ls, t.f), c: t.f.c, da: t.da, a: t.a }));
   for (const [c, ls, f] of percorsi) { lineaFiglio[c] = disegna(ls, f); coloreFiglio[c] = f.c; }
+  // più mogli (o mariti): chi non sta accanto alla persona al centro è legato a lei da un ponte sopra le carte, che scavalca
+  // le altre; ha il colore dei figli di quella coppia (che partono dalla moglie), o il grigio dei matrimoni se non ne hanno
+  let sopraMin = -H / 2 - 30;
+  for (const u of unita) {
+    let k = 0;
+    for (let i = 0; i < u.membri.length; i++) for (let j = i + 2; j < u.membri.length; j++) {
+      const a = u.membri[i], b = u.membri[j];
+      if (!sposati(a, b)) continue;
+      const f = fams.get(`${a}|${b}`) ?? fams.get(`${b}|${a}`);
+      // si attacca un po' di lato rispetto al centro della carta, dove scende la linea dei genitori
+      const xa = posX.get(a)! + lw(a) * 0.25, xb = posX.get(b)! - lw(b) * 0.25;
+      const top = Y(u.gen) - H / 2, alto = top - 14 - 8 * k++;
+      sopraMin = Math.min(sopraMin, alto - 16);
+      const ponte = disegna([[[xa, top], [xa, alto], [xb, alto], [xb, top]]], f ?? ({} as Fam));
+      if (f && f.figli.length) archi.push({ d: ponte, c: f.c, da: u.gen, a: u.gen });
+      else { coppie.push(ponte); righeCoppie.push(u.gen); }
+      nozze[[a, b].sort().join('|')] = ponte;
+    }
+  }
   let minX = Infinity, maxX = -Infinity, maxY = 0;
   for (const nd of nodi) { minX = Math.min(minX, nd.x - nd.w! / 2); maxX = Math.max(maxX, nd.x + nd.w! / 2); maxY = Math.max(maxY, nd.y); }
   const riga: Record<string, number> = {};
   for (const u of unita) for (const m of u.membri) riga[m] = u.gen;
-  return { hr: H, nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: -H / 2 - 30, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, coloreFiglio, riga, righeCoppie };
+  return { hr: H, nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: sopraMin, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, coloreFiglio, riga, righeCoppie };
 }
 
 /** Chi si vede scegliendo `su` generazioni sopra la persona e `giu` sotto: le righe dell'albero intero della famiglia
