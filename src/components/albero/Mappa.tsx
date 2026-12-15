@@ -6,6 +6,7 @@ import { chiaveCognome } from '../../lib/albero/nomi';
 import { useAlbero, link } from './negozio';
 import { coloreCognome, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
+import { scaricaGed } from './ged';
 import { useFamiglie } from './Famiglie';
 
 const RH = 32;    // altezza di una riga
@@ -93,7 +94,7 @@ export default function Mappa() {
           {sel && <button className="ab-btn piccolo" onClick={() => setSel(null)}>Mostra tutte le famiglie</button>}
         </div>
       )}
-      {dati.nodi.length > 0 && <EsportaPdf scarica={() => pdfDaSvg(tela.current!.querySelector('svg')!, 'Come si sono unite le famiglie di Piedelpoggio')} />}
+      {dati.nodi.length > 0 && <EsportaPdf scarica={() => pdfDaSvg(tela.current!.querySelector('svg')!, 'Come si sono unite le famiglie di Piedelpoggio')} ged={() => scaricaGed(g!, g!.persone.keys(), 'Le famiglie di Piedelpoggio')} />}
       <section className="ab-sez">
         <h3 className="ab-h3">Matrimoni tra famiglie</h3>
         {!elenco.length && !dati.stesse.size ? <p className="ab-nota">Ancora nessun matrimonio registrato.</p> : (

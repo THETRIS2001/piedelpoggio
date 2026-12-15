@@ -277,14 +277,20 @@ export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centr
   );
 }
 
-/** Scarica il PDF: sempre un foglio unico con tutto dentro. */
-export function EsportaPdf({ scarica }: { scarica: () => Promise<void> }) {
-  const [occupato, setOccupato] = useState(false);
+/** Scarica il PDF (sempre un foglio unico con tutto dentro) e, se c'è `ged`, anche il file GEDCOM per altri programmi di genealogia. */
+export function EsportaPdf({ scarica, ged }: { scarica: () => Promise<void>; ged?: () => Promise<void> }) {
+  const [occupato, setOccupato] = useState<'' | 'pdf' | 'ged'>('');
+  const esegui = (cosa: 'pdf' | 'ged', fai: () => Promise<void>) => async () => { setOccupato(cosa); try { await fai(); } catch (e) { erroreAvviso(e); } finally { setOccupato(''); } };
   return (
     <div className="ab-esporta">
-      <button className="ab-btn pieno" disabled={occupato} onClick={async () => { setOccupato(true); try { await scarica(); } catch (e) { erroreAvviso(e); } finally { setOccupato(false); } }}>
-        {occupato ? 'Preparo il PDF…' : 'Scarica PDF'}
+      <button className="ab-btn pieno" disabled={!!occupato} onClick={esegui('pdf', scarica)}>
+        {occupato === 'pdf' ? 'Preparo il PDF…' : 'Scarica PDF'}
       </button>
+      {ged && (
+        <button className="ab-btn pieno" disabled={!!occupato} onClick={esegui('ged', ged)} title="File GEDCOM 7.0 con persone, famiglie, note, fonti e foto, per aprirlo in altri programmi di genealogia">
+          {occupato === 'ged' ? 'Preparo il file GED…' : 'Scarica GED'}
+        </button>
+      )}
     </div>
   );
 }

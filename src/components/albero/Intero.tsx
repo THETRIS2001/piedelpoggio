@@ -7,6 +7,7 @@ import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf, Scelte } from './ui';
 import { pdfDaSvg } from './pdf';
+import { scaricaGed } from './ged';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
 import { disponiInteroMemo, scegliPersone, fasciaDi, visibili, famigliaDi, nomeAlbero } from './intero-disegno';
 import { usePaese } from './paese';
@@ -164,7 +165,7 @@ export default function Intero({ id, su, giu, albero, vedi }: { id: string | nul
           </div>
         </div>
       )}
-      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} ged={() => scaricaGed(g!, nodi.map((n) => n.id), p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
       {p && <Indice etichetta="Altro" voci={[
         { testo: `Mostra ${nomeCompleto(p)} nell'albero completo`, icona: 'albero', href: link(`intero?vedi=${p.id}${pieno && d.quante < pieno.quante ? `&su=${S_}&giu=${G_}` : ''}`), evidente: true },
       ]} />}

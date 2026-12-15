@@ -7,6 +7,7 @@ import { parentela, type Relazione, type Pezzo } from '../../lib/albero/parentel
 import { useAlbero, vai, link } from './negozio';
 import { CartaPersona, ScegliPersona, usePanZoom, ComandiZoom, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
+import { scaricaGed } from './ged';
 import { disponiInteroMemo, scegliPersone } from './intero-disegno';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
 
@@ -260,7 +261,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
         </svg>
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
-      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} />
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} ged={() => scaricaGed(g, nodi.map((n) => n.id), `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} />
       {scelta && (
         <div className="ab-selezione">
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />

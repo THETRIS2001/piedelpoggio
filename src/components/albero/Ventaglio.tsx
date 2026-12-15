@@ -8,6 +8,7 @@ import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
+import { scaricaGed } from './ged';
 
 const LARGH = [0, 84, 84, 92, 118, 128, 128, 128, 128, 128];
 const R0 = 74;
@@ -104,7 +105,7 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
           </div>
         </div>
       )}
-      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Antenati di ${nomeCompleto(root)}`)} />
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Antenati di ${nomeCompleto(root)}`)} ged={() => scaricaGed(g!, [root.id, ...dati.spicchi.map((s) => s.p?.id)], `Antenati di ${nomeCompleto(root)}`)} />
       <Indice etichetta="Altro" voci={[
         { testo: `Albero di ${nomeCompleto(root)}`, icona: 'albero', href: link(`intero/${root.id}`) },
       ]} />
