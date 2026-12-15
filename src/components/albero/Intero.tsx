@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf, Scelte } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, Contatore, EsportaPdf, Scelte } from './ui';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
@@ -121,11 +121,16 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false }: { i
   const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
   const scelta = sel ? g.get(sel) : null;
   const vaiA = (s: number | null, gg: number | null, t: boolean = tutto) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : ''].filter(Boolean).join('&')}`, true);
-  // il pulsante c'è se il ramo è davvero più piccolo di tutto l'albero (se no sarebbero uguali)
-  const sceltaRamo = p && insiemi && insiemi.ramo.size < insiemi.tutti.size && (
+  // tre pulsanti sopra l'albero: solo il ramo, tutta la famiglia, e la persona nell'albero di tutto il paese.
+  // I primi due ci sono se il ramo è davvero più piccolo di tutta la famiglia (se no sarebbero uguali).
+  const nomeBreve = p ? (p.nome || nomeCompleto(p)) : '';
+  const sceltaRamo = p && insiemi && (
     <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
-      <button className={`ab-btn piccolo${soloRamo ? ' pieno' : ''}`} aria-pressed={soloRamo} onClick={() => vaiA(su, giu, false)}>Solo il ramo</button>
-      <button className={`ab-btn piccolo${!soloRamo ? ' pieno' : ''}`} aria-pressed={!soloRamo} onClick={() => vaiA(su, giu, true)}>Tutto l'albero</button>
+      {insiemi.ramo.size < insiemi.tutti.size && <>
+        <button className={`ab-btn piccolo${soloRamo ? ' pieno' : ''}`} aria-pressed={soloRamo} onClick={() => vaiA(su, giu, false)}>Solo il ramo</button>
+        <button className={`ab-btn piccolo${!soloRamo ? ' pieno' : ''}`} aria-pressed={!soloRamo} onClick={() => vaiA(su, giu, true)}>Tutto l'albero di {nomeBreve}</button>
+      </>}
+      <a className="ab-btn piccolo" href={link(`intero?vedi=${p.id}${pieno && d.quante < pieno.quante ? `&su=${S_}&giu=${G_}` : ''}${tutto ? '&tutto=1' : ''}`)}>Mostra {nomeBreve} nell'albero completo</a>
     </div>
   );
   return (
@@ -177,9 +182,6 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false }: { i
         </div>
       )}
       <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} ged={() => scaricaGed(g!, nodi.map((n) => n.id), p ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
-      {p && <Indice etichetta="Altro" voci={[
-        { testo: `Mostra ${nomeCompleto(p)} nell'albero completo`, icona: 'albero', href: link(`intero?vedi=${p.id}${pieno && d.quante < pieno.quante ? `&su=${S_}&giu=${G_}` : ''}${tutto ? '&tutto=1' : ''}`), evidente: true },
-      ]} />}
     </div>
   );
 }
