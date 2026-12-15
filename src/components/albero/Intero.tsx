@@ -158,7 +158,6 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false }: { i
             : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Tutte le {d.quante} persone, una generazione per riga. </>}
         Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona per vederla.
       </p>
-      {d.troppi && <p className="ab-nota">L'albero è molto grande: ne mostro solo una parte. Riduci le generazioni o parti da un'altra persona.</p>}
       <div className="ab-tela alta" ref={pz.ref}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>

@@ -15,13 +15,12 @@ const CORSIA = 18; // famiglie le cui linee si sovrapporrebbero vanno ad altezze
 const SALTO = 5;   // raggio del salto di una linea orizzontale sopra una verticale che incrocia
 /** Inchiostri delle linee: ogni coppia ha il suo colore, due famiglie vicine non hanno mai lo stesso. */
 export const INCHIOSTRI = ['#2f6b4f', '#b0472c', '#2d5a8c', '#97701b', '#7a3d6e', '#1f7a7a', '#5c4a8a', '#8a3b3b'];
-const MAX = 2500;
 
 type Unita = { n: number; membri: string[]; gen: number; x: number; w: number; su: number[]; giu: number[] };
 export type DisegnoIntero = {
   /** l'altezza delle righe con cui è stato fatto il disegno (le celle si mettono in riga con questa) */
   hr: number;
-  nodi: Nodo[]; archi: { d: string; c: string; da: number; a: number }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean; quante: number;
+  nodi: Nodo[]; archi: { d: string; c: string; da: number; a: number }[]; coppie: string[]; minX: number; maxX: number; minY: number; maxY: number; quante: number;
   /** la linea che porta dai genitori a ogni figlio, e la linea di ogni matrimonio (chiave: i due id in ordine): servono per evidenziare un ramo */
   lineaFiglio: Record<string, string>; nozze: Record<string, string>; coloreFiglio: Record<string, string>;
   /** la riga (generazione) di ognuno, e quella di ogni matrimonio: servono per mostrare solo alcune generazioni */
@@ -36,7 +35,7 @@ export function livelli(g: Grafo, id: string, su: number, giu: number): Map<stri
   const liv = new Map<string, number>([[id, 0]]);
   for (const [a, dist] of g.antenati(id, su)) liv.set(a, -dist);
   const coda = [...liv.keys()];
-  while (coda.length && liv.size < MAX) {
+  while (coda.length) {
     const x = coda.shift()!;
     const l = liv.get(x)!;
     if (l >= giu) continue;
@@ -218,7 +217,6 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     avanza(fatto);
   };
   const passo = strada ? new Map(strada.map((id, i) => [id, i])) : null;
-  const troppi = S.size >= MAX;
   // ogni cella grande quanto le sue scritte; W e H sono la più larga e la più alta
   misuraPersone([...S].map((x) => g.get(x)!), g);
   const celle = new Map<string, Cella>([...S].map((x) => [x, cella(g.get(x)!, g)]));
@@ -807,7 +805,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const riga: Record<string, number> = {};
   for (const u of unita) for (const m of u.membri) riga[m] = u.gen;
   prog(1);
-  return { hr: H, nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: sopraMin, maxY: maxY + H / 2 + 30, troppi, quante: S.size, lineaFiglio, nozze, coloreFiglio, riga, righeCoppie, costo: scelta!.costo };
+  return { hr: H, nodi, archi, coppie, minX: minX - 30, maxX: maxX + 30, minY: sopraMin, maxY: maxY + H / 2 + 30, quante: S.size, lineaFiglio, nozze, coloreFiglio, riga, righeCoppie, costo: scelta!.costo };
 }
 
 /** Il livello di ognuno rispetto alla persona, contando i passi di parentela e non le righe del disegno: genitore −1,
