@@ -182,40 +182,52 @@ export class Grafo {
 
   /** Tutte le persone che rispettano la ricerca (senza limite), le migliori per prime. */
   trova(q: string, filtri?: FiltriRicerca, tuttiSeVuoto = false): Persona[] {
-    // gli anni si prendono dal testo scritto (la pulizia dei nomi toglie le cifre); giorni e mesi scritti non contano
-    // una data scritta intera (12/03/1950) vale solo per l'anno
-    const testo0 = String(q || '').replace(/\d{1,2}[/.-]\d{1,2}[/.-](\d{3,4})/g, ' $1 ');
-    const anniCercati = (testo0.match(/\d+/g) || []).filter((x) => x.length >= 2 && x.length <= 4);
-    const t = testoRicerca(testo0.replace(/\d+/g, ' '), '').split(' ').filter(Boolean);
-    if (!t.length && !anniCercati.length && !filtriAttivi(filtri) && !tuttiSeVuoto) return [];
+    const k = leggiQ(q);
+    if (!k.t.length && !k.anni.length && !filtriAttivi(filtri) && !tuttiSeVuoto) return [];
+    const fp = filtri ? preparaFiltri(filtri) : null;
     const out: { p: Persona; s: number }[] = [];
-    for (const [id, testo] of this.ricerca) {
-      const p = this.persone.get(id)!;
-      if (filtri && !this.rispetta(p, filtri)) continue;
-      const parole = testo.split(' ');
-      let ok = true, s = 0;
-      for (const w of t) {
-        const i = parole.findIndex((pw) => pw.startsWith(w));
-        if (i < 0) { ok = false; break; }
-        s += parole[i] === w ? 2 : 1;
-      }
-      // ogni anno cercato deve essere l'anno di nascita o di morte, anche solo l'inizio (200 trova il 2001), come per i nomi
-      if (ok) for (const n of anniCercati) {
-        if (!String(anno(p.nascita) ?? '').startsWith(n) && !String(anno(p.morte) ?? '').startsWith(n)) { ok = false; break; }
-        s += 1;
-      }
-      if (ok) out.push({ p, s });
+    for (const p of this.persone.values()) {
+      if (filtri && !this.rispetta(p, filtri, fp!)) continue;
+      const s = this.punti(p, k);
+      if (s >= 0) out.push({ p, s });
     }
     out.sort((a, b) => b.s - a.s || perNascita(a.p, b.p));
     return out.map((x) => x.p);
   }
 
+  /** Quanto la persona corrisponde a quanto scritto (parole che cominciano così, anni di nascita o morte che cominciano così); −1 se non corrisponde. */
+  private punti(p: Persona, k: QLetta): number {
+    const parole = (this.ricerca.get(p.id) || '').split(' ');
+    let s = 0;
+    for (const w of k.t) {
+      const i = parole.findIndex((pw) => pw.startsWith(w));
+      if (i < 0) return -1;
+      s += parole[i] === w ? 2 : 1;
+    }
+    // ogni anno cercato deve essere l'anno di nascita o di morte, anche solo l'inizio (200 trova il 2001), come per i nomi
+    for (const n of k.anni) {
+      if (!String(anno(p.nascita) ?? '').startsWith(n) && !String(anno(p.morte) ?? '').startsWith(n)) return -1;
+      s += 1;
+    }
+    return s;
+  }
+
+  /** Vero se la persona corrisponde a quanto scritto (come nella ricerca per nome); con un testo vuoto, sempre. */
+  combacia(p: Persona, q: string): boolean {
+    const k = leggiQ(q);
+    return (!k.t.length && !k.anni.length) || this.punti(p, k) >= 0;
+  }
+
   /** Vero se la persona rispetta i filtri (chi non ha l'anno, se c'è un limite su quella data, non passa). */
-  private rispetta(p: Persona, f: FiltriRicerca): boolean {
+  private rispetta(p: Persona, f: FiltriRicerca, fp: FiltriPronti): boolean {
     if (!negliAnni(p.nascita, f.nascitaDa, f.nascitaA) || !negliAnni(p.morte, f.morteDa, f.morteA)) return false;
     if (f.padre && p.padre_id !== f.padre) return false;
     if (f.madre && p.madre_id !== f.madre) return false;
     if (f.coniuge && !this.coniugi(p).some((x) => x.coniuge.id === f.coniuge)) return false;
+    // scritto ma non scelto: il padre, la madre o un coniuge deve corrispondere a quanto scritto
+    if (fp.padre) { const x = p.padre_id ? this.persone.get(p.padre_id) : null; if (!x || this.punti(x, fp.padre) < 0) return false; }
+    if (fp.madre) { const x = p.madre_id ? this.persone.get(p.madre_id) : null; if (!x || this.punti(x, fp.madre) < 0) return false; }
+    if (fp.coniuge && !this.coniugi(p).some((x) => this.punti(x.coniuge, fp.coniuge!) >= 0)) return false;
     return true;
   }
 
@@ -225,7 +237,7 @@ export class Grafo {
    * persone trovate ha ognuno. Mette sempre anche la scelta già fatta.
    */
   opzioni(campo: 'padre' | 'madre' | 'coniuge', q: string, filtri: FiltriRicerca): { p: Persona; n: number }[] {
-    const altri: FiltriRicerca = { ...filtri, [campo]: null };
+    const altri: FiltriRicerca = { ...filtri, [campo]: null, [campo + 'Testo']: null };
     const conta = new Map<string, number>();
     for (const p of this.trova(q, altri, true)) {
       const ids = campo === 'coniuge' ? this.coniugi(p).map((x) => x.coniuge.id) : [campo === 'padre' ? p.padre_id : p.madre_id];
@@ -242,10 +254,35 @@ export class Grafo {
 export type FiltriRicerca = {
   nascitaDa?: number | null; nascitaA?: number | null; morteDa?: number | null; morteA?: number | null;
   padre?: string | null; madre?: string | null; coniuge?: string | null;
+  /** quello che è scritto nelle caselle senza aver scelto nessuno: vale come la ricerca per nome (e anni) */
+  padreTesto?: string | null; madreTesto?: string | null; coniugeTesto?: string | null;
 };
 
+type QLetta = { t: string[]; anni: string[] };
+type FiltriPronti = { padre: QLetta | null; madre: QLetta | null; coniuge: QLetta | null };
+
+/** Quanto scritto in una ricerca: le parole (senza accenti e maiuscole) e gli anni (2-4 cifre; una data intera vale solo per l'anno). */
+function leggiQ(q: string): QLetta {
+  const testo0 = String(q || '').replace(/\d{1,2}[/.-]\d{1,2}[/.-](\d{3,4})/g, ' $1 ');
+  const anni = (testo0.match(/\d+/g) || []).filter((x) => x.length >= 2 && x.length <= 4);
+  const t = testoRicerca(testo0.replace(/\d+/g, ' '), '').split(' ').filter(Boolean);
+  return { t, anni };
+}
+
+/** Vero se nel testo c'è qualcosa che la ricerca può usare (una parola o un anno). */
+export function testoUtile(q: string | null | undefined): boolean {
+  const k = leggiQ(q || '');
+  return k.t.length > 0 || k.anni.length > 0;
+}
+
+function preparaFiltri(f: FiltriRicerca): FiltriPronti {
+  const l = (t?: string | null) => (testoUtile(t) ? leggiQ(t!) : null);
+  return { padre: l(f.padreTesto), madre: l(f.madreTesto), coniuge: l(f.coniugeTesto) };
+}
+
 export function filtriAttivi(f?: FiltriRicerca): boolean {
-  return !!f && [f.nascitaDa, f.nascitaA, f.morteDa, f.morteA, f.padre, f.madre, f.coniuge].some((x) => x != null && x !== '');
+  return !!f && [f.nascitaDa, f.nascitaA, f.morteDa, f.morteA, f.padre, f.madre, f.coniuge].some((x) => x != null && x !== '')
+    || !!f && [f.padreTesto, f.madreTesto, f.coniugeTesto].some((x) => testoUtile(x));
 }
 
 function negliAnni(data: string, da?: number | null, a?: number | null): boolean {
