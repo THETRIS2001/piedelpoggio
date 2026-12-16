@@ -283,15 +283,22 @@ export function EsportaPdf({ scarica, ged }: { scarica: () => Promise<void>; ged
   const esegui = (cosa: 'pdf' | 'ged', fai: () => Promise<void>) => async () => { setOccupato(cosa); try { await fai(); } catch (e) { erroreAvviso(e); } finally { setOccupato(''); } };
   return (
     <div className="ab-esporta">
-      <button className="ab-btn pieno" disabled={!!occupato} onClick={esegui('pdf', scarica)}>
-        {occupato === 'pdf' ? 'Preparo il PDF…' : 'Scarica PDF'}
-      </button>
+      <TastoScarica formato="PDF" spiega="Un foglio unico, da stampare" occupato={occupato === 'pdf'} spento={!!occupato} onClick={esegui('pdf', scarica)} />
       {ged && (
-        <button className="ab-btn pieno" disabled={!!occupato} onClick={esegui('ged', ged)} title="File GEDCOM 7.0 con persone, famiglie, note, fonti e foto, per aprirlo in altri programmi di genealogia">
-          {occupato === 'ged' ? 'Preparo il file GED…' : 'Scarica GED'}
-        </button>
+        <TastoScarica formato="GED" spiega="Per altri programmi di genealogia" occupato={occupato === 'ged'} spento={!!occupato} onClick={esegui('ged', ged)}
+          title="File GEDCOM 7.0 con persone, famiglie, note, fonti e foto, per aprirlo in altri programmi di genealogia" />
       )}
     </div>
+  );
+}
+
+/** Una scheda per scaricare: il formato scritto grande, sotto cosa serve, a destra il quadrato verde con la freccia. */
+function TastoScarica({ formato, spiega, occupato, spento, onClick, title }: { formato: string; spiega: string; occupato: boolean; spento: boolean; onClick: () => void; title?: string }) {
+  return (
+    <button type="button" className="ab-scarica" disabled={spento} onClick={onClick} title={title} aria-label={`Scarica ${formato}: ${spiega}`}>
+      <span className="ab-scarica-t"><b>{formato}</b><small>{occupato ? `Preparo il file ${formato}…` : spiega}</small></span>
+      <span className="ab-scarica-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14" /></svg></span>
+    </button>
   );
 }
 
