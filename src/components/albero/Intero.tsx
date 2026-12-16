@@ -108,15 +108,18 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
   const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`, true);
-  // tre pulsanti sopra l'albero: solo il ramo, tutta la famiglia, e la persona nell'albero di tutto il paese.
-  // I primi due ci sono se il ramo è davvero più piccolo di tutta la famiglia (se no sarebbero uguali).
+  // pulsanti sopra l'albero: solo il ramo, tutta la famiglia, e la persona nell'albero di tutto il paese.
+  // Se il ramo è uguale a tutta la famiglia i primi due sarebbero uguali: c'è un solo pulsante «L'albero di …», così dall'albero completo si torna sempre indietro.
   const nomeBreve = p ? (p.nome || nomeCompleto(p)) : '';
   const sceltaRamo = p && insiemi && (
     <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
-      {insiemi.ramo.size < insiemi.tutti.size && <>
+      {insiemi.ramo.size < insiemi.tutti.size ? <>
         <button className={`ab-btn piccolo${soloRamo && !completo ? ' pieno' : ''}`} aria-pressed={soloRamo && !completo} onClick={() => vaiA(su, giu, false, false)}>Solo il ramo</button>
         <button className={`ab-btn piccolo${!soloRamo && !completo ? ' pieno' : ''}`} aria-pressed={!soloRamo && !completo} onClick={() => vaiA(su, giu, true, false)}>Tutto l'albero di {nomeBreve}</button>
-      </>}
+      </> : (
+        // ramo e famiglia sono la stessa cosa: un solo pulsante per tornare all'albero della persona (anche dall'albero completo)
+        <button className={`ab-btn piccolo${!completo ? ' pieno' : ''}`} aria-pressed={!completo} onClick={() => vaiA(su, giu, tutto, false)}>L'albero di {nomeBreve}</button>
+      )}
       <button className={`ab-btn piccolo${completo ? ' pieno' : ''}`} aria-pressed={completo} onClick={() => vaiA(su, giu, tutto, true)}>Mostra {nomeBreve} nell'albero completo</button>
     </div>
   );
