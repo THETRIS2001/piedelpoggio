@@ -402,17 +402,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-frase { font: 900 clamp(30px, 3.4vw, 52px)/.98 var(--f-display); font-stretch: 66%; margin: 0 0 .4em; }
 .ab-grado { margin: 0 0 1.2em; font-style: italic; color: var(--tenue); }
 .ab-grado b { font-style: normal; color: var(--ink); }
-.ab-percorso { display: grid; gap: 8px; }
-.ab-perc-cima { text-align: center; }
-.ab-perc-cima small { display: block; font-style: italic; color: var(--tenue); margin-bottom: 4px; }
-.ab-perc-coppia { display: flex; flex-wrap: wrap; gap: 0 24px; justify-content: center; }
-.ab-perc-coppia .ab-carta { width: auto; flex: 0 1 340px; }
-.ab-perc-rami { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
-.ab-perc-passo { display: grid; justify-items: stretch; }
-.ab-perc-freccia { justify-self: center; display: flex; align-items: baseline; gap: .45em; color: var(--tenue); line-height: 1.4; padding: .15em 0; }
-.ab-perc-freccia > span { font-size: 1.1em; }
-.ab-perc-freccia small { font-size: .86em; font-style: italic; }
-.ab-percorso.lineare { max-width: 480px; }
 /* l'albero della parentela: le due persone in scuro, il ramo in colore, il resto più chiaro */
 .ab-par-albero { margin: 1.4em 0 1em; scroll-margin-top: 80px; }
 .ab-risultato { scroll-margin-top: 80px; }
@@ -437,7 +426,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 /* le strade di parentela: una riga tra l'una e l'altra, aria tra titolo, pulsante e percorso */
 .ab-strada { border-bottom: 1px solid var(--riga); }
 .ab-strada > p { margin: .1em 0 1em; }
-.ab-strada > .ab-percorso { margin-bottom: 1.6em; }
+.ab-strada-t { margin: .8em 0 .2em; font-weight: 650; line-height: 1.35; }
 
 /* ---------- doppioni ---------- */
 .ab-coppia { padding: 1.4em 0 .8em; }
@@ -500,10 +489,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
   .ab-carta .ab-anni { grid-column: 2; justify-self: start; text-align: left; font-size: .9em; color: var(--tenue); }
   .ab-carta.ab-agg { grid-template-columns: auto 1fr; }
   .ab-famiglia > .ab-griglia { margin-left: 8px; padding-left: 14px; }
-  .ab-perc-rami { gap: 0 12px; }
-  .ab-perc-rami .ab-carta { font-size: .82em; grid-template-columns: 1fr; row-gap: 3px; }
-  .ab-perc-rami .ab-carta .ab-anni { grid-column: 1; }
-  .ab-perc-rami .ab-rit { display: none; }
   .ab-modale-c { padding: 12px 16px 22px; }
   .ab-modale-t { margin: 0 16px; padding-top: 16px; }
   .ab-velo { padding: 0; }

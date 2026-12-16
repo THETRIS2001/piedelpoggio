@@ -113,76 +113,20 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
             <div className="ab-par-albero">
               <AlberoStrada key={`${A!.id}-${B!.id}-${strada}`} g={g} r={cur} aId={A!.id} bId={B!.id} colori={colori} acceso={acceso} accendi={accendi} />
             </div>
-            <details className="ab-strada">
-              <summary>Il percorso passo per passo</summary>
-              <Percorso g={g} r={cur} />
-            </details>
             {rel.length > 1 && (
               <section className="ab-sez">
                 <h3 className="ab-h3">Sono parenti anche per {rel.length === 2 ? "un'altra strada" : `altre ${rel.length - 1} strade`}</h3>
                 {rel.map((r, i) => ({ r, i })).filter((x) => x.i !== strada).slice(0, 5).map(({ r, i }) => (
-                  <details key={i} className="ab-strada">
-                    <summary>{tipoDi(r) ? `${tipoDi(r)!.corto}: ` : ''}{r.frase}{r.grado ? ` — ${r.grado}° grado` : ''}</summary>
+                  <div key={i} className="ab-strada">
+                    <p className="ab-strada-t">{tipoDi(r) ? `${tipoDi(r)!.corto}: ` : ''}{r.frase}{r.grado ? ` — ${r.grado}° grado` : ''}</p>
                     <p><button className="ab-btn piccolo" onClick={() => mostra(i)}>Mostra nell'albero</button></p>
-                    <Percorso g={g} r={r} />
-                  </details>
+                  </div>
                 ))}
               </section>
             )}
           </>
         )
       )}
-    </div>
-  );
-}
-
-/** Chi è `p` per la persona del passo prima, da leggere di seguito al suo nome: «il padre è:», «la figlia è:», «la moglie è:». */
-function legame(g: Grafo, prima: Persona, p: Persona): string {
-  const F = p.sesso === 'F', M = p.sesso === 'M';
-  if (prima.padre_id === p.id || prima.madre_id === p.id) return F ? 'la madre è:' : M ? 'il padre è:' : 'il genitore è:';
-  if (p.padre_id === prima.id || p.madre_id === prima.id) return F ? 'la figlia è:' : 'il figlio è:';
-  if (g.coniugi(p).some((c) => c.coniuge.id === prima.id)) return F ? 'la moglie è:' : M ? 'il marito è:' : 'il coniuge è:';
-  if (g.figli(prima).some((f) => f.padre_id === p.id || f.madre_id === p.id)) return 'ha avuto figli con:';
-  return '';
-}
-
-/** La freccia tra due passi, con scritto chi è la persona che segue. */
-function Freccia({ g, prima, p }: { g: Grafo; prima: Persona; p: Persona }) {
-  const t = legame(g, prima, p);
-  return <div className="ab-perc-freccia"><span aria-hidden="true">↓</span>{t && <small>{t}</small>}</div>;
-}
-
-function Percorso({ g, r }: { g: NonNullable<ReturnType<typeof useAlbero>['grafo']>; r: Relazione }) {
-  const ps = r.percorso.map((id) => g.get(id)).filter(Boolean) as Persona[];
-  if (r.tipo === 'sangue' && r.su > 0 && r.giu > 0) {
-    const comune = ps[r.su];
-    const sinistra = ps.slice(0, r.su).reverse(); // dall'antenato giù verso A
-    const destra = ps.slice(r.su + 1); // dall'antenato giù verso B
-    const altri = r.comuni.filter((x) => x !== comune.id).map((x) => g.get(x)).filter(Boolean) as Persona[];
-    return (
-      <div className="ab-percorso">
-        <div className="ab-perc-cima">
-          <small>{altri.length ? 'Antenati in comune' : 'Antenato in comune'}</small>
-          <div className="ab-perc-coppia">
-            <CartaPersona p={comune} g={g} piccola evidenzia />
-            {altri.map((x) => <CartaPersona key={x.id} p={x} g={g} piccola evidenzia />)}
-          </div>
-        </div>
-        <div className="ab-perc-rami">
-          <div>{sinistra.map((p, i) => <div key={p.id} className="ab-perc-passo"><Freccia g={g} prima={i ? sinistra[i - 1] : comune} p={p} /><CartaPersona p={p} g={g} piccola evidenzia={i === sinistra.length - 1} /></div>)}</div>
-          <div>{destra.map((p, i) => <div key={p.id} className="ab-perc-passo"><Freccia g={g} prima={i ? destra[i - 1] : comune} p={p} /><CartaPersona p={p} g={g} piccola evidenzia={i === destra.length - 1} /></div>)}</div>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="ab-percorso lineare">
-      {ps.map((p, i) => (
-        <div key={p.id + i} className="ab-perc-passo">
-          {i > 0 && <Freccia g={g} prima={ps[i - 1]} p={p} />}
-          <CartaPersona p={p} g={g} piccola evidenzia={i === 0 || i === ps.length - 1} />
-        </div>
-      ))}
     </div>
   );
 }
