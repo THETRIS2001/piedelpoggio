@@ -77,7 +77,7 @@ export default function App() {
   else if (p0 === 'modifica' && p1) vista = <Modulo id={p1} />;
   else if (p0 === 'mappa') vista = <Mappa />;
   // un solo albero per tutto: i vecchi indirizzi (#/albero/…, #/stampa/…) portano qui
-  else if (p0 === 'intero' || ((p0 === 'albero' || p0 === 'stampa') && p1)) vista = <Intero id={p1 || null} su={numero(rotta.q.get('su'))} giu={numero(rotta.q.get('giu'))} albero={rotta.q.get('albero')} vedi={rotta.q.get('vedi')} tutto={rotta.q.get('tutto') === '1'} />;
+  else if (p0 === 'intero' || ((p0 === 'albero' || p0 === 'stampa') && p1)) vista = <Intero id={p1 || null} su={numero(rotta.q.get('su'))} giu={numero(rotta.q.get('giu'))} albero={rotta.q.get('albero')} vedi={rotta.q.get('vedi')} tutto={rotta.q.get('tutto') === '1'} completo={rotta.q.get('completo') === '1'} />;
   else if (p0 === 'ventaglio' && p1) vista = <Ventaglio id={p1} gen={Number(rotta.q.get('gen')) || 0} />;
   else if (p0 === 'famiglie') vista = <Famiglie />;
   else if (p0 === 'famiglia' && p1) vista = <Famiglia chiave={p1} />;
