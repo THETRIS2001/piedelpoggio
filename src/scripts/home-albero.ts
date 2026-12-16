@@ -18,9 +18,6 @@ const crea = <K extends keyof SVGElementTagNameMap>(tag: K, attr: Record<string,
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-const sez = document.getElementById("albero");
-if (sez) avvia(sez);
-
 function avvia(sez: HTMLElement) {
   let dati: Dati | null = null;
   try {
@@ -593,3 +590,7 @@ function scenaVentaglio(box: HTMLElement, nota: HTMLElement | null) {
     },
   };
 }
+
+// si parte in fondo, quando tutte le costanti sopra esistono già
+const sez = document.getElementById("albero");
+if (sez) avvia(sez);
