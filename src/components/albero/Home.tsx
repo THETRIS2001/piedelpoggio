@@ -39,7 +39,7 @@ function CampoParente({ g, titolo, valore, opzioni, onScegli }: { g: Grafo; tito
         <span>{titolo}</span>
         <div className="ab-filtri-sel">
           <div className="ab-filtri-sel-t">
-            <b>{nomeCompleto(scelto)}</b>{date && <> <span className="ab-tenue">{date}</span></>}
+            <span><b>{nomeCompleto(scelto)}</b>{date && <> <span className="ab-tenue">{date}</span></>}</span>
             {di && <i>{di}</i>}
           </div>
           <button type="button" className="ab-togli" onClick={() => { onScegli(''); setTesto(''); }} aria-label={`Togli ${titolo.toLowerCase()}`}>Togli</button>
@@ -51,7 +51,7 @@ function CampoParente({ g, titolo, valore, opzioni, onScegli }: { g: Grafo; tito
     <div className="ab-filtri-p">
       <label>
         <span>{titolo}</span>
-        <input className="ab-input" type="search" value={testo} autoComplete="off" placeholder={`Scrivi il nome del ${titolo.toLowerCase()}…`}
+        <input className="ab-input" type="search" value={testo} autoComplete="off" placeholder={`Scrivi il nome ${titolo === 'Madre' ? 'della madre' : `del ${titolo.toLowerCase()}`}…`}
           onChange={(e) => { setTesto(e.target.value); setAperto(true); }} onFocus={() => setAperto(true)} onBlur={() => setAperto(false)} />
       </label>
       {aperto && (
