@@ -16,6 +16,29 @@ try {
 import DefaultLayout from "../layouts/DefaultLayout.astro";
 import "../styles/home.css";
 import { MENU, SOCIAL } from "../data/site";
+import albRiserva from "../data/albero-riepilogo.json";
+
+// l'albero genealogico: i numeri presi al momento della pubblicazione (la pagina poi chiede quelli di adesso).
+// Se il servizio non risponde resta la copia salvata nel sito.
+type AlbFam = { n: string; c: number; k: string };
+let alb: typeof albRiserva = albRiserva;
+try {
+  const r = await fetch("https://piedelpoggio.org/api/albero/riepilogo", { signal: AbortSignal.timeout(8000) });
+  if (r.ok) {
+    const j = await r.json();
+    if (j && j.persone > 0 && Array.isArray(j.famiglie)) alb = j;
+  }
+} catch {}
+const albFam: AlbFam[] = alb.famiglie;
+const albTop = albFam.slice(0, 8);
+const albAltre = albFam.slice(8);
+const albMax = albTop[0]?.c || 1;
+const albLink = (k: string) => `/info/albero#/famiglia/${encodeURIComponent(k)}`;
+const albCoppie = (n: number) => {
+  const c = (n * (n - 1)) / 2;
+  return c >= 1e6 ? `${(Math.floor(c / 1e5) / 10).toLocaleString("it-IT")} milioni` : Math.floor(c).toLocaleString("it-IT");
+};
+const albVen = alb.ventaglio;
 
 // ---------------------------------------------------------------- contenuti (tutti presi dal sito e dall'archivio)
 // menu e social: gli stessi di tutte le pagine (src/data/site.ts)
@@ -296,6 +319,86 @@ const storia = [
       </div>
     </section>
 
+    <!-- ================================================================ l'albero genealogico: numeri dal vivo, le due funzioni animate
+         (senza nomi: solo forme e colori), le famiglie -->
+    <section class="sfuma alb s-monte" id="albero">
+      <script type="application/json" id="alb-snap" set:html={JSON.stringify(alb)} />
+      <div class="wrap">
+        <div class="alb-head">
+          <div>
+            <p class="kicker k-g" data-up>L'albero genealogico</p>
+            <h2 class="display h-xl" data-split>Tutti parenti, o quasi</h2>
+          </div>
+          <p class="lead" data-up>Le famiglie di Piedelpoggio in un unico albero, ricostruito con gli atti degli archivi e con i ricordi di chi c'è. Chiunque può guardarlo, aggiungere una persona o correggere un dato.</p>
+        </div>
+
+        <div class="alb-nums">
+          <div data-up><b><span data-count={alb.persone} id="alb-n-persone">{alb.persone}</span></b><span>persone nell'albero</span></div>
+          <div data-up><b><span data-count={alb.matrimoni} id="alb-n-matrimoni">{alb.matrimoni}</span></b><span>matrimoni</span></div>
+          <div data-up><b><span data-count={alb.generazioni} id="alb-n-gen">{alb.generazioni}</span></b><span>generazioni, dalla più lontana a oggi</span></div>
+          <div data-up><b><span data-count={alb.anno ?? 1744} data-from="1900" id="alb-n-anno">{alb.anno}</span></b><span>la nascita più lontana</span></div>
+        </div>
+
+        <div class="alb-demo">
+          <article class="alb-box">
+            <div class="alb-box-t" data-up>
+              <h3 class="display h-m">Come siamo parenti?</h3>
+              <p>Le coppie di persone che si possono confrontare sono più di <b id="alb-coppie">{albCoppie(alb.persone)}</b>: per ognuna, la strada che le unisce.</p>
+            </div>
+            <div class="alb-scena alb-par" id="alb-par" role="img" aria-label="Animazione: due persone dell'albero si accendono, una linea sale fino all'antenato in comune e scende all'altra persona, poi compare il nome della parentela"></div>
+            <div class="alb-giu">
+              <div class="alb-esito"><b id="alb-esito-t">Cugini di secondo grado</b><span id="alb-esito-s">Di sangue · bisnonni in comune · 6° grado</span></div>
+              <ol class="alb-passi" id="alb-passi">
+                <li>Scegli due persone</li>
+                <li>L'albero trova l'antenato in comune</li>
+                <li>Ti dice la parentela</li>
+              </ol>
+            </div>
+            <div class="alb-cta" data-up><a class="btn" href="/info/albero#/parentela">Scopri come siete parenti</a></div>
+          </article>
+
+          <article class="alb-box">
+            <div class="alb-box-t" data-up>
+              <h3 class="display h-m">Antenati a ventaglio</h3>
+              <p>Al centro una persona, intorno i genitori, i nonni, i bisnonni e su ancora: ogni spicchio è un antenato, colorato per famiglia.</p>
+            </div>
+            <div class="alb-scena alb-ven" id="alb-ven" role="img" aria-label="Animazione: il ventaglio degli antenati del ramo più completo dell'albero si apre generazione dopo generazione"></div>
+            <div class="alb-giu">
+              <p class="alb-nota" id="alb-ven-nota"><span>{albVen ? `${albVen.trovati} antenati ritrovati in ${albVen.G} generazioni, nel ventaglio più completo dell'albero` : "Ogni spicchio è un antenato"}</span></p>
+            </div>
+            <div class="alb-cta" data-up><a class="btn" href="/info/albero">Cerca i tuoi antenati</a></div>
+          </article>
+        </div>
+
+        <div class="alb-fam-w">
+          <div class="alb-fam-t">
+            <p class="kicker k-g" data-up>Le famiglie</p>
+            <h3 class="display h-l" data-up><span data-count={albFam.length} id="alb-n-fam">{albFam.length}</span> famiglie</h3>
+            <p data-up>Tante quanti i cognomi: quelle di sempre e quelle arrivate con i matrimoni. Tocca un cognome per vedere la sua famiglia.</p>
+          </div>
+          <div>
+            <ol class="alb-fam" id="alb-fam">
+              {albTop.map((f, i) => (
+                <li><a href={albLink(f.k)} style={`--w:${(f.c / albMax).toFixed(3)};--i:${i}`}><b>{f.n}</b><span>{f.c} persone</span><i></i></a></li>
+              ))}
+            </ol>
+            <div class="alb-altre" id="alb-altre" hidden={!albAltre.length}>
+              <p class="kicker">Le altre <span id="alb-n-altre">{albAltre.length}</span></p>
+              <p class="alb-altre-l" id="alb-altre-l">
+                {albAltre.map((f) => <><a href={albLink(f.k)}>{f.n}</a>{" "}</>)}
+              </p>
+              <button type="button" class="alb-tutte" id="alb-tutte" aria-expanded="false" aria-controls="alb-altre-l">Mostra tutti i cognomi</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="btns alb-fine" data-up>
+          <a class="btn" href="/info/albero">Apri l'albero genealogico</a>
+          <a class="btn line-w" href="/info/albero#/famiglie">Tutte le famiglie</a>
+        </div>
+      </div>
+    </section>
+
     <!-- ================================================================ l'estate -->
     <section class="sfuma est s-calce" id="estate">
       <!-- titolo a sinistra, la casa rosa in piedi accanto a "piazza", a destra la fioriera sopra testo e programma -->
@@ -479,5 +582,6 @@ const storia = [
 
   <script>
     import "../scripts/home";
+    import "../scripts/home-albero";
   </script>
 </DefaultLayout>

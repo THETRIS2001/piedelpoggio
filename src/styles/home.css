@@ -1358,3 +1358,86 @@ body.pdp { overscroll-behavior-x: none; }
 /* computer e tablet, a Natale: la scritta scende sotto la metà, così sopra c'è posto per le lucine appese e, sotto di
    loro, per albero, regali e cappelli (che si misurano su questo spazio, natale.ts) */
 @media (min-width: 761px) { .xmas-on .hero-word { top: calc(57% - var(--hwh, 24vh) / 2); } }
+
+/* ==========================================================================
+   L'albero genealogico: i numeri di adesso, «Come siamo parenti?» e il ventaglio degli antenati animati
+   (senza nomi: le persone sono archi come le foto del sito, le famiglie sono colori), poi le famiglie.
+   ========================================================================== */
+.alb { padding: var(--sp) 0; overflow-x: clip; --linea: rgba(245,243,238,.15); }
+.alb-head { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 80px); align-items: end; }
+.alb-head h2 { margin-top: 18px; max-width: 8.6ch; }
+.alb-head .lead { max-width: 36ch; opacity: .9; }
+
+.alb-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(18px, 2.4vw, 40px); margin-top: clamp(48px, 8vh, 96px); }
+.alb-nums > div { border-top: 1px solid var(--linea); padding-top: 22px; }
+.alb-nums b { display: block; font: 900 clamp(52px, min(6vw, 11vh), 112px)/.82 var(--f-display); font-stretch: 62%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--chiaro); }
+.alb-nums > div > span { display: block; margin-top: 14px; font-size: 15.5px; line-height: 1.35; opacity: .8; max-width: 22ch; }
+
+/* le due funzioni, una accanto all'altra: titolo, animazione, risultato e pulsante stanno sulle stesse righe */
+.alb-demo { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto; column-gap: clamp(48px, 6vw, 120px); margin-top: clamp(90px, 14vh, 170px); }
+.alb-box { display: grid; grid-row: span 4; grid-template-rows: subgrid; align-content: start; min-width: 0; }
+.alb-box-t { border-top: 1px solid var(--linea); padding-top: 26px; }
+.alb-box-t p { margin-top: 16px; max-width: 44ch; opacity: .85; }
+.alb-box-t b { color: var(--chiaro); font-weight: 600; white-space: nowrap; }
+.alb-scena { position: relative; width: 100%; margin-top: clamp(26px, 4vh, 48px); align-self: end; }
+.alb-scena svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.alb-par { aspect-ratio: 16 / 10.4; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.alb-ven { aspect-ratio: 204 / 106; }
+.alb-giu { margin-top: clamp(22px, 3vh, 34px); min-height: 7.2em; }
+.alb-esito b { display: block; font: 900 clamp(32px, min(3.4vw, 6.4vh), 62px)/.9 var(--f-display); font-stretch: 66%; text-transform: uppercase; letter-spacing: -.005em; color: var(--white); }
+.alb-esito span { display: block; margin-top: 10px; font-size: 15.5px; opacity: .75; }
+.alb-passi { list-style: none; margin: 26px 0 0; padding: 0; counter-reset: passo; display: flex; flex-wrap: wrap; gap: 10px 26px; font-size: 14.5px; line-height: 1.25; }
+.alb-passi li { counter-increment: passo; display: flex; align-items: baseline; gap: 9px; opacity: .38; transition: opacity .45s var(--ease); }
+.alb-passi li::before { content: counter(passo); font: 900 24px/1 var(--f-display); font-stretch: 62%; color: var(--chiaro); }
+.alb-passi li.on { opacity: 1; }
+.alb-nota { font: 900 clamp(24px, min(2.3vw, 4.6vh), 40px)/1 var(--f-display); font-stretch: 66%; text-transform: uppercase; max-width: 22ch; }
+.alb-nota span { display: block; }
+.alb-cta { margin-top: 30px; }
+
+/* il disegno: archi spenti in fila per generazione, la strada che si accende */
+.alb-svg .lk { fill: none; stroke: rgba(245,243,238,.17); stroke-width: 1; }
+.alb-svg .nd { fill: var(--monte); stroke: rgba(245,243,238,.5); stroke-width: 1.2; transition: fill .4s var(--ease), stroke .4s var(--ease); }
+.alb-svg .nd.acceso { fill: var(--chiaro); stroke: var(--chiaro); }
+.alb-svg .nd.capo { fill: var(--oro); stroke: var(--oro); }
+.alb-svg .nd.punta { fill: #fff; stroke: #fff; }
+.alb-svg .strada { fill: none; stroke: var(--chiaro); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(124,198,244,.8)); }
+.alb-svg .scintilla { fill: #fff; filter: drop-shadow(0 0 6px #fff); }
+.alb-svg .anello { fill: none; stroke: #fff; stroke-width: 1.4; }
+
+/* le famiglie */
+.alb-fam-w { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(36px, 5vw, 110px); margin-top: clamp(100px, 15vh, 180px); align-items: start; }
+.alb-fam-t h3 { margin-top: 18px; }
+.alb-fam-t > p:last-child { margin-top: 20px; max-width: 34ch; opacity: .85; }
+.alb-fam { list-style: none; margin: 0; padding: 0; }
+.alb-fam a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px 18px; padding: 16px 0 14px; border-top: 1px solid var(--linea); }
+.alb-fam li:last-child a { border-bottom: 1px solid var(--linea); }
+.alb-fam b { font: 900 clamp(30px, min(3.3vw, 6vh), 58px)/.88 var(--f-display); font-stretch: 66%; text-transform: uppercase; letter-spacing: -.005em; overflow-wrap: anywhere; transition: color .3s var(--ease); }
+.alb-fam a > span { font-size: 15px; opacity: .72; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.alb-fam i { grid-column: 1 / -1; display: block; height: 3px; border-radius: 3px; background: rgba(245,243,238,.08); overflow: hidden; }
+.alb-fam i::before { content: ""; display: block; height: 100%; background: var(--chiaro); transform-origin: left; transform: scaleX(var(--w)); }
+.js .alb-fam:not(.in) i::before { transform: scaleX(0); }
+.js .alb-fam.in i::before { transition: transform 1.3s cubic-bezier(.16,1,.3,1) calc(.15s + var(--i) * 70ms); }
+@media (hover: hover) and (pointer: fine) { .alb-fam a:hover b, .alb-altre-l a:hover { color: var(--chiaro); } }
+.alb-altre { margin-top: 34px; }
+.alb-altre .kicker { opacity: .7; }
+.alb-altre-l { margin-top: 14px; font-size: 16px; line-height: 1.75; opacity: .85; max-height: 5.25em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+.alb-altre-l a { white-space: nowrap; margin-right: .55em; }
+.alb-altre.aperto .alb-altre-l { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.alb-tutte { margin-top: 14px; padding: 12px 0 9px; background: none; border: 0; border-bottom: 2px solid currentColor; color: var(--chiaro); cursor: pointer; font: 700 13.5px/1 var(--f-text); letter-spacing: .12em; text-transform: uppercase; }
+.alb-fine { margin-top: clamp(60px, 9vh, 110px); }
+
+@media (max-width: 900px) {
+  .alb-head, .alb-fam-w { grid-template-columns: 1fr; }
+  .alb-head { gap: 22px; }
+  .alb-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 34px; }
+  .alb-demo { grid-template-columns: 1fr; grid-template-rows: none; row-gap: clamp(80px, 12vh, 120px); }
+  .alb-box { grid-row: auto; grid-template-rows: none; }
+  .alb-par { aspect-ratio: 1 / 1.02; }
+  .alb-giu { min-height: 0; }
+}
+@media (max-width: 760px) {
+  .alb-nums b { font-size: clamp(50px, 15vw, 76px); }
+  .alb-esito { min-height: 5.6em; }
+  .alb-passi { flex-direction: column; gap: 8px; }
+  .alb-fam a { padding: 14px 0 12px; }
+}
