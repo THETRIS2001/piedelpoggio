@@ -417,6 +417,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-par-albero { margin: 1.4em 0 1em; scroll-margin-top: 80px; }
 .ab-risultato { scroll-margin-top: 80px; }
 .ab-altra-strada { margin: .4em 0 .8em; }
+.ab-tipo-par { margin: 0 0 .5em; font: 700 13px/1.3 var(--f-text); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
 .ab-par-tela .ab-vista-t { align-items: center; }
 .ab-par-tela .ab-vista-t .ab-nota { margin: 0; flex: 1 1 320px; }
 .ab-scelta-vista { margin: 0; }

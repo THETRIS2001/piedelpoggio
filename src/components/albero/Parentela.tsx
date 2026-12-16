@@ -44,6 +44,21 @@ function Frase({ pezzi, testo, colori, acceso, accendi }: { pezzi?: Pezzo[]; tes
   );
 }
 
+/** Di che parentela si tratta: di sangue (antenati in comune) o no (per matrimonio). */
+function tipoDi(r: Relazione): { corto: string; lungo: string } | null {
+  if (r.tipo === 'sangue') return { corto: 'Di sangue', lungo: 'Parentela di sangue' };
+  if (r.tipo === 'acquisita') return { corto: 'Per matrimonio', lungo: 'Parentela per matrimonio (non di sangue)' };
+  if (r.tipo === 'collegamento') return { corto: 'Per matrimoni', lungo: 'Collegamento per matrimoni (non di sangue)' };
+  return null;
+}
+
+/** La riga piccola sotto la frase grande quando si guarda una strada diversa dalla prima: cos'è, e come tornare alla prima. */
+function rigaAltra(cur: Relazione, prima: Relazione): { testo: string; torna: string } {
+  if (prima.tipo === 'sangue' && cur.tipo !== 'sangue') return { testo: 'Questa è una parentela per matrimonio, non di sangue.', torna: 'Torna alla parentela di sangue' };
+  if (prima.tipo === 'sangue' && cur.tipo === 'sangue') return { testo: "Questa è un'altra strada di sangue.", torna: 'Torna alla strada di sangue più stretta' };
+  return { testo: "Questa è un'altra strada.", torna: 'Torna alla prima strada' };
+}
+
 export default function Parentela({ a, b }: { a?: string; b?: string }) {
   const { grafo: g } = useAlbero();
   const A = a ? g?.get(a) : undefined, B = b ? g?.get(b) : undefined;
@@ -85,13 +100,14 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
         ) : (
           <>
             <div className="ab-risultato" ref={alto}>
+              {tipoDi(cur) && <p className="ab-tipo-par">{tipoDi(cur)!.lungo}</p>}
               {cur.breve ? (
                 <>
                   <p className="ab-frase">{F(cur, true)}</p>
                   <p className="ab-nota">{F(cur)}.</p>
                 </>
               ) : <p className="ab-frase">{F(cur)}.</p>}
-              {strada > 0 && <p className="ab-nota ab-altra-strada">Questa non è la strada più breve. <button className="ab-mini" onClick={() => mostra(0)}>Torna alla strada più breve</button></p>}
+              {strada > 0 && <p className="ab-nota ab-altra-strada">{rigaAltra(cur, rel[0]).testo} <button className="ab-mini" onClick={() => mostra(0)}>{rigaAltra(cur, rel[0]).torna}</button></p>}
               {cur.grado != null && cur.grado > 0 && <p className="ab-grado">Parenti di <b>{cur.grado}° grado</b> (come si conta per legge){cur.grado > 6 ? ': oltre il 6° grado per la legge non si è più parenti, ma per il paese sì!' : ''}</p>}
             </div>
             <div className="ab-par-albero">
@@ -106,7 +122,7 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
                 <h3 className="ab-h3">Sono parenti anche per {rel.length === 2 ? "un'altra strada" : `altre ${rel.length - 1} strade`}</h3>
                 {rel.map((r, i) => ({ r, i })).filter((x) => x.i !== strada).slice(0, 5).map(({ r, i }) => (
                   <details key={i} className="ab-strada">
-                    <summary>{i === 0 ? 'La più breve: ' : ''}{r.frase}{r.grado ? ` — ${r.grado}° grado` : ''}</summary>
+                    <summary>{tipoDi(r) ? `${tipoDi(r)!.corto}: ` : ''}{r.frase}{r.grado ? ` — ${r.grado}° grado` : ''}</summary>
                     <p><button className="ab-btn piccolo" onClick={() => mostra(i)}>Mostra nell'albero</button></p>
                     <Percorso g={g} r={r} />
                   </details>
