@@ -19,6 +19,8 @@ const ultimo = new Map<string, DisegnoIntero>();
 const inCorso = new Map<string, Promise<DisegnoIntero>>();
 /** A che punto è il disegno in corso di ogni albero (da 0 a 1), detto dal worker mentre lavora. */
 const avanzamento = new Map<string, number>();
+/** Il disegno in lavorazione di ogni albero (per la sua prima persona), per poterlo fermare se ne serve uno nuovo. */
+const lavoroPer = new Map<string, { k: string; annulla: () => void }>();
 
 let versione = 0;
 const ascolta = new Set<() => void>();
@@ -106,21 +108,25 @@ function nuovoLavoratore(): Lavoratore | null {
 }
 
 /** Un lavoro su un worker libero: disegna `gruppo` provando solo i `modi` dati. */
-function lavora(l: Lavoratore, g: Grafo, testo: string, gruppo: string[], modi: ModoFratelli[], avanza: (f: number) => void): Promise<DisegnoIntero> {
+function lavora(l: Lavoratore, g: Grafo, testo: string, gruppo: string[], modi: ModoFratelli[], avanza: (f: number) => void): { n: number; promessa: Promise<DisegnoIntero> } {
   const n = ++numero;
   l.libero = false;
   l.w.postMessage({ n, v: g.v, testo: g.v !== l.v ? testo : null, gruppo, modi, misure: misureNote() });
   l.v = g.v;
-  return new Promise((ok, ko) => attese.set(n, { ok, ko, avanza, l }));
+  return { n, promessa: new Promise((ok, ko) => attese.set(n, { ok, ko, avanza, l })) };
 }
 
-function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Promise<DisegnoIntero> {
-  if (senzaWorker || typeof Worker === 'undefined') return Promise.reject(new Error('niente worker'));
+/** Un disegno in lavorazione nei worker, che si può annullare (i worker che ci stanno lavorando si fermano). */
+type Lavoro = { promessa: Promise<DisegnoIntero>; annulla: () => void };
+
+function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Lavoro {
+  const no = (m: string): Lavoro => ({ promessa: Promise.reject(new Error(m)), annulla: () => {} });
+  if (senzaWorker || typeof Worker === 'undefined') return no('niente worker');
   const testo = testoDati();
-  if (grafoAttuale() !== g || !testo) return Promise.reject(new Error('dati cambiati'));
+  if (grafoAttuale() !== g || !testo) return no('dati cambiati');
   while (lavoratori.length < quantiWorker()) {
     const l = nuovoLavoratore();
-    if (!l) return Promise.reject(new Error('niente worker'));
+    if (!l) return no('niente worker');
     lavoratori.push(l);
   }
   // le scritte si misurano qui, con i caratteri veri della pagina; i worker usano queste misure
@@ -129,20 +135,42 @@ function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Pro
   // un solo worker: tutti i modi di fila; se no, un modo a testa
   const compiti: ModoFratelli[][] = lavoratori.length > 1 ? TUTTI_I_MODI.map((m) => [m]) : [TUTTI_I_MODI];
   const fatto = compiti.map(() => 0);
+  const miei: Compito[] = [], mieiN: number[] = [];
   const risultati = compiti.map((modi, i) => new Promise<DisegnoIntero>((ok, ko) => {
-    coda.push({
-      avvia: (l) => { lavora(l, g, testo, gruppo, modi, (f) => { fatto[i] = f; avanza(fatto.reduce((x, y) => x + y, 0) / fatto.length); }).then(ok, ko); },
+    const c: Compito = {
+      avvia: (l) => {
+        const { n, promessa } = lavora(l, g, testo, gruppo, modi, (f) => { fatto[i] = f; avanza(fatto.reduce((x, y) => x + y, 0) / fatto.length); });
+        mieiN.push(n);
+        promessa.then(ok, ko);
+      },
       ko,
-    });
+    };
+    miei.push(c);
+    coda.push(c);
   }));
+  // annullare: via i compiti ancora in coda, e i worker che ci stanno lavorando si fermano (se ne riprendono di nuovi)
+  const annulla = () => {
+    const errore = new Error('annullato');
+    for (const c of miei) { const i = coda.indexOf(c); if (i >= 0) coda.splice(i, 1); }
+    for (const n of mieiN) {
+      const a = attese.get(n);
+      if (!a) continue;
+      attese.delete(n);
+      a.l.w.terminate();
+      lavoratori = lavoratori.filter((x) => x !== a.l);
+      a.ko(errore);
+    }
+    for (const c of miei) c.ko(errore);
+  };
   pompa();
-  return Promise.all(risultati).then((ds) => {
+  const promessa = Promise.all(risultati).then((ds) => {
     // si tiene il migliore, nell'ordine dei modi: cambia solo se un altro è davvero meglio
     let miglior = ds[0];
     for (const d of ds.slice(1)) if (meglioCosto(d.costo!, miglior.costo!)) miglior = d;
     // le persone non arrivano dai worker: la pagina le ha già, le rimette lei
     return conPersone(g, miglior);
   });
+  return { promessa, annulla };
 }
 
 /** Senza worker si disegna sulla pagina, dopo aver lasciato il tempo di mostrare «Sto preparando…». */
@@ -156,14 +184,24 @@ export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
   if (fatto) { if (!pronti.has(k)) { ricorda(k, gruppo, fatto); cambiato(); } return Promise.resolve(fatto); }
   const gia = inCorso.get(k);
   if (gia) return gia;
-  const pr = nelWorker(g, gruppo, (f) => { avanzamento.set(k, f); cambiato(); })
-    .catch(() => sulPosto(g, gruppo))
+  // se i caratteri sono cambiati mentre si disegnava (la pagina ha finito di caricarli), il disegno di prima non serve più:
+  // si ferma, così i worker lavorano subito per quello giusto
+  const altro = lavoroPer.get(gruppo[0]);
+  if (altro && altro.k !== k) altro.annulla();
+  const lavoro = nelWorker(g, gruppo, (f) => { avanzamento.set(k, f); cambiato(); });
+  lavoroPer.set(gruppo[0], { k, annulla: lavoro.annulla });
+  const pr = lavoro.promessa
+    .catch((e: Error) => (e?.message === 'annullato' ? Promise.reject(e) : sulPosto(g, gruppo)))
     .then((d) => {
       ricorda(k, gruppo, d);
       if (gruppo.length >= GRANDE) salva(k, d);
       return d;
     })
-    .finally(() => { inCorso.delete(k); avanzamento.delete(k); cambiato(); });
+    .finally(() => {
+      inCorso.delete(k); avanzamento.delete(k);
+      if (lavoroPer.get(gruppo[0])?.k === k) lavoroPer.delete(gruppo[0]);
+      cambiato();
+    });
   inCorso.set(k, pr);
   return pr;
 }
