@@ -67,14 +67,21 @@ export default function Home() {
         </section>
       ) : (
         <div className="ab-home-g">
+          <div>
           <Indice etichetta="Indice" voci={[
             { testo: 'Le famiglie del paese', icona: 'famiglie', href: link('famiglie'), dopo: stat ? `${stat.cognomi} cognomi` : undefined },
             { testo: "L'albero di tutto il paese", icona: 'albero', href: link('intero') },
             { testo: 'Come si sono unite le famiglie', icona: 'unione', href: link('mappa') },
             { testo: 'Come siamo parenti?', icona: 'parenti', href: link('parentela') },
-            { testo: 'Aggiungi una persona', icona: 'aggiungi', href: link('nuova'), dopo: '+', evidente: true },
-            ...(nDoppioni ? [{ testo: 'Doppioni da controllare', icona: 'doppioni' as const, href: link('doppioni'), dopo: String(nDoppioni) }] : []),
           ]} />
+          {/* le due cose da fare, staccate dall'indice e più in basso */}
+          <div className="ab-indice-fare">
+            <Indice etichetta="Da fare" voci={[
+              { testo: 'Aggiungi una persona', icona: 'aggiungi', href: link('nuova'), dopo: '+', evidente: true },
+              ...(nDoppioni ? [{ testo: 'Doppioni da controllare', icona: 'doppioni' as const, href: link('doppioni'), dopo: String(nDoppioni) }] : []),
+            ]} />
+          </div>
+          </div>
           <ScenaParenti />
         </div>
       )}
