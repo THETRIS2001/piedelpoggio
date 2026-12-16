@@ -195,12 +195,12 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-cambia:focus-visible { outline: 3px solid color-mix(in srgb, var(--acc) 45%, transparent); outline-offset: 2px; }
 .ab-cambia svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ab-carta-nome:hover { color: var(--acc); }
-/* «non è il padre? toglilo», «Cambia», «Data del matrimonio»: piccolo pulsante verde chiaro sotto il nome, dentro lo stesso riquadro */
+/* «non è il padre? toglilo», «Data del matrimonio»: scritta sottolineata sotto il nome, dentro lo stesso riquadro, senza riquadro colorato */
 .ab-cella.con-mini { position: relative; display: flex; flex-direction: column; background: var(--foglio); border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent); transition: border-color .15s; }
 .ab-cella.con-mini:hover { border-color: var(--acc); }
 .ab-cella.con-mini .ab-carta { border: 0; padding-bottom: 10px; }
-.ab-cella.con-mini .ab-mini { align-self: flex-start; margin: 0 15px 14px 77px; min-height: 34px; padding: 0 12px; background: color-mix(in srgb, var(--acc) 13%, var(--bg)); color: color-mix(in srgb, var(--acc) 80%, var(--ink)); font: 700 13.5px/1.2 var(--f-text); text-decoration: none; text-align: left; }
-.ab-cella.con-mini .ab-mini:hover { background: color-mix(in srgb, var(--acc) 24%, var(--bg)); color: var(--ink); }
+.ab-cella.con-mini .ab-mini { align-self: flex-start; margin: -4px 15px 10px 77px; min-height: 32px; padding: 0; background: none; color: var(--acc); font: 600 14px/1.2 var(--f-text); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-align: left; }
+.ab-cella.con-mini .ab-mini:hover { color: var(--ink); }
 
 /* ---------- finestre ---------- */
 .ab-velo { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, #0d1a12 70%, transparent); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 12px; overflow-y: auto; }
