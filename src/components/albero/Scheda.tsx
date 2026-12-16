@@ -108,11 +108,11 @@ export default function Scheda({ id }: { id: string }) {
           <div className="ab-famiglia" key={f.altro?.id || 'ignoto' + i}>
             <div className="ab-famiglia-t">
               {f.altro ? (
-                <>
+                <div className="ab-cella con-mini">
                   <CartaPersona p={f.altro} g={g} etichetta={f.unione ? (f.altro.sesso === 'F' ? 'la moglie' : 'il marito') : 'l\'altro genitore'} sotto={f.unione && (f.unione.data || f.unione.luogo) ? `Sposati ${scriviData(f.unione.data, f.unione.data_q)}${f.unione.luogo ? ' a ' + f.unione.luogo : ''}` : undefined} />
-                  {f.unione ? <button className="ab-btn piccolo" onClick={() => setMatrimonio(f.unione)}>Data del matrimonio</button>
-                    : <button className="ab-btn piccolo" onClick={() => azione({ tipo: 'unione.nuova', a: p.id, b: f.altro!.id, dati: {} }).catch(erroreAvviso)}>Erano sposati</button>}
-                </>
+                  {f.unione ? <button className="ab-mini no-min-h" onClick={() => setMatrimonio(f.unione)}>Data del matrimonio</button>
+                    : <button className="ab-mini no-min-h" onClick={() => azione({ tipo: 'unione.nuova', a: p.id, b: f.altro!.id, dati: {} }).catch(erroreAvviso)}>Erano sposati</button>}
+                </div>
               ) : <p className="ab-nota">Figli con {F ? 'padre' : 'madre'} non indicato:</p>}
             </div>
             <div className="ab-griglia">
