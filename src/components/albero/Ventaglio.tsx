@@ -50,10 +50,11 @@ export function calcolaVentaglio(g: Grafo, id: string, G: number) {
     return { spicchi, R: r, cognomi: [...cognomi.entries()].sort((a, b) => b[1] - a[1]), trovati, ripetuti: [...visti.values()].filter((v) => v > 1).length };
 }
 
+/** `gen` = le generazioni scelte con il contatore; senza (0) si mostrano sempre tutte quelle che ci sono. */
 export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
   const { grafo: g } = useAlbero();
   const maxG = g?.get(id) ? Math.max(1, Math.min(9, generazioniSopra(g, id))) : 1, minG = Math.min(2, maxG);
-  const G = Math.max(minG, Math.min(maxG, gen || 5));
+  const G = gen ? Math.max(minG, Math.min(maxG, gen)) : maxG;
   const [sel, setSel] = useState<string | null>(null);
   const dati = useMemo(() => (g ? calcolaVentaglio(g, id, G) : null), [g, id, G]);
   const pz = usePanZoom();
@@ -101,7 +102,7 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
           <div className="ab-azioni">
             <a className="ab-btn pieno" href={link(`p/${scelta.id}`)}>Apri la scheda</a>
-            <a className="ab-btn" href={link(`ventaglio/${scelta.id}?gen=${G}`)}>Metti al centro</a>
+            <a className="ab-btn" href={link(`ventaglio/${scelta.id}`)}>Metti al centro</a>
           </div>
         </div>
       )}
