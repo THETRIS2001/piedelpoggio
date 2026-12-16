@@ -31,12 +31,18 @@ function CampoParente({ g, titolo, valore, opzioni, onScegli }: { g: Grafo; tito
   }, [opzioni, testo, g]);
   const DI_PIU = 8;
   if (scelto) {
+    const date = scelto.nascita || scelto.morte ? `${annoBreve(scelto.nascita) || '?'}–${annoBreve(scelto.morte)}` : '';
+    const di = figlioDi(g, scelto);
     return (
       <div className="ab-filtri-p">
         <span>{titolo}</span>
-        <CartaPersona p={scelto} g={g} piccola statica sotto={figlioDi(g, scelto)}>
-          <button type="button" className="ab-btn piccolo" onClick={() => { onScegli(''); setTesto(''); }} aria-label={`Togli ${titolo.toLowerCase()}`}>Togli</button>
-        </CartaPersona>
+        <div className="ab-filtri-sel">
+          <div className="ab-filtri-sel-t">
+            <b>{nomeCompleto(scelto)}</b>{date && <> <span className="ab-tenue">{date}</span></>}
+            {di && <i>{di}</i>}
+          </div>
+          <button type="button" className="ab-togli" onClick={() => { onScegli(''); setTesto(''); }} aria-label={`Togli ${titolo.toLowerCase()}`}>Togli</button>
+        </div>
       </div>
     );
   }
