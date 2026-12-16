@@ -47,14 +47,15 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
   const { grafo: g } = useAlbero();
   const A = a ? g?.get(a) : undefined, B = b ? g?.get(b) : undefined;
   const rel = useMemo(() => (g && A && B ? parentela(g, A.id, B.id) : null), [g, A?.id, B?.id]);
-  // la strada mostrata nell'albero: la più stretta, o quella scelta tra le altre
+  // la strada mostrata (la scritta grande, l'albero, il passo per passo): la più breve, o quella scelta tra le altre
   const [strada, setStrada] = useState(0);
   useEffect(() => setStrada(0), [A?.id, B?.id]);
-  const tela = useRef<HTMLDivElement>(null);
-  const mostra = (i: number) => { setStrada(i); tela.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const alto = useRef<HTMLDivElement>(null);
+  const mostra = (i: number) => { setStrada(i); alto.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // la persona accesa col mouse (nella frase o nel disegno)
   const [acceso, accendi] = useState<string | null>(null);
-  const colori = useMemo(() => (rel && rel.length && A && B ? coloriDi(rel[Math.min(strada, rel.length - 1)], A.id, B.id) : new Map() as Colori), [rel, strada, A?.id, B?.id]);
+  const cur = rel && rel.length ? rel[Math.min(strada, rel.length - 1)] : undefined;
+  const colori = useMemo(() => (cur && A && B ? coloriDi(cur, A.id, B.id) : new Map() as Colori), [cur, A?.id, B?.id]);
   const F = (r: Relazione, breve = false) => <Frase pezzi={breve ? r.pezziBreve : r.pezzi} testo={breve ? r.breve! : r.frase} colori={colori} acceso={acceso} accendi={accendi} />;
   if (!g) return null;
   const scegli = (lato: 'a' | 'b', p: Persona) => vai(`parentela/${lato === 'a' ? p.id : a || '_'}/${lato === 'b' ? p.id : b || ''}`.replace(/\/$/, ''), true);
@@ -78,34 +79,34 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
         <p><button className="ab-btn piccolo" onClick={() => vai(`parentela/${B.id}/${A.id}`, true)}>⇄ Scambia</button></p>
       )}
       {rel && (
-        rel.length === 0 ? (
+        rel.length === 0 || !cur ? (
           <div className="ab-risultato"><p className="ab-frase">Nell'albero non c'è (ancora) nessun legame tra {nomeCompleto(A)} e {nomeCompleto(B)}.</p><p className="ab-nota">Forse mancano dei genitori o dei nonni: completando l'albero il legame potrebbe comparire.</p></div>
         ) : (
           <>
-            <div className="ab-risultato">
-              {rel[0].breve ? (
+            <div className="ab-risultato" ref={alto}>
+              {cur.breve ? (
                 <>
-                  <p className="ab-frase">{F(rel[0], true)}</p>
-                  <p className="ab-nota">{F(rel[0])}.</p>
+                  <p className="ab-frase">{F(cur, true)}</p>
+                  <p className="ab-nota">{F(cur)}.</p>
                 </>
-              ) : <p className="ab-frase">{F(rel[0])}.</p>}
-              {rel[0].grado != null && rel[0].grado > 0 && <p className="ab-grado">Parenti di <b>{rel[0].grado}° grado</b> (come si conta per legge){rel[0].grado > 6 ? ': oltre il 6° grado per la legge non si è più parenti, ma per il paese sì!' : ''}</p>}
+              ) : <p className="ab-frase">{F(cur)}.</p>}
+              {strada > 0 && <p className="ab-nota ab-altra-strada">Questa non è la strada più breve. <button className="ab-mini" onClick={() => mostra(0)}>Torna alla strada più breve</button></p>}
+              {cur.grado != null && cur.grado > 0 && <p className="ab-grado">Parenti di <b>{cur.grado}° grado</b> (come si conta per legge){cur.grado > 6 ? ': oltre il 6° grado per la legge non si è più parenti, ma per il paese sì!' : ''}</p>}
             </div>
-            <div ref={tela} className="ab-par-albero">
-              {strada > 0 && rel[strada] && <p className="ab-nota">Nell'albero: {F(rel[strada])}. <button className="ab-mini" onClick={() => setStrada(0)}>Torna alla strada più stretta</button></p>}
-              <AlberoStrada key={`${A!.id}-${B!.id}-${strada}`} g={g} r={rel[Math.min(strada, rel.length - 1)]} aId={A!.id} bId={B!.id} colori={colori} acceso={acceso} accendi={accendi} />
+            <div className="ab-par-albero">
+              <AlberoStrada key={`${A!.id}-${B!.id}-${strada}`} g={g} r={cur} aId={A!.id} bId={B!.id} colori={colori} acceso={acceso} accendi={accendi} />
             </div>
             <details className="ab-strada">
               <summary>Il percorso passo per passo</summary>
-              <Percorso g={g} r={rel[0]} />
+              <Percorso g={g} r={cur} />
             </details>
             {rel.length > 1 && (
               <section className="ab-sez">
                 <h3 className="ab-h3">Sono parenti anche per {rel.length === 2 ? "un'altra strada" : `altre ${rel.length - 1} strade`}</h3>
-                {rel.slice(1, 6).map((r, i) => (
+                {rel.map((r, i) => ({ r, i })).filter((x) => x.i !== strada).slice(0, 5).map(({ r, i }) => (
                   <details key={i} className="ab-strada">
-                    <summary>{r.frase}{r.grado ? ` — ${r.grado}° grado` : ''}</summary>
-                    <p><button className="ab-btn piccolo" onClick={() => mostra(i + 1)}>Mostra nell'albero</button></p>
+                    <summary>{i === 0 ? 'La più breve: ' : ''}{r.frase}{r.grado ? ` — ${r.grado}° grado` : ''}</summary>
+                    <p><button className="ab-btn piccolo" onClick={() => mostra(i)}>Mostra nell'albero</button></p>
                     <Percorso g={g} r={r} />
                   </details>
                 ))}

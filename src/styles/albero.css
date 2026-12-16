@@ -413,6 +413,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-percorso.lineare { max-width: 480px; }
 /* l'albero della parentela: le due persone in scuro, il ramo in colore, il resto più chiaro */
 .ab-par-albero { margin: 1.4em 0 1em; scroll-margin-top: 80px; }
+.ab-risultato { scroll-margin-top: 80px; }
+.ab-altra-strada { margin: .4em 0 .8em; }
 .ab-par-tela .ab-vista-t { align-items: center; }
 .ab-par-tela .ab-vista-t .ab-nota { margin: 0; flex: 1 1 320px; }
 .ab-scelta-vista { margin: 0; }
