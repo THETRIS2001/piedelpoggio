@@ -103,9 +103,11 @@ export default function Home() {
               <label><span>all'anno</span><input className="ab-input" inputMode="numeric" maxLength={4} value={fl[a]} onChange={(e) => setFl({ ...fl, [a]: e.target.value.replace(/\D/g, '') })} placeholder="es. 1900" aria-label={`${titolo}: all'anno`} /></label>
             </fieldset>
           ))}
-          {PARENTI.map(([k, titolo]) => (
-            <CampoParente key={k} g={g} titolo={titolo} valore={fl[k]} opzioni={opzioni?.[k] ?? []} onScegli={(id) => setFl({ ...fl, [k]: id })} />
-          ))}
+          <div className="ab-filtri-g">
+            {PARENTI.map(([k, titolo]) => (
+              <CampoParente key={k} g={g} titolo={titolo} valore={fl[k]} opzioni={opzioni?.[k] ?? []} onScegli={(id) => setFl({ ...fl, [k]: id })} />
+            ))}
+          </div>
           {conFiltri && <button type="button" className="ab-btn piccolo" onClick={() => setFl(FILTRI_VUOTI)}>Togli i filtri</button>}
         </details>
       </div>

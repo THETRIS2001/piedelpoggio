@@ -233,6 +233,10 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-filtri .ab-nota { margin: 0 0 .6em; }
 .ab-filtri-r { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin: 0 0 .8em; padding: 0; border: 0; min-width: 0; }
 .ab-filtri-r legend { padding: 0; font: 700 15px/1.3 var(--f-text); }
+.ab-filtri-g { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.ab-filtri-g > * { min-width: 0; }
+.ab-filtri-g > :nth-child(3) { grid-column: 1 / -1; }
+@media (max-width: 760px) { .ab-filtri-g { grid-template-columns: 1fr; } }
 .ab-filtri-p { display: block; margin: 0 0 1em; }
 .ab-filtri-p > span, .ab-filtri-p label > span { display: block; font: 700 15px/1.3 var(--f-text); }
 .ab-filtri-p .ab-carta { margin-top: 4px; }
