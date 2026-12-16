@@ -171,29 +171,55 @@ export class Grafo {
     return null;
   }
 
-  cerca(q: string, limite = 50): Persona[] {
-    const t = testoRicerca(q, '').split(' ').filter(Boolean);
-    if (!t.length) return [];
+  /**
+   * Cerca per nome e cognome. Un numero di 3 o 4 cifre è un anno: vale se è l'anno di nascita o di morte (conta solo
+   * l'anno, mai il giorno o il mese). I filtri tengono solo chi è nato o morto negli anni indicati; con i soli filtri
+   * si elencano le persone che li rispettano.
+   */
+  cerca(q: string, limite = 50, filtri?: FiltriRicerca): Persona[] {
+    // gli anni si prendono dal testo scritto (la pulizia dei nomi toglie le cifre); giorni e mesi scritti non contano
+    const anniCercati = (String(q || '').match(/\d+/g) || []).filter((x) => x.length >= 3 && x.length <= 4).map(Number);
+    const t = testoRicerca(String(q || '').replace(/\d+/g, ' '), '').split(' ').filter(Boolean);
+    if (!t.length && !anniCercati.length && !filtriAttivi(filtri)) return [];
     const out: { p: Persona; s: number }[] = [];
     for (const [id, testo] of this.ricerca) {
+      const p = this.persone.get(id)!;
+      if (filtri && !rispettaFiltri(p, filtri)) continue;
       const parole = testo.split(' ');
       let ok = true, s = 0;
       for (const w of t) {
-        if (/^\d{3,4}$/.test(w)) {
-          const p = this.persone.get(id)!;
-          const a = anno(p.nascita);
-          if (a == null || Math.abs(a - Number(w)) > 3) { ok = false; break; }
-          s += 1; continue;
-        }
         const i = parole.findIndex((pw) => pw.startsWith(w));
         if (i < 0) { ok = false; break; }
         s += parole[i] === w ? 2 : 1;
       }
-      if (ok) out.push({ p: this.persone.get(id)!, s });
+      // ogni anno cercato deve essere l'anno di nascita o quello di morte
+      if (ok) for (const n of anniCercati) {
+        if (anno(p.nascita) !== n && anno(p.morte) !== n) { ok = false; break; }
+        s += 1;
+      }
+      if (ok) out.push({ p, s });
     }
     out.sort((a, b) => b.s - a.s || perNascita(a.p, b.p));
     return out.slice(0, limite).map((x) => x.p);
   }
+}
+
+/** Gli anni (compresi) tra cui deve cadere la nascita e la morte di chi si cerca; vuoto = nessun limite. */
+export type FiltriRicerca = { nascitaDa?: number | null; nascitaA?: number | null; morteDa?: number | null; morteA?: number | null };
+
+export function filtriAttivi(f?: FiltriRicerca): boolean {
+  return !!f && [f.nascitaDa, f.nascitaA, f.morteDa, f.morteA].some((x) => x != null);
+}
+
+function negliAnni(data: string, da?: number | null, a?: number | null): boolean {
+  if (da == null && a == null) return true;
+  const y = anno(data);
+  return y != null && (da == null || y >= da) && (a == null || y <= a);
+}
+
+/** Vero se la persona ha nascita e morte dentro gli anni dei filtri (chi non ha l'anno, se c'è un limite, non passa). */
+export function rispettaFiltri(p: Persona, f: FiltriRicerca): boolean {
+  return negliAnni(p.nascita, f.nascitaDa, f.nascitaA) && negliAnni(p.morte, f.morteDa, f.morteA);
 }
 
 export function coppia(a: string, b: string): string {

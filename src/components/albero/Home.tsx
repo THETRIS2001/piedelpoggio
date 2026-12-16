@@ -4,15 +4,25 @@ import { useMemo, useState } from 'react';
 import { useAlbero, link } from './negozio';
 import { CartaPersona, Indice } from './ui';
 import { useNumeroDoppioni } from './Doppioni';
-import { figlioDi } from '../../lib/albero/grafo';
+import { figlioDi, filtriAttivi, type FiltriRicerca } from '../../lib/albero/grafo';
 import { anno } from '../../lib/albero/date';
 import { chiaveCognome } from '../../lib/albero/nomi';
+
+const LIMITE = 120;
 
 export default function Home() {
   const { grafo: g } = useAlbero();
   const nDoppioni = useNumeroDoppioni();
   const [q, setQ] = useState('');
-  const ris = useMemo(() => (g && q.trim().length >= 2 ? g.cerca(q, 60) : []), [g, q]);
+  // gli anni dei filtri come scritti nelle caselle; contano solo se sono anni di 3 o 4 cifre
+  const [fl, setFl] = useState({ nascitaDa: '', nascitaA: '', morteDa: '', morteA: '' });
+  const filtri = useMemo<FiltriRicerca>(() => {
+    const n = (s: string) => (/^\d{3,4}$/.test(s.trim()) ? Number(s) : null);
+    return { nascitaDa: n(fl.nascitaDa), nascitaA: n(fl.nascitaA), morteDa: n(fl.morteDa), morteA: n(fl.morteA) };
+  }, [fl]);
+  const conFiltri = filtriAttivi(filtri);
+  const cerco = q.trim().length >= 2 || conFiltri;
+  const ris = useMemo(() => (g && cerco ? g.cerca(q.trim().length >= 2 ? q : '', LIMITE, filtri) : []), [g, q, filtri, cerco]);
   const stat = useMemo(() => {
     if (!g) return null;
     const anni = [...g.persone.values()].map((p) => anno(p.nascita)).filter((x): x is number => x != null);
@@ -27,11 +37,26 @@ export default function Home() {
       <div className="ab-cerca">
         <label htmlFor="ab-q" className="ab-cerca-t">Cerca una persona</label>
         <input id="ab-q" className="ab-input enorme" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome o cognome, es. Rossi 1850" autoComplete="off" />
+        <details className="ab-altre ab-filtri" open={conFiltri || undefined}>
+          <summary>Filtri{conFiltri ? ' (attivi)' : ''}</summary>
+          <p className="ab-nota">Solo gli anni contano, non il giorno o il mese. Chi non ha la data indicata non compare quando si imposta un limite.</p>
+          {([['nascita', 'Nati', 'nascitaDa', 'nascitaA'], ['morte', 'Morti', 'morteDa', 'morteA']] as const).map(([k, titolo, da, a]) => (
+            <fieldset className="ab-filtri-r" key={k}>
+              <legend>{titolo}</legend>
+              <label><span>dall'anno</span><input className="ab-input" inputMode="numeric" maxLength={4} value={fl[da]} onChange={(e) => setFl({ ...fl, [da]: e.target.value.replace(/\D/g, '') })} placeholder="es. 1850" aria-label={`${titolo}: dall'anno`} /></label>
+              <label><span>all'anno</span><input className="ab-input" inputMode="numeric" maxLength={4} value={fl[a]} onChange={(e) => setFl({ ...fl, [a]: e.target.value.replace(/\D/g, '') })} placeholder="es. 1900" aria-label={`${titolo}: all'anno`} /></label>
+            </fieldset>
+          ))}
+          {(fl.nascitaDa || fl.nascitaA || fl.morteDa || fl.morteA) && (
+            <button type="button" className="ab-btn piccolo" onClick={() => setFl({ nascitaDa: '', nascitaA: '', morteDa: '', morteA: '' })}>Togli i filtri</button>
+          )}
+        </details>
       </div>
 
-      {q.trim().length >= 2 ? (
+      {cerco ? (
         <section className="ab-sez prima">
-          <h2 className="ab-h3">{ris.length ? `${ris.length === 60 ? 'Più di 60' : ris.length} ${ris.length === 1 ? 'persona trovata' : 'persone trovate'}` : 'Nessuno trovato'}</h2>
+          <h2 className="ab-h3">{ris.length ? `${ris.length === LIMITE ? `Più di ${LIMITE}` : ris.length} ${ris.length === 1 ? 'persona trovata' : 'persone trovate'}` : 'Nessuno trovato'}</h2>
+          {ris.length === LIMITE && <p className="ab-nota">Restringi la ricerca con il nome o con i filtri.</p>}
           <div className="ab-griglia">
             {ris.map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}
           </div>

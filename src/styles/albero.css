@@ -229,6 +229,11 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-aiuto summary::before, .ab-altro summary::before, .ab-admin summary::before, .ab-strada summary::before, .ab-altre summary::before { content: "+"; display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border: 2px solid currentColor; border-radius: 3px; font: 700 17px/1 var(--f-text); }
 .ab-aiuto[open] summary::before, .ab-altro[open] summary::before, .ab-admin[open] summary::before, .ab-strada[open] summary::before, .ab-altre[open] summary::before { content: "−"; }
 .ab-aiuto li { margin: .55em 0; }
+.ab-filtri { margin-top: .4em; }
+.ab-filtri .ab-nota { margin: 0 0 .6em; }
+.ab-filtri-r { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin: 0 0 .8em; padding: 0; border: 0; min-width: 0; }
+.ab-filtri-r legend { padding: 0; font: 700 15px/1.3 var(--f-text); }
+.ab-filtri-r label span { display: block; font: italic 13px/1.2 var(--f-text); color: var(--tenue); margin-top: 6px; }
 
 /* ---------- scheda ---------- */
 .ab-testa { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3.4vw, 44px); align-items: center; }
