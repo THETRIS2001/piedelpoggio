@@ -1,6 +1,6 @@
 // Pagina iniziale: una grande casella "cerca una persona", e sotto le strade principali.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link } from './negozio';
 import { CartaPersona, Indice } from './ui';
@@ -10,7 +10,8 @@ import { anno, annoBreve } from '../../lib/albero/date';
 import { chiaveCognome, pulisci } from '../../lib/albero/nomi';
 import type { Persona } from '../../lib/albero/tipi';
 
-const LIMITE = 120;
+/** Quante persone si mostrano per volta: il numero trovato è sempre quello esatto, le altre si aprono con «Mostra altre». */
+const PER_VOLTA = 120;
 const FILTRI_VUOTI = { nascitaDa: '', nascitaA: '', morteDa: '', morteA: '', padre: '', madre: '', coniuge: '' };
 const PARENTI = [['padre', 'Padre'], ['madre', 'Madre'], ['coniuge', 'Coniuge']] as const;
 
@@ -81,7 +82,9 @@ export default function Home() {
   const conFiltri = filtriAttivi(filtri);
   const nome = q.trim().length >= 2 ? q : '';
   const cerco = !!nome || conFiltri;
-  const ris = useMemo(() => (g && cerco ? g.cerca(nome, LIMITE, filtri) : []), [g, nome, filtri, cerco]);
+  const ris = useMemo(() => (g && cerco ? g.trova(nome, filtri) : []), [g, nome, filtri, cerco]);
+  const [mostrate, setMostrate] = useState(PER_VOLTA);
+  useEffect(() => setMostrate(PER_VOLTA), [nome, filtri]);
   // padre, madre e coniuge tra cui scegliere: solo chi lo è di qualcuno che rispetta già il nome e gli altri filtri messi
   const [avanzata, setAvanzata] = useState(false);
   const opzioni = useMemo(() => (g && avanzata ? Object.fromEntries(PARENTI.map(([k]) => [k, g.opzioni(k, nome, filtri)])) as Record<'padre' | 'madre' | 'coniuge', { p: Persona; n: number }[]> : null), [g, avanzata, nome, filtri]);
@@ -120,11 +123,15 @@ export default function Home() {
 
       {cerco ? (
         <section className="ab-sez prima">
-          <h2 className="ab-h3">{ris.length ? `${ris.length === LIMITE ? `Più di ${LIMITE}` : ris.length} ${ris.length === 1 ? 'persona trovata' : 'persone trovate'}` : 'Nessuno trovato'}</h2>
-          {ris.length === LIMITE && <p className="ab-nota">Restringi la ricerca con il nome o con i filtri.</p>}
+          <h2 className="ab-h3">{ris.length ? `${ris.length.toLocaleString('it-IT')} ${ris.length === 1 ? 'persona trovata' : 'persone trovate'}` : 'Nessuno trovato'}</h2>
           <div className="ab-griglia">
-            {ris.map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}
+            {ris.slice(0, mostrate).map((p) => <CartaPersona key={p.id} p={p} g={g} sotto={figlioDi(g, p)} />)}
           </div>
+          {ris.length > mostrate && (
+            <p className="ab-nota">
+              Ne vedi {mostrate.toLocaleString('it-IT')} su {ris.length.toLocaleString('it-IT')}. <button type="button" className="ab-btn piccolo" onClick={() => setMostrate(mostrate + PER_VOLTA)}>Mostra altre {Math.min(PER_VOLTA, ris.length - mostrate)}</button>
+            </p>
+          )}
           <p className="ab-nota">Non c'è? <a href={link('nuova')}>Aggiungila all'albero</a>.</p>
         </section>
       ) : vuoto ? (

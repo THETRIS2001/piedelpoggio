@@ -180,7 +180,8 @@ export class Grafo {
     return this.trova(q, filtri).slice(0, limite);
   }
 
-  private trova(q: string, filtri?: FiltriRicerca, tuttiSeVuoto = false): Persona[] {
+  /** Tutte le persone che rispettano la ricerca (senza limite), le migliori per prime. */
+  trova(q: string, filtri?: FiltriRicerca, tuttiSeVuoto = false): Persona[] {
     // gli anni si prendono dal testo scritto (la pulizia dei nomi toglie le cifre); giorni e mesi scritti non contano
     // una data scritta intera (12/03/1950) vale solo per l'anno
     const testo0 = String(q || '').replace(/\d{1,2}[/.-]\d{1,2}[/.-](\d{3,4})/g, ' $1 ');
