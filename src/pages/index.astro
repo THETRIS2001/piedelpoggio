@@ -321,24 +321,34 @@ const storia = [
 
     <!-- ================================================================ l'albero genealogico: numeri dal vivo, le due funzioni animate
          (senza nomi: solo forme e colori), le famiglie -->
-    <section class="sfuma alb s-monte" id="albero">
+    <section class="alb" id="albero" data-tema="lampone">
       <script type="application/json" id="alb-snap" set:html={JSON.stringify(alb)} />
-      <div class="wrap">
+      <!-- quattro fasce di colore, come le pagine del sito: titolo e foto, numeri, le due funzioni, le famiglie -->
+      <div class="alb-b b-testa"><div class="wrap">
         <div class="alb-head">
           <div>
             <p class="kicker k-g" data-up>L'albero genealogico</p>
-            <h2 class="display h-xl" data-split>Tutti parenti, o quasi</h2>
+            <h2 class="display h-xl" data-split>A chi si fiu?</h2>
+            <p class="lead" data-up>Le famiglie di Piedelpoggio in un unico albero, ricostruito con gli atti degli archivi e con i ricordi. Chiunque può guardarlo, aggiungere una persona o correggere un dato.</p>
           </div>
-          <p class="lead" data-up>Le famiglie di Piedelpoggio in un unico albero, ricostruito con gli atti degli archivi e con i ricordi di chi c'è. Chiunque può guardarlo, aggiungere una persona o correggere un dato.</p>
+          <div class="alb-mucchio">
+            <figure class="alb-foto f1"><span><img src="/home/arc-11-s.webp" width="760" height="547" alt="Un gruppo di uomini del paese con il cappello, in una vecchia foto" loading="lazy" decoding="async" /></span></figure>
+            <figure class="alb-foto f2"><span><img src="/home/arc-08-s.webp" width="760" height="1056" alt="Una donna con la conca sulla testa davanti a una casa, in una vecchia foto" loading="lazy" decoding="async" /></span></figure>
+            <figure class="alb-foto f3"><span><img src="/home/arc-14-s.webp" width="447" height="585" alt="Un pastore con i suoi cani nel bosco, in una vecchia foto" loading="lazy" decoding="async" /></span></figure>
+          </div>
         </div>
+      </div></div>
 
+      <div class="alb-b b-numeri"><div class="wrap">
         <div class="alb-nums">
           <div data-up><b><span data-count={alb.persone} id="alb-n-persone">{alb.persone}</span></b><span>persone nell'albero</span></div>
           <div data-up><b><span data-count={alb.matrimoni} id="alb-n-matrimoni">{alb.matrimoni}</span></b><span>matrimoni</span></div>
           <div data-up><b><span data-count={alb.generazioni} id="alb-n-gen">{alb.generazioni}</span></b><span>generazioni, dalla più lontana a oggi</span></div>
           <div data-up><b><span data-count={alb.anno ?? 1744} data-from="1900" id="alb-n-anno">{alb.anno}</span></b><span>la nascita più lontana</span></div>
         </div>
+      </div></div>
 
+      <div class="alb-b b-demo"><div class="wrap">
         <div class="alb-demo">
           <article class="alb-box">
             <div class="alb-box-t" data-up>
@@ -364,17 +374,23 @@ const storia = [
             </div>
             <div class="alb-scena alb-ven" id="alb-ven" role="img" aria-label="Animazione: il ventaglio degli antenati del ramo più completo dell'albero si apre generazione dopo generazione"></div>
             <div class="alb-giu">
-              <p class="alb-nota" id="alb-ven-nota"><span>{albVen ? `${albVen.trovati} antenati ritrovati in ${albVen.G} generazioni, nel ventaglio più completo dell'albero` : "Ogni spicchio è un antenato"}</span></p>
+              <p class="alb-nota" id="alb-ven-nota"><span>{albVen ? `${albVen.trovati} antenati ritrovati in ${albVen.G} generazioni` : "Ogni spicchio è un antenato"}</span></p>
             </div>
             <div class="alb-cta" data-up><a class="btn" href="/info/albero">Cerca i tuoi antenati</a></div>
           </article>
         </div>
+      </div></div>
 
+      <div class="alb-b b-fam"><div class="wrap">
         <div class="alb-fam-w">
           <div class="alb-fam-t">
             <p class="kicker k-g" data-up>Le famiglie</p>
             <h3 class="display h-l" data-up><span data-count={albFam.length} id="alb-n-fam">{albFam.length}</span> famiglie</h3>
             <p data-up>Tante quanti i cognomi: quelle di sempre e quelle arrivate con i matrimoni. Tocca un cognome per vedere la sua famiglia.</p>
+            <div class="alb-mucchio basso">
+              <figure class="alb-foto f4"><span><img src="/home/arc-04-s.webp" width="760" height="509" alt="Donne del paese attorno a un tavolo, in una vecchia foto" loading="lazy" decoding="async" /></span></figure>
+              <figure class="alb-foto f5"><span><img src="/home/arc-03-s.webp" width="760" height="1075" alt="Un gruppo di ragazze e ragazzi sulle rocce, in una vecchia foto" loading="lazy" decoding="async" /></span></figure>
+            </div>
           </div>
           <div>
             <ol class="alb-fam" id="alb-fam">
@@ -396,7 +412,7 @@ const storia = [
           <a class="btn" href="/info/albero">Apri l'albero genealogico</a>
           <a class="btn line-w" href="/info/albero#/famiglie">Tutte le famiglie</a>
         </div>
-      </div>
+      </div></div>
     </section>
 
     <!-- ================================================================ l'estate -->

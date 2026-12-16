@@ -9,6 +9,8 @@ type Dati = { v?: number; persone: number; matrimoni: number; generazioni: numbe
 
 const NS = "http://www.w3.org/2000/svg";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Con «animazioni ridotte» (impostazione del computer) restano solo i movimenti leggeri: la linea che si disegna,
+// le persone che si accendono, le dissolvenze. Niente rotazioni, salti o ingrandimenti.
 const crea = <K extends keyof SVGElementTagNameMap>(tag: K, attr: Record<string, string | number> = {}, padre?: Element) => {
   const el = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attr)) el.setAttribute(k, String(v));
@@ -70,6 +72,19 @@ function avvia(sez: HTMLElement) {
       io.observe(lista);
     }
   }
+
+  // ---------------------------------------------------------------- le foto d'epoca: si sviluppano entrando, una dopo l'altra
+  const ioFoto = new IntersectionObserver((es) => {
+    let k = 0;
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      const el = e.target as HTMLElement;
+      el.style.setProperty("--dl", (k++ * 0.25).toFixed(2) + "s");
+      el.classList.add("in");
+      ioFoto.unobserve(el);
+    }
+  }, { rootMargin: "0px 0px -10% 0px" });
+  sez.querySelectorAll<HTMLElement>(".alb-foto").forEach((el) => ioFoto.observe(el));
 
   // ---------------------------------------------------------------- le animazioni
   const parEl = document.getElementById("alb-par");
@@ -361,27 +376,16 @@ function scenaParentela(box: HTMLElement) {
     titolo.textContent = t.t;
     sotto.textContent = t.s;
 
-    if (reduce) {
-      via.style.strokeDasharray = "";
-      via.style.strokeDashoffset = "";
-      via.setAttribute("opacity", "1");
-      for (const e of eventi) e.p.forEach((p) => p.el?.classList.add(e.cls));
-      c.a.el?.classList.add("punta");
-      c.b.el?.classList.add("punta");
-      passi.forEach((li) => li.classList.add("on"));
-      return;
-    }
-
     let k = 0;
     const o = { d: 0 };
     tl = gsap.timeline({ onComplete: () => esempio() });
     tl.set(via, { attr: { opacity: 1 }, strokeDasharray: `${L} ${L}`, strokeDashoffset: L })
-      .set([titolo, sotto], { opacity: 0, yPercent: 30 })
+      .set([titolo, sotto], { opacity: 0, yPercent: reduce ? 0 : 30 })
       .call(() => passo(0))
       .call(() => (c!.a.el?.classList.add("punta"), c!.b.el?.classList.add("punta")), [], 0.05);
     anelli.forEach((a, i) => {
       const p = i ? c!.b : c!.a;
-      tl!.fromTo(a, { attr: { opacity: 0.9 }, scale: 1 }, { attr: { opacity: 0 }, scale: 2.1, svgOrigin: `${p.x} ${p.y}`, duration: 1.1, ease: "power2.out", repeat: 1 }, 0.05);
+      tl!.fromTo(a, { attr: { opacity: 0.9 }, scale: 1 }, { attr: { opacity: 0 }, scale: reduce ? 1 : 2.1, svgOrigin: `${p.x} ${p.y}`, duration: 1.1, ease: "power2.out", repeat: 1 }, 0.05);
     });
     tl.call(() => passo(1), [], 0.75)
       .set(sc, { attr: { opacity: 1 } }, 0.8)
@@ -413,7 +417,6 @@ function scenaParentela(box: HTMLElement) {
   }
 
   function entra(linee: SVGPathElement) {
-    if (reduce) return esempio(true);
     const nodi = persone.slice().sort((a, b) => a.g - b.g || a.x - b.x).map((p) => p.el!);
     gsap.set(nodi, { opacity: 0 });
     gsap.fromTo(linee, { opacity: 0 }, { opacity: 1, duration: 1.8, ease: "power1.inOut" });
@@ -440,7 +443,7 @@ function scenaParentela(box: HTMLElement) {
     tl?.kill();
     parti();
   }).observe(box);
-  box.addEventListener("click", () => costruito && !reduce && esempio());
+  box.addEventListener("click", () => costruito && esempio());
   return {};
 }
 
@@ -449,26 +452,34 @@ function scenaParentela(box: HTMLElement) {
 // poi gli spicchi si colorano generazione dopo generazione; poi si accendono a turno le famiglie che tornano di più
 // e gli antenati che compaiono più volte.
 // ==================================================================================================================
-const COLORI = ["#7cc6f4", "#f1b54a", "#f5f3ee", "#e8836f", "#9ccaa2", "#b9a4e0"];
-const ALTRO = "rgba(245,243,238,.42)";
-const VUOTO = "rgba(245,243,238,.045)";
-const MONTE = "#1d3350";
+// i colori li dà la sezione (variabili --alb-f1…f6 in home.css): le sei famiglie più presenti, poi un colore per le altre
+const colore = (f: number) => (!f ? "var(--alb-vuoto)" : f <= 6 ? `var(--alb-f${f})` : "var(--alb-altro)");
+const bordo = (f: number) => (f ? "var(--alb-bg)" : "var(--alb-vuoto-b)");
 
 function scenaVentaglio(box: HTMLElement, nota: HTMLElement | null) {
   let v: Ven | null = null, firma = "";
   let svg: SVGSVGElement | null = null;
   let spicchi: { el: SVGPathElement; g: number; k: number; f: number; rip: boolean; a0: number }[] = [];
+  // ogni generazione sta in un gruppo con il suo taglio: il taglio gira da sinistra a destra e scopre gli spicchi,
+  // che restano fermi al loro posto (niente pezzi che volano fuori dal semicerchio)
+  let anelli: { gr: SVGGElement; taglio: SVGPathElement }[] = [];
+  const uid = Math.random().toString(36).slice(2, 7);
+  const RT = 104;
+  const fetta = (t: number) =>
+    t <= 0.001
+      ? "M0,0Z"
+      : `M0,0L${-RT},0A${RT},${RT} 0 0 1 ${(RT * Math.cos(-Math.PI + t)).toFixed(2)},${(RT * Math.sin(-Math.PI + t)).toFixed(2)}Z`;
   let aperto = false, inVista = false;
   let tl: gsap.core.Timeline | null = null;
-  const colore = (f: number) => (f ? COLORI[f - 1] || ALTRO : VUOTO);
 
   function scrivi(testo: string, subito = false) {
     if (!nota) return;
     const s = nota.querySelector("span") || nota.appendChild(document.createElement("span"));
-    if (subito || reduce) return void (s.textContent = testo);
-    gsap.to(s, { opacity: 0, y: -8, duration: 0.3, ease: "power1.in", onComplete: () => {
+    if (subito) return void (s.textContent = testo);
+    const y = reduce ? 0 : 10;
+    gsap.to(s, { opacity: 0, y: -y * 0.8, duration: 0.3, ease: "power1.in", onComplete: () => {
       s.textContent = testo;
-      gsap.fromTo(s, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" });
+      gsap.fromTo(s, { opacity: 0, y }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" });
     } });
   }
   const volte = (n: number, uno: string, piu: string) => (n === 1 ? uno : piu);
@@ -479,23 +490,32 @@ function scenaVentaglio(box: HTMLElement, nota: HTMLElement | null) {
     svg = crea("svg", { viewBox: "-102 -102 204 106", preserveAspectRatio: "xMidYMax meet", "aria-hidden": "true" }, box) as SVGSVGElement;
     const R = 100, r0 = 13, w = (R - r0) / v.G;
     spicchi = [];
+    anelli = [];
+    const defs = crea("defs", {}, svg);
     for (let g = 1; g <= v.G; g++) {
       const n = 2 ** g, ra = r0 + (g - 1) * w, rb = ra + w, rip = new Set(v.r[g - 1] || []);
+      const cp = crea("clipPath", { id: `alb-ven-${uid}-${g}` }, defs);
+      const taglio = crea("path", { d: fetta(aperto ? Math.PI : 0) }, cp) as SVGPathElement;
+      const gr = crea("g", aperto ? {} : { "clip-path": `url(#alb-ven-${uid}-${g})` }, svg) as SVGGElement;
+      anelli.push({ gr, taglio });
       for (let k = 0; k < n; k++) {
         const a0 = -Math.PI + (k * Math.PI) / n, a1 = a0 + Math.PI / n;
         const P = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`;
         const d = `M${P(rb, a0)}A${r1(rb)},${r1(rb)} 0 0 1 ${P(rb, a1)}L${P(ra, a1)}A${r1(ra)},${r1(ra)} 0 0 0 ${P(ra, a0)}Z`;
         const f = v.s[g - 1]?.[k] || 0;
-        const el = crea("path", { d }, svg) as SVGPathElement;
-        el.style.fill = VUOTO;
-        el.style.stroke = f ? MONTE : "rgba(245,243,238,.1)";
+        const el = crea("path", { d }, gr) as SVGPathElement;
+        el.style.fill = colore(f);
+        el.style.fillOpacity = f ? "0" : "1";
+        el.style.stroke = bordo(f);
         el.style.strokeWidth = f ? ".55" : ".35";
         spicchi.push({ el, g, k, f, rip: rip.has(k), a0 });
       }
     }
     // al centro la persona: un mezzo tondo chiaro con l'arco del sito
-    crea("path", { d: `M${-r0 + 1.5},0A${r0 - 1.5},${r0 - 1.5} 0 0 1 ${r0 - 1.5},0Z`, fill: "var(--calce)" }, svg);
-    crea("path", { d: "M-2.6,-1.2V-6.2A2.6,2.6 0 0 1 2.6,-6.2V-1.2Z", fill: "var(--monte)" }, svg);
+    const tondo = crea("path", { d: `M${-r0 + 1.5},0A${r0 - 1.5},${r0 - 1.5} 0 0 1 ${r0 - 1.5},0Z` }, svg);
+    tondo.style.fill = "var(--alb-fg)";
+    const arco = crea("path", { d: "M-2.6,-1.2V-6.2A2.6,2.6 0 0 1 2.6,-6.2V-1.2Z" }, svg);
+    arco.style.fill = "var(--alb-bg)";
   }
 
   type Fase = { testo: string; scelti: ((s: (typeof spicchi)[number]) => boolean) | null; rip?: boolean };
@@ -527,11 +547,11 @@ function scenaVentaglio(box: HTMLElement, nota: HTMLElement | null) {
         duration: 0.7,
         ease: "power2.inOut",
       }, t0);
-      tl!.to(els, {
-        stroke: (j: number) => (fase.rip && spicchi[j].rip ? "#ffffff" : spicchi[j].f ? MONTE : "rgba(245,243,238,.1)"),
-        strokeWidth: (j: number) => (fase.rip && spicchi[j].rip ? 1.3 : spicchi[j].f ? 0.55 : 0.35),
-        duration: 0.5,
-      }, t0);
+      tl!.call(() => spicchi.forEach((s) => {
+        const acceso = !!fase.rip && s.rip;
+        s.el.style.stroke = acceso ? "var(--alb-punta)" : bordo(s.f);
+        s.el.style.strokeWidth = acceso ? "1.3" : s.f ? ".55" : ".35";
+      }), [], t0);
     });
     tl.set({}, {}, ff.length * 4.2);
     if (!inVista) tl.pause();
@@ -542,24 +562,28 @@ function scenaVentaglio(box: HTMLElement, nota: HTMLElement | null) {
     aperto = true;
     const noti = spicchi.filter((s) => s.f).sort((a, b) => a.g - b.g || a.k - b.k);
     if (reduce) {
-      noti.forEach((s) => (s.el.style.fill = colore(s.f)));
-      scrivi(fasi()[0]?.testo || "", true);
-      return;
+      // con «animazioni ridotte»: niente giro, gli anelli compaiono uno dopo l'altro, dal centro
+      anelli.forEach((a) => a.gr.removeAttribute("clip-path"));
+      gsap.fromTo(anelli.map((a) => a.gr), { opacity: 0 }, { opacity: 1, duration: 0.6, stagger: 0.12 });
+    } else {
+      // il ventaglio si apre: il taglio di ogni anello gira da sinistra a destra, prima quelli vicini al centro
+      anelli.forEach((a, i) => {
+        const o = { t: 0 };
+        gsap.to(o, {
+          t: Math.PI,
+          duration: 1.5,
+          delay: i * 0.09,
+          ease: "power3.inOut",
+          onUpdate: () => a.taglio.setAttribute("d", fetta(o.t)),
+          onComplete: () => a.gr.removeAttribute("clip-path"),
+        });
+      });
     }
-    // il ventaglio chiuso sta tutto sul lato sinistro: ogni spicchio ruota al suo posto, i più lontani fanno più strada
-    gsap.fromTo(spicchi.map((s) => s.el), { rotation: (j: number) => (-(spicchi[j].a0 + Math.PI) * 180) / Math.PI, opacity: 0 }, {
-      rotation: 0,
-      opacity: 1,
-      svgOrigin: "0 0",
-      duration: 1.7,
-      ease: "power3.inOut",
-      stagger: (j: number) => (spicchi[j].g - 1) * 0.05,
-    });
     gsap.to(noti.map((s) => s.el), {
-      fill: (j: number) => colore(noti[j].f),
+      fillOpacity: 1,
       duration: 0.45,
       ease: "power1.out",
-      delay: 1.5,
+      delay: reduce ? 0.9 : 1.1,
       stagger: { each: Math.min(0.025, 1.6 / Math.max(noti.length, 1)) },
       onComplete: giro,
     });
@@ -581,12 +605,9 @@ function scenaVentaglio(box: HTMLElement, nota: HTMLElement | null) {
       tl?.kill();
       disegna();
       if (eraAperto) {
-        spicchi.forEach((s) => s.f && (s.el.style.fill = colore(s.f)));
+        spicchi.forEach((s) => (s.el.style.fillOpacity = "1"));
         giro();
-      } else {
-        if (!reduce) gsap.set(spicchi.map((s) => s.el), { opacity: 0 });
-        if (inVista) apri();
-      }
+      } else if (inVista) apri();
     },
   };
 }
