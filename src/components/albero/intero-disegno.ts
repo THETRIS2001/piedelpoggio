@@ -224,7 +224,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const lw = (id: string) => celle.get(id)!.w, lh = (id: string) => celle.get(id)!.h;
   // 1) generazioni: genitore = -1, figlio = +1, coniuge = stessa riga (per ogni gruppo collegato)
   const gen = generazioni(g, S, fuoco);
-  prog(0.03);
+  prog(0.005);
 
   // 2) unità: una persona con i suoi coniugi accanto (marito a sinistra)
   const unita: Unita[] = [];
@@ -266,7 +266,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     }
   }
 
-  prog(0.05);
+  prog(0.01);
   // 3) ogni coppia ha UNA famiglia d'origine in cui sta disegnata (quella del marito, o quella che porta
   //    alla persona scelta); i figli stanno tutti sotto i genitori, a blocchi che non si mescolano
   const anniU = (u: Unita) => Math.min(...u.membri.map((m) => g.annoNascita(g.get(m)!, true) ?? 9999));
@@ -294,7 +294,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     l.sort((x, y) => fam(x).localeCompare(fam(y)) || anniU(x) - anniU(y));
   }
 
-  prog(0.06);
+  prog(0.02);
   // 4) disposizione a blocchi: ogni sotto-albero ha un contorno (dove comincia e dove finisce ciascuna riga) e si
   //    accosta al vicino il più possibile, con poco spazio tra fratelli e più spazio tra famiglie diverse
   const NG = Math.max(0, ...unita.map((u) => u.gen)) + 1;
@@ -455,16 +455,28 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   if (passo) ordineR.sort((a, b) => chiave(a) - chiave(b));
   const posa = (u: Unita, x: number) => { u.x = x; (figliT.get(u.n) || []).forEach((c) => posa(c, x + rel.get(c.n)!)); };
   // l'avanzamento dentro la disposizione: ogni modo ha la sua fetta (0.06–0.90), e dentro il modo ogni disposizione completa la sua
-  let modoDa = 0.06, modoAmp = 0.84, daT = 0.06, aT = 0.9;
-  const fase = (k: number, n: number) => { daT = modoDa + (modoAmp * k) / n; aT = modoDa + (modoAmp * (k + 1)) / n; };
+  // (pesi e giri attesi misurati sull'albero del paese: la prima passata è la più lunga, le altre sempre meno; la barra così
+  // sale di pari passo con il tempo che passa invece di fermarsi a metà)
+  const PESI = [0.33, 0.29, 0.21, 0.17], GIRI_ATTESI = [20, 19, 15, 12];
+  let modoDa = 0.02, modoAmp = 0.96, daT = 0.02, aT = 0.98, fetta = -1, scalaGiri = 1;
+  const fase = (k: number, n: number) => {
+    const da = n === 4 ? PESI.slice(0, k).reduce((x, y) => x + y, 0) : k / n;
+    const a = n === 4 ? da + PESI[k] : (k + 1) / n;
+    daT = modoDa + modoAmp * da; aT = modoDa + modoAmp * a; fetta = n === 4 ? k : -1;
+  };
   const sub = (s: number) => prog(daT + (aT - daT) * s);
+  /** Quanta parte della passata è fatta dopo `x` giri di riordino: in proporzione ai giri attesi, poi sempre più piano. */
+  const quanto = (x: number) => {
+    const E = (fetta >= 0 ? GIRI_ATTESI[fetta] : 15) * scalaGiri;
+    return x < E ? (0.97 * x) / E : 1 - (0.03 * E) / x;
+  };
   const disponiTutto = () => {
     rel.clear();
     // ogni ramo da solo: il suo contorno e la posizione interna di ogni coppia
     const contorni = new Map<number, Contorno>();
     const dentro = new Map<number, number>();
     for (const r of ordineR) { contorni.set(r.n, disponi(r)); posa(r, 0); }
-    sub(0.2);
+    sub(0.04);
     for (const u of unita) dentro.set(u.n, u.x + u.w / 2);
     // i legami tra rami: una coppia e i genitori di uno dei due, che stanno in un altro ramo (a gruppi di 4 numeri)
     const R = ordineR.length, rami = [...ordineR], cont = rami.map((r) => contorni.get(r.n)!);
@@ -516,11 +528,13 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     let ord = rami.map((_, i) => i), migliore = accostaRami(ord, Infinity)!;
     const rifFr = new Float64Array((R + 1) * NG), rifOff = new Float64Array(R), rifMin = new Float64Array(R + 1), rifMax = new Float64Array(R + 1);
     const diverso = new Uint8Array(NG);
+    let xGiri = 0;
     for (let giro = 0; giro < 30 && R > 1 && !passo; giro++) {
       let cambiato = false;
       for (let i = 0; i < R; i++) {
         // di quanto si è fatto: una scala che tende a 1 man mano che i giri si ripetono (quanti ne servano non si sa prima)
-        sub(0.2 + 0.78 * (1 - 1 / (1 + giro + i / R)));
+        xGiri = giro + i / R;
+        sub(0.04 + 0.95 * quanto(xGiri));
         const r = ord[i], senza = ord.filter((_, k) => k !== i), n = senza.length;
         // gli altri rami da soli, uno dopo l'altro: il bordo dopo ognuno, dove sta ognuno, e il minimo e il massimo da lì in avanti
         lavoro.fill(-Infinity);
@@ -575,6 +589,8 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
       }
       if (!cambiato) break;
     }
+    // quanti giri ci sono voluti nella prima passata dice quanti ne serviranno nelle altre
+    if (fetta === 0) scalaGiri = Math.min(2, Math.max(0.5, xGiri / GIRI_ATTESI[0]));
     accostaRami(ord, Infinity);
     ordineR.splice(0, R, ...ord.map((i) => rami[i]));
     ord.forEach((i) => posa(rami[i], off[i]));
@@ -631,7 +647,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   let scelta: { costo: number[]; x: number[]; membri: string[][] } | null = null;
   const listaModi = passo ? ['linee' as const] : modi;
   for (const [mi, m] of listaModi.entries()) {
-    modoDa = 0.06 + (0.84 * mi) / listaModi.length; modoAmp = 0.84 / listaModi.length;
+    modoDa = 0.02 + (0.96 * mi) / listaModi.length; modoAmp = 0.96 / listaModi.length; scalaGiri = 1;
     modoFigli = m;
     const costo = disponiNelModo();
     if (!scelta || meglio(costo, scelta.costo)) scelta = { costo, x: unita.map((u) => u.x), membri: unita.map((u) => [...u.membri]) };
@@ -639,7 +655,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   unita.forEach((u, i) => { u.x = scelta!.x[i]; u.membri = scelta!.membri[i]; });
   const gens = [...new Set(unita.map((u) => u.gen))].sort((a, b) => a - b);
 
-  prog(0.9);
+  prog(0.98);
   // 5) famiglie (genitori → figli): ognuna ha la sua linea orizzontale; se due linee si toccherebbero,
   //    vanno ad altezze diverse, e lo spazio tra le generazioni cresce quanto serve
   const posX = new Map<string, number>();
@@ -776,11 +792,11 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     }
     tratti.push({ ls: segnaVerticali(ls, f), f, da: f.gp, a: Math.max(...f.figli.map((c) => gen.get(c)!)) });
   }
-  prog(0.93);
+  prog(0.985);
   const archi = tratti.map((t) => ({ d: disegna(t.ls, t.f), c: t.f.c, da: t.da, a: t.a }));
-  prog(0.97);
-  for (const [c, ls, f] of percorsi) { lineaFiglio[c] = disegna(ls, f); coloreFiglio[c] = f.c; }
   prog(0.99);
+  for (const [c, ls, f] of percorsi) { lineaFiglio[c] = disegna(ls, f); coloreFiglio[c] = f.c; }
+  prog(0.995);
   // più mogli (o mariti): chi non sta accanto alla persona al centro è legato a lei da un ponte sopra le carte, che scavalca
   // le altre; ha il colore dei figli di quella coppia (che partono dalla moglie), o il grigio dei matrimoni se non ne hanno
   let sopraMin = -H / 2 - 30;
