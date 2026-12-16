@@ -1,17 +1,66 @@
 // Pagina iniziale: una grande casella "cerca una persona", e sotto le strade principali.
 
 import { useMemo, useState } from 'react';
+import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link } from './negozio';
 import { CartaPersona, Indice } from './ui';
 import { useNumeroDoppioni } from './Doppioni';
 import { figlioDi, filtriAttivi, nomeCompleto, type FiltriRicerca } from '../../lib/albero/grafo';
 import { anno, annoBreve } from '../../lib/albero/date';
-import { chiaveCognome } from '../../lib/albero/nomi';
+import { chiaveCognome, pulisci } from '../../lib/albero/nomi';
 import type { Persona } from '../../lib/albero/tipi';
 
 const LIMITE = 120;
 const FILTRI_VUOTI = { nascitaDa: '', nascitaA: '', morteDa: '', morteA: '', padre: '', madre: '', coniuge: '' };
 const PARENTI = [['padre', 'Padre'], ['madre', 'Madre'], ['coniuge', 'Coniuge']] as const;
+
+/**
+ * Padre, madre o coniuge nella ricerca avanzata: si scrive e sotto compaiono i suggerimenti, solo tra chi va bene con il
+ * nome e con gli altri filtri già messi (`opzioni`). Scelto uno, resta scritto con il pulsante per toglierlo.
+ */
+function CampoParente({ g, titolo, valore, opzioni, onScegli }: { g: Grafo; titolo: string; valore: string; opzioni: { p: Persona; n: number }[]; onScegli: (id: string) => void }) {
+  const [testo, setTesto] = useState('');
+  const [aperto, setAperto] = useState(false);
+  const scelto = valore ? g.get(valore) : null;
+  const trovati = useMemo(() => {
+    const t = pulisci(testo).split(' ').filter(Boolean);
+    return opzioni.filter(({ p }) => {
+      const parole = (g.ricerca.get(p.id) || '').split(' ');
+      return t.every((w) => parole.some((pw) => pw.startsWith(w)));
+    });
+  }, [opzioni, testo, g]);
+  const DI_PIU = 8;
+  if (scelto) {
+    return (
+      <div className="ab-filtri-p">
+        <span>{titolo}</span>
+        <CartaPersona p={scelto} g={g} piccola statica sotto={figlioDi(g, scelto)}>
+          <button type="button" className="ab-btn piccolo" onClick={() => { onScegli(''); setTesto(''); }} aria-label={`Togli ${titolo.toLowerCase()}`}>Togli</button>
+        </CartaPersona>
+      </div>
+    );
+  }
+  return (
+    <div className="ab-filtri-p">
+      <label>
+        <span>{titolo}</span>
+        <input className="ab-input" type="search" value={testo} autoComplete="off" placeholder={`Scrivi il nome del ${titolo.toLowerCase()}…`}
+          onChange={(e) => { setTesto(e.target.value); setAperto(true); }} onFocus={() => setAperto(true)} onBlur={() => setAperto(false)} />
+      </label>
+      {aperto && (
+        // mousedown non toglie il fuoco dalla casella: così il tocco su un suggerimento arriva prima che l'elenco si chiuda
+        <div className="ab-scegli-lista" onMouseDown={(e) => e.preventDefault()}>
+          {trovati.slice(0, DI_PIU * 4).map(({ p, n }) => (
+            <CartaPersona key={p.id} p={p} g={g} piccola sotto={[figlioDi(g, p), `${n} ${n === 1 ? 'persona trovata' : 'persone trovate'}`].filter(Boolean).join(' · ')}
+              onClick={() => { onScegli(p.id); setTesto(''); setAperto(false); }} />
+          ))}
+          {trovati.length > DI_PIU * 4 && <p className="ab-nota">Altri {trovati.length - DI_PIU * 4}: scrivi per restringere.</p>}
+          {!trovati.length && <p className="ab-nota">{opzioni.length ? `Nessun ${titolo.toLowerCase()} con «${testo}» va bene con i filtri messi.` : 'Nessuno va bene con i filtri messi.'}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Home() {
   const { grafo: g } = useAlbero();
@@ -55,15 +104,7 @@ export default function Home() {
             </fieldset>
           ))}
           {PARENTI.map(([k, titolo]) => (
-            <label className="ab-filtri-p" key={k}>
-              <span>{titolo}</span>
-              <select className="ab-input" value={fl[k]} onChange={(e) => setFl({ ...fl, [k]: e.target.value })} aria-label={titolo}>
-                <option value="">{opzioni ? (opzioni[k].length ? 'Chiunque' : 'Nessuno va bene con i filtri messi') : 'Chiunque'}</option>
-                {opzioni?.[k].map(({ p, n }) => (
-                  <option key={p.id} value={p.id}>{nomeCompleto(p)}{p.nascita || p.morte ? ` (${annoBreve(p.nascita) || '?'}–${annoBreve(p.morte)})` : ''} · {n}</option>
-                ))}
-              </select>
-            </label>
+            <CampoParente key={k} g={g} titolo={titolo} valore={fl[k]} opzioni={opzioni?.[k] ?? []} onScegli={(id) => setFl({ ...fl, [k]: id })} />
           ))}
           {conFiltri && <button type="button" className="ab-btn piccolo" onClick={() => setFl(FILTRI_VUOTI)}>Togli i filtri</button>}
         </details>
