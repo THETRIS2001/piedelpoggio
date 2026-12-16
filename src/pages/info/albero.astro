@@ -6,13 +6,46 @@ import PageLayout from "../../layouts/PageLayout.astro";
 import PageHero from "../../components/site/PageHero.astro";
 import App from "../../components/albero/App.tsx";
 import "../../styles/albero.css";
+import albRiserva from "../../data/albero-riepilogo.json";
+
+// i numeri sotto il titolo: presi al momento della pubblicazione (poi la pagina chiede quelli di adesso)
+let alb: typeof albRiserva = albRiserva;
+try {
+  const r = await fetch("https://piedelpoggio.org/api/albero/riepilogo", { signal: AbortSignal.timeout(8000) });
+  if (r.ok) {
+    const j = await r.json();
+    if (j && j.persone > 0 && Array.isArray(j.famiglie)) alb = j;
+  }
+} catch {}
+
+// «Come funziona», in testata sopra il pulsante: le parole chiave evidenziate come con l'evidenziatore
+const come = [
+  { i: "matita", t: "Chiunque può aggiungere e correggere.", h: "Ogni modifica viene registrata con il nome di chi la fa: subito dopo compare <mark>«Annulla»</mark>, e in ogni caso l'amministratore può sempre rimettere le cose come prima." },
+  { i: "data", t: "Le date incerte vanno bene:", h: "scrivi <mark>solo l'anno</mark>, o scegli <mark>«più o meno»</mark>." },
+  { i: "donna", t: "Le donne", h: "si inseriscono con il <mark>cognome da nubile</mark> (quello del padre)." },
+  { i: "omonimi", t: "Stesso nome e cognome?", h: "In paese capita spesso (i nipoti prendevano il nome dei nonni). Il sito confronta anni, genitori, coniugi e figli e ti dice se <mark>probabilmente è la stessa persona</mark> o no." },
+  { i: "foto", t: "Le foto", h: "si caricano dalla <mark>scheda di una persona</mark>: anche vecchie foto di gruppo e atti di nascita o di matrimonio." },
+];
+const icone: Record<string, string> = {
+  matita: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  data: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  donna: '<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>',
+  omonimi: '<circle cx="8.5" cy="8" r="3.2"/><circle cx="16" cy="8" r="3.2"/><path d="M3 20c.6-3.4 2.9-5.3 5.5-5.3S13.4 16.6 14 20M12.4 15.3c1-.4 2.2-.6 3.6-.6 2.6 0 4.9 1.9 5.5 5.3"/>',
+  foto: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7l1.5-3h4l1.5 3"/><circle cx="12" cy="13.5" r="3.5"/>',
+};
+// la composizione di foto d'epoca, come nella home: stampe con gli angolini da album
+const album = [
+  { src: "/home/arc-02-s.webp", w: 760, h: 1102, alt: "Una processione di donne del paese, in una vecchia foto", c: "pa" },
+  { src: "/home/arc-10-s.webp", w: 448, h: 584, alt: "Ragazzi del paese in posa davanti alla torre della chiesa, in una vecchia foto", c: "pb" },
+  { src: "/albero/famiglia.webp", w: 852, h: 530, alt: "Una vecchia foto di famiglia: tre generazioni in posa nello studio del fotografo", c: "pc" },
+];
 
 const foto = [
-  { src: "/albero/nonni.webp", w: 566, h: 747, alt: "Un uomo col cappello e una donna con lo scialle, in posa davanti a una casa", r: -3 },
-  { src: "/albero/bambini.webp", w: 566, h: 739, alt: "Due bambini col grembiule bianco davanti a un muro di pietra", r: 2.5 },
-  { src: "/albero/ragazzi.webp", w: 566, h: 359, alt: "Cinque ragazzi e una ragazza in posa nel prato davanti a una casa", r: -1.5 },
-  { src: "/albero/ragazze.webp", w: 566, h: 824, alt: "Quattro ragazze in un prato, con le pecore dietro", r: 3 },
-  { src: "/albero/gruppo.webp", w: 566, h: 436, alt: "Un grande gruppo di giovani del paese in una vecchia foto", r: -2 },
+  { src: "/albero/gruppo.webp", w: 566, h: 436, alt: "Un grande gruppo di giovani del paese in una vecchia foto", r: -3, p: [2, 14, 32], m: [0, 3, 62], z: 1, v: 0.5 },
+  { src: "/albero/nonni.webp", w: 566, h: 747, alt: "Un uomo col cappello e una donna con lo scialle, in posa davanti a una casa", r: 4, p: [26, 40, 20], m: [4, 33, 42], z: 3, v: 1.3 },
+  { src: "/albero/ragazzi.webp", w: 566, h: 359, alt: "Cinque ragazzi e una ragazza in posa nel prato davanti a una casa", r: -2, p: [40, 2, 32], m: [40, 47, 58], z: 2, v: 0.8 },
+  { src: "/albero/bambini.webp", w: 566, h: 739, alt: "Due bambini col grembiule bianco davanti a un muro di pietra", r: -4.5, p: [60, 42, 19], m: [20, 61, 40], z: 4, v: 1.6 },
+  { src: "/albero/ragazze.webp", w: 566, h: 824, alt: "Quattro ragazze in un prato, con le pecore dietro", r: 3, p: [77, 8, 21], m: [58, 0, 40], z: 2, v: 1 },
 ];
 ---
 <PageLayout
@@ -20,14 +53,30 @@ const foto = [
   description="L'albero genealogico di Piedelpoggio: le famiglie del paese dal Seicento a oggi, costruito insieme dai paesani. Cerca i tuoi antenati e scopri come siete parenti."
   theme="prato"
 >
-  <PageHero
-    title={"Albero\ngenealogico"}
-    fitw="58%"
-    dark
-    cut={{ src: "cut-albero-famiglia", alt: "Una vecchia foto di famiglia: tre generazioni in posa nello studio del fotografo", ws: [551, 945], h: "46vh", w: "90vw" }}
-  >
+  <PageHero title={"Albero\ngenealogico"} fitw="58%" dark libero>
+    <div class="alb-come">
+      <p class="kicker k-acc" data-up>Come funziona</p>
+      <ul>
+        {come.map((c, n) => (
+          <li style={`--n:${n}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icone[c.i]} />
+            <p><b>{c.t}</b> <Fragment set:html={c.h} /></p>
+          </li>
+        ))}
+      </ul>
+    </div>
     <div class="btns mt-m" data-up>
       <a class="btn down" href="#albero">Apri l'albero</a>
+    </div>
+    <p class="ph-stat" slot="sotto">
+      <span><b data-n={alb.persone} id="ph-n-persone">{alb.persone.toLocaleString("it-IT")}</b> persone</span>
+      <span><b data-n={alb.famiglie.length} id="ph-n-fam">{alb.famiglie.length}</b> famiglie</span>
+      <span class="ph-anno"><i>dal</i> <b data-n={alb.anno ?? 1744} data-from="1900" data-anno id="ph-n-anno">{alb.anno}</b> <i class="tel">la nascita più lontana</i></span>
+    </p>
+    <div class="ph-album" slot="art">
+      {album.map((f) => (
+        <figure class:list={["ph-foto", f.c]}><span><img src={f.src} width={f.w} height={f.h} alt={f.alt} decoding="async" /></span></figure>
+      ))}
     </div>
   </PageHero>
 
@@ -43,9 +92,9 @@ const foto = [
       <p class="kicker k-acc" data-up>Come eravamo</p>
       <h2 class="alb-eravamo-t" data-split>Dietro ogni nome, una faccia</h2>
       <p class="alb-eravamo-p" data-up>Hai vecchie foto di famiglia, atti di battesimo o di matrimonio? Caricali nella scheda della persona: restano nell'albero per chi verrà dopo.</p>
-      <div class="alb-polaroid" data-stagger>
+      <div class="alb-tavolo">
         {foto.map((f) => (
-          <figure style={`--r:${f.r}deg`}>
+          <figure data-v={f.v} style={`--r:${f.r}deg;--x:${f.p[0]}%;--y:${f.p[1]}%;--w:${f.p[2]}%;--mx:${f.m[0]}%;--my:${f.m[1]}%;--mw:${f.m[2]}%;--z:${f.z}`}>
             <img src={f.src} width={f.w} height={f.h} alt={f.alt} loading="lazy" decoding="async" />
           </figure>
         ))}
@@ -55,6 +104,66 @@ const foto = [
       </div>
     </div>
   </section>
+  <script>
+    import { gsap } from "gsap";
+    import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+    const ridotto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // i numeri sotto il titolo contano da zero (l'anno da 1900) appena si vedono, come in home
+    const numeri = Array.from(document.querySelectorAll<HTMLElement>(".ph-stat b[data-n]"));
+    const scrivi = (el: HTMLElement, v: number) =>
+      (el.textContent = v.toLocaleString("it-IT", { maximumFractionDigits: 0, useGrouping: !("anno" in el.dataset) }));
+    if (!ridotto) {
+      numeri.forEach((el) => scrivi(el, parseFloat(el.dataset.from || "0")));
+      const io = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        numeri.forEach((el, i) => {
+          const o = { v: parseFloat(el.dataset.from || "0") };
+          gsap.to(o, {
+            v: parseFloat(el.dataset.n || "0"), duration: 1.8, delay: 0.5 + i * 0.15, ease: "power3.out",
+            onUpdate: () => void scrivi(el, o.v),
+            onComplete: () => void (el.dataset.fatto = "1", scrivi(el, parseFloat(el.dataset.n || "0"))),
+          });
+        });
+      });
+      if (numeri[0]) io.observe(numeri[0]);
+    }
+
+    // i numeri di adesso (la pagina è pubblicata con quelli del giorno in cui è stata fatta)
+    fetch("/api/albero/riepilogo")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !(d.persone > 0)) return;
+        // se il numero sta ancora contando, prende quello nuovo alla fine
+        const metti = (id: string, v: number | null | undefined) => {
+          const el = document.getElementById(id);
+          if (!el || v == null || String(v) === el.dataset.n) return;
+          el.dataset.n = String(v);
+          if (ridotto || el.dataset.fatto) scrivi(el, v);
+        };
+        metti("ph-n-persone", d.persone);
+        metti("ph-n-fam", d.famiglie?.length);
+        metti("ph-n-anno", d.anno);
+      })
+      .catch(() => {});
+
+    // «Come eravamo»: scorrendo, ogni foto sale a una sua velocità e gira un poco (come foto sparse su un tavolo)
+    if (!ridotto) {
+      gsap.registerPlugin(ScrollTrigger);
+      // sul telefono lo spostamento è più piccolo: le foto restano vicine
+      const corsa = innerWidth > 900 ? 90 : 36;
+      document.querySelectorAll<HTMLElement>(".alb-tavolo figure").forEach((f, i) => {
+        const v = parseFloat(f.dataset.v || "1");
+        const giro = (i % 2 ? 1 : -1) * 2.2 * v;
+        gsap.fromTo(f, { y: corsa * v, rotation: -giro }, {
+          y: -corsa * v, rotation: giro, ease: "none",
+          scrollTrigger: { trigger: f.parentElement, start: "top bottom", end: "bottom top", scrub: 0.6 },
+        });
+      });
+    }
+  </script>
   <!-- «Come eravamo» solo nella pagina principale: se si apre subito una scheda o un albero (#/p/…), resta nascosta
        da subito, senza comparire e sparire; poi ci pensa l'app a ogni cambio di pagina -->
   <script is:inline>(function () { if (/^#\/[^?]/.test(location.hash)) { var s = document.querySelector('.alb-eravamo'); if (s) s.hidden = true; } })();</script>

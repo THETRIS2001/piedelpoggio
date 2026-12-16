@@ -188,7 +188,7 @@ function adatta() {
     const maxVh = parseFloat(el.dataset.fit || "30");
     let size = Math.min((100 * avail) / w, (innerHeight * maxVh) / 100);
     // titolo della testata sul computer: deve stare tutto nella prima schermata, sotto i testi in alto
-    const ph = el.classList.contains("ph-t") && innerWidth > 900 ? el.closest<HTMLElement>(".ph") : null;
+    const ph = el.classList.contains("ph-t") && innerWidth > 900 && !("libero" in el.dataset) ? el.closest<HTMLElement>(".ph") : null;
     const top = ph?.querySelector<HTMLElement>(".ph-top");
     const bottom = el.closest<HTMLElement>(".ph-bottom");
     if (ph && top && bottom) {

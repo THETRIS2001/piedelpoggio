@@ -1,6 +1,6 @@
 // Pagina iniziale: una grande casella "cerca una persona", e sotto le strade principali.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAlbero, link } from './negozio';
 import { CartaPersona, Indice } from './ui';
 import { useNumeroDoppioni } from './Doppioni';
@@ -66,12 +66,7 @@ export default function Home() {
           </div>
         </section>
       ) : (
-        <>
-          {stat && (
-            <p className="ab-stat">
-              <b>{stat.n.toLocaleString('it-IT')}</b> persone · <b>{stat.cognomi}</b> famiglie{stat.dal ? <> · dal <b>{stat.dal}</b></> : null}{stat.foto ? <> · <b>{stat.foto}</b> foto e documenti</> : null}
-            </p>
-          )}
+        <div className="ab-home-g">
           <Indice etichetta="Indice" voci={[
             { testo: 'Le famiglie del paese', icona: 'famiglie', href: link('famiglie'), dopo: stat ? `${stat.cognomi} cognomi` : undefined },
             { testo: "L'albero di tutto il paese", icona: 'albero', href: link('intero') },
@@ -80,18 +75,44 @@ export default function Home() {
             { testo: 'Aggiungi una persona', icona: 'aggiungi', href: link('nuova'), dopo: '+', evidente: true },
             ...(nDoppioni ? [{ testo: 'Doppioni da controllare', icona: 'doppioni' as const, href: link('doppioni'), dopo: String(nDoppioni) }] : []),
           ]} />
-        </>
+          <ScenaParenti n={stat?.n ?? 0} />
+        </div>
       )}
-      <details className="ab-aiuto">
-        <summary>Come funziona? (leggi qui)</summary>
-        <ul>
-          <li><b>Chiunque può aggiungere e correggere.</b> Ogni modifica viene registrata con il nome di chi la fa: subito dopo compare «Annulla», e in ogni caso l'amministratore può sempre rimettere le cose come prima.</li>
-          <li><b>Le date incerte vanno bene:</b> scrivi solo l'anno, o scegli «più o meno».</li>
-          <li><b>Le donne</b> si inseriscono con il cognome da nubile (quello del padre).</li>
-          <li><b>Stesso nome e cognome?</b> In paese capita spesso (i nipoti prendevano il nome dei nonni). Il sito confronta anni, genitori, coniugi e figli e ti dice se probabilmente è la stessa persona o no.</li>
-          <li><b>Le foto</b> si caricano dalla scheda di una persona: anche vecchie foto di gruppo e atti di nascita o di matrimonio.</li>
-        </ul>
-      </details>
     </div>
+  );
+}
+
+// Accanto all'indice: la stessa animazione della pagina iniziale. Nessun nome: le persone sono archi,
+// due si accendono e la strada sale fino all'antenato in comune e scende all'altra.
+function ScenaParenti({ n }: { n: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const tit = useRef<HTMLElement>(null);
+  const sot = useRef<HTMLSpanElement>(null);
+  const passi = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    let ferma: (() => void) | undefined;
+    let via = false;
+    import('../../scripts/albero-scene').then(({ scenaParentela }) => {
+      if (via || !box.current || !tit.current || !sot.current || !passi.current) return;
+      ferma = scenaParentela(box.current, tit.current, sot.current, Array.from(passi.current.children) as HTMLElement[]).ferma;
+    });
+    const el = box.current;
+    return () => { via = true; ferma?.(); el?.replaceChildren(); };
+  }, []);
+  const coppie = (n * (n - 1)) / 2;
+  const quante = coppie >= 1e6 ? `${(Math.floor(coppie / 1e5) / 10).toLocaleString('it-IT')} milioni` : Math.floor(coppie).toLocaleString('it-IT');
+  return (
+    <aside className="ab-par" aria-label="Come siamo parenti?">
+      <h2 className="ab-par-t">Come siamo parenti?</h2>
+      {n > 1 && <p className="ab-par-p">Le coppie di persone che si possono confrontare sono più di <b>{quante}</b>: per ognuna, la strada che le unisce.</p>}
+      <div className="ab-par-scena" ref={box} role="img" aria-label="Animazione: due persone dell'albero si accendono, una linea sale fino all'antenato in comune e scende all'altra persona, poi compare il nome della parentela" />
+      <div className="ab-par-esito"><b ref={tit}>Cugini di secondo grado</b><span ref={sot}>Di sangue · bisnonni in comune · 6° grado</span></div>
+      <ol className="ab-par-passi" ref={passi}>
+        <li>Scegli due persone</li>
+        <li>L'albero trova l'antenato in comune</li>
+        <li>Ti dice la parentela</li>
+      </ol>
+      <a className="ab-par-vai" href={link('parentela')}>Scopri come siete parenti <span aria-hidden="true">→</span></a>
+    </aside>
   );
 }

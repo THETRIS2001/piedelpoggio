@@ -28,8 +28,10 @@ interface Props {
   maxVh?: number;
   /** quanta larghezza occupa il titolo sul computer (il resto è del ritaglio), es. "72%" */
   fitw?: string;
+  /** testata con tanto testo in alto: il titolo resta grande anche se la testata supera lo schermo */
+  libero?: boolean;
 }
-const { title, cut, num, dark = false, maxVh = 30, fitw } = Astro.props;
+const { title, cut, num, dark = false, maxVh = 30, fitw, libero = false } = Astro.props;
 // slot "sotto": qualcosa che sta sotto il titolo e si muove insieme a lui (es. il sismogramma)
 const righe = title.split("\n");
 const ws = cut?.ws ?? [520, 900];
@@ -45,7 +47,7 @@ const ws = cut?.ws ?? [520, 900];
   </div>
   <div class="ph-su" aria-hidden="true"></div>
   <div class="wrap ph-bottom">
-    <h1 class="display ph-t" data-split="pre" data-fit={maxVh} aria-label={righe.join(" ")} style={fitw ? `--fitw:${fitw}` : undefined}>
+    <h1 class="display ph-t" data-split="pre" data-fit={maxVh} data-libero={libero ? "" : undefined} aria-label={righe.join(" ")} style={fitw ? `--fitw:${fitw}` : undefined}>
       <span class="ph-fit" aria-hidden="true">{righe.map((r, i) => <span class="ln-mask"><span class="ln" style={`--i:${i}`}>{r}</span></span>)}</span>
     </h1>
     <slot name="sotto" />
