@@ -24,8 +24,10 @@ export function Ritratto({ p, g, grande = false }: { p: Persona; g: Grafo; grand
   return <span className={cls} aria-hidden="true"><span>{iniziali(p.nome, p.cognome)}</span></span>;
 }
 
-export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, piccola = false, evidenzia = false, statica = false, children }: {
-  p: Persona; g: Grafo; etichetta?: string; sotto?: ReactNode; onClick?: () => void; href?: string; nomeHref?: string; piccola?: boolean; evidenzia?: boolean; statica?: boolean; children?: ReactNode;
+export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, piccola = false, evidenzia = false, statica = false, accantoNome, children }: {
+  p: Persona; g: Grafo; etichetta?: string; sotto?: ReactNode; onClick?: () => void; href?: string; nomeHref?: string; piccola?: boolean; evidenzia?: boolean; statica?: boolean;
+  /** un piccolo pulsante subito dopo il nome (es. «cambia persona»); solo con `statica`, perché dentro un collegamento non si può mettere un pulsante */
+  accantoNome?: ReactNode; children?: ReactNode;
 }) {
   const vivo = g.vivo(p);
   // una riga di registro: a margine la parentela, poi il nome, a destra le date
@@ -35,7 +37,9 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, 
       <Ritratto p={p} g={g} />
       <span className="ab-carta-t">
         {etichetta && <i className="ab-ruolo">{etichetta}</i>}
-        <b>{nomeHref ? <a className="ab-carta-nome" href={nomeHref}>{nomeCompleto(p)}</a> : nomeCompleto(p)}</b>
+        {accantoNome ? (
+          <span className="ab-carta-riga"><b>{nomeHref ? <a className="ab-carta-nome" href={nomeHref}>{nomeCompleto(p)}</a> : nomeCompleto(p)}</b>{accantoNome}</span>
+        ) : <b>{nomeHref ? <a className="ab-carta-nome" href={nomeHref}>{nomeCompleto(p)}</a> : nomeCompleto(p)}</b>}
         {sotto && <span className="ab-sotto">{sotto}</span>}
       </span>
       <span className="ab-anni">{date}{vivo === true ? <small>{date ? ' · ' : ''}vivente</small> : null}</span>
@@ -298,6 +302,15 @@ function TastoScarica({ formato, spiega, occupato, spento, onClick, title }: { f
     <button type="button" className="ab-scarica" disabled={spento} onClick={onClick} title={title} aria-label={`Scarica ${formato}: ${spiega}`}>
       <span className="ab-scarica-t"><b>{formato}</b><small>{occupato ? `Preparo il file ${formato}…` : spiega}</small></span>
       <span className="ab-scarica-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14" /></svg></span>
+    </button>
+  );
+}
+
+/** Pulsante quadrato con le due frecce che girano: «scegli un'altra persona al posto di questa». */
+export function TastoCambia({ onClick, etichetta }: { onClick: () => void; etichetta: string }) {
+  return (
+    <button type="button" className="ab-cambia" onClick={onClick} aria-label={etichetta} title={etichetta}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5a8 8 0 0 1 14.2-3.2M19.5 14.5a8 8 0 0 1-14.2 3.2" /><path d="M19 3v4h-4M5 21v-4h4" /></svg>
     </button>
   );
 }

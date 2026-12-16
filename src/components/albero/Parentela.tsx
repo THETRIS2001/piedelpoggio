@@ -5,7 +5,7 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { parentela, type Relazione, type Pezzo } from '../../lib/albero/parentela';
 import { useAlbero, vai, link } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, EsportaPdf } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, EsportaPdf, TastoCambia } from './ui';
 import { ScegliPersonaAvanzata } from './filtri';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
@@ -82,12 +82,12 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
       <div className="ab-due parentela">
         <div className="ab-campo">
           <span className="ab-lab">Prima persona</span>
-          {A ? <div className="ab-cella con-mini"><CartaPersona p={A} g={g} /><button type="button" className="ab-mini no-min-h" onClick={() => vai(`parentela/_/${b || ''}`, true)}>Cambia</button></div>
+          {A ? <CartaPersona p={A} g={g} statica nomeHref={link(`p/${A.id}`)} accantoNome={<TastoCambia etichetta="Cambia la prima persona" onClick={() => vai(`parentela/_/${b || ''}`, true)} />} />
             : <ScegliPersonaAvanzata onScegli={(p) => scegli('a', p)} escludi={B ? [B.id] : []} />}
         </div>
         <div className="ab-campo">
           <span className="ab-lab">Seconda persona</span>
-          {B ? <div className="ab-cella con-mini"><CartaPersona p={B} g={g} /><button type="button" className="ab-mini no-min-h" onClick={() => vai(`parentela/${a || '_'}`, true)}>Cambia</button></div>
+          {B ? <CartaPersona p={B} g={g} statica nomeHref={link(`p/${B.id}`)} accantoNome={<TastoCambia etichetta="Cambia la seconda persona" onClick={() => vai(`parentela/${a || '_'}`, true)} />} />
             : <ScegliPersonaAvanzata onScegli={(p) => scegli('b', p)} escludi={A ? [A.id] : []} />}
         </div>
       </div>
