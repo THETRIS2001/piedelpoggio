@@ -75,7 +75,7 @@ export default function Home() {
             { testo: 'Aggiungi una persona', icona: 'aggiungi', href: link('nuova'), dopo: '+', evidente: true },
             ...(nDoppioni ? [{ testo: 'Doppioni da controllare', icona: 'doppioni' as const, href: link('doppioni'), dopo: String(nDoppioni) }] : []),
           ]} />
-          <ScenaParenti n={stat?.n ?? 0} />
+          <ScenaParenti />
         </div>
       )}
     </div>
@@ -84,7 +84,7 @@ export default function Home() {
 
 // Accanto all'indice: la stessa animazione della pagina iniziale. Nessun nome: le persone sono archi,
 // due si accendono e la strada sale fino all'antenato in comune e scende all'altra.
-function ScenaParenti({ n }: { n: number }) {
+function ScenaParenti() {
   const box = useRef<HTMLDivElement>(null);
   const tit = useRef<HTMLElement>(null);
   const sot = useRef<HTMLSpanElement>(null);
@@ -99,12 +99,8 @@ function ScenaParenti({ n }: { n: number }) {
     const el = box.current;
     return () => { via = true; ferma?.(); el?.replaceChildren(); };
   }, []);
-  const coppie = (n * (n - 1)) / 2;
-  const quante = coppie >= 1e6 ? `${(Math.floor(coppie / 1e5) / 10).toLocaleString('it-IT')} milioni` : Math.floor(coppie).toLocaleString('it-IT');
   return (
     <aside className="ab-par" aria-label="Come siamo parenti?">
-      <h2 className="ab-par-t">Come siamo parenti?</h2>
-      {n > 1 && <p className="ab-par-p">Le coppie di persone che si possono confrontare sono più di <b>{quante}</b>: per ognuna, la strada che le unisce.</p>}
       <div className="ab-par-scena" ref={box} role="img" aria-label="Animazione: due persone dell'albero si accendono, una linea sale fino all'antenato in comune e scende all'altra persona, poi compare il nome della parentela" />
       <div className="ab-par-esito"><b ref={tit}>Cugini di secondo grado</b><span ref={sot}>Di sangue · bisnonni in comune · 6° grado</span></div>
       <ol className="ab-par-passi" ref={passi}>
@@ -112,7 +108,6 @@ function ScenaParenti({ n }: { n: number }) {
         <li>L'albero trova l'antenato in comune</li>
         <li>Ti dice la parentela</li>
       </ol>
-      <a className="ab-par-vai" href={link('parentela')}>Scopri come siete parenti <span aria-hidden="true">→</span></a>
     </aside>
   );
 }
