@@ -79,21 +79,24 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
     <div>
       <h2 className="ab-h2">Come siamo parenti?</h2>
       <p className="ab-nota">Scegli due persone: il sito trova gli antenati in comune e ti dice la parentela, anche quando le strade sono più di una.</p>
-      <div className="ab-due parentela">
+      <div className={`ab-due parentela${A && B ? ' con-scambia' : ''}`}>
         <div className="ab-campo">
           <span className="ab-lab">Prima persona</span>
           {A ? <CartaPersona p={A} g={g} statica nomeHref={link(`p/${A.id}`)} accantoNome={<TastoCambia etichetta="Cambia la prima persona" onClick={() => vai(`parentela/_/${b || ''}`, true)} />} />
             : <ScegliPersonaAvanzata onScegli={(p) => scegli('a', p)} escludi={B ? [B.id] : []} />}
         </div>
+        {/* scambia le due persone: al centro, tra i due nomi */}
+        {A && B && (
+          <button type="button" className="ab-scambia" onClick={() => vai(`parentela/${B.id}/${A.id}`, true)} aria-label="Scambia le due persone" title="Scambia le due persone">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" /></svg>
+          </button>
+        )}
         <div className="ab-campo">
           <span className="ab-lab">Seconda persona</span>
           {B ? <CartaPersona p={B} g={g} statica nomeHref={link(`p/${B.id}`)} accantoNome={<TastoCambia etichetta="Cambia la seconda persona" onClick={() => vai(`parentela/${a || '_'}`, true)} />} />
             : <ScegliPersonaAvanzata onScegli={(p) => scegli('b', p)} escludi={A ? [A.id] : []} />}
         </div>
       </div>
-      {A && B && (
-        <p><button className="ab-btn piccolo" onClick={() => vai(`parentela/${B.id}/${A.id}`, true)}>⇄ Scambia</button></p>
-      )}
       {rel && (
         rel.length === 0 || !cur ? (
           <div className="ab-risultato"><p className="ab-frase">Nell'albero non c'è (ancora) nessun legame tra {nomeCompleto(A)} e {nomeCompleto(B)}.</p><p className="ab-nota">Forse mancano dei genitori o dei nonni: completando l'albero il legame potrebbe comparire.</p></div>
