@@ -173,18 +173,22 @@ export class Grafo {
 
   /**
    * Cerca per nome e cognome. Un numero di 3 o 4 cifre è un anno: vale se è l'anno di nascita o di morte (conta solo
-   * l'anno, mai il giorno o il mese). I filtri tengono solo chi è nato o morto negli anni indicati; con i soli filtri
-   * si elencano le persone che li rispettano.
+   * l'anno, mai il giorno o il mese). I filtri della ricerca avanzata (anni di nascita e di morte, padre, madre, coniuge)
+   * tengono solo chi li rispetta; con i soli filtri si elencano le persone che li rispettano.
    */
   cerca(q: string, limite = 50, filtri?: FiltriRicerca): Persona[] {
+    return this.trova(q, filtri).slice(0, limite);
+  }
+
+  private trova(q: string, filtri?: FiltriRicerca, tuttiSeVuoto = false): Persona[] {
     // gli anni si prendono dal testo scritto (la pulizia dei nomi toglie le cifre); giorni e mesi scritti non contano
     const anniCercati = (String(q || '').match(/\d+/g) || []).filter((x) => x.length >= 3 && x.length <= 4).map(Number);
     const t = testoRicerca(String(q || '').replace(/\d+/g, ' '), '').split(' ').filter(Boolean);
-    if (!t.length && !anniCercati.length && !filtriAttivi(filtri)) return [];
+    if (!t.length && !anniCercati.length && !filtriAttivi(filtri) && !tuttiSeVuoto) return [];
     const out: { p: Persona; s: number }[] = [];
     for (const [id, testo] of this.ricerca) {
       const p = this.persone.get(id)!;
-      if (filtri && !rispettaFiltri(p, filtri)) continue;
+      if (filtri && !this.rispetta(p, filtri)) continue;
       const parole = testo.split(' ');
       let ok = true, s = 0;
       for (const w of t) {
@@ -200,26 +204,51 @@ export class Grafo {
       if (ok) out.push({ p, s });
     }
     out.sort((a, b) => b.s - a.s || perNascita(a.p, b.p));
-    return out.slice(0, limite).map((x) => x.p);
+    return out.map((x) => x.p);
+  }
+
+  /** Vero se la persona rispetta i filtri (chi non ha l'anno, se c'è un limite su quella data, non passa). */
+  private rispetta(p: Persona, f: FiltriRicerca): boolean {
+    if (!negliAnni(p.nascita, f.nascitaDa, f.nascitaA) || !negliAnni(p.morte, f.morteDa, f.morteA)) return false;
+    if (f.padre && p.padre_id !== f.padre) return false;
+    if (f.madre && p.madre_id !== f.madre) return false;
+    if (f.coniuge && !this.coniugi(p).some((x) => x.coniuge.id === f.coniuge)) return false;
+    return true;
+  }
+
+  /**
+   * Chi si può scegliere come padre, madre o coniuge nella ricerca avanzata: solo chi lo è di qualcuno che rispetta già
+   * il nome scritto e tutti gli altri filtri (quello che si sta scegliendo non conta, così si può cambiare). Con quante
+   * persone trovate ha ognuno. Mette sempre anche la scelta già fatta.
+   */
+  opzioni(campo: 'padre' | 'madre' | 'coniuge', q: string, filtri: FiltriRicerca): { p: Persona; n: number }[] {
+    const altri: FiltriRicerca = { ...filtri, [campo]: null };
+    const conta = new Map<string, number>();
+    for (const p of this.trova(q, altri, true)) {
+      const ids = campo === 'coniuge' ? this.coniugi(p).map((x) => x.coniuge.id) : [campo === 'padre' ? p.padre_id : p.madre_id];
+      for (const id of ids) if (id && this.persone.has(id)) conta.set(id, (conta.get(id) || 0) + 1);
+    }
+    const scelta = filtri[campo];
+    if (scelta && this.persone.has(scelta) && !conta.has(scelta)) conta.set(scelta, 0);
+    return [...conta].map(([id, n]) => ({ p: this.persone.get(id)!, n }))
+      .sort((x, y) => Number(!x.p.cognome) - Number(!y.p.cognome) || (x.p.cognome || '').localeCompare(y.p.cognome || '', 'it') || (x.p.nome || '').localeCompare(y.p.nome || '', 'it') || perNascita(x.p, y.p));
   }
 }
 
-/** Gli anni (compresi) tra cui deve cadere la nascita e la morte di chi si cerca; vuoto = nessun limite. */
-export type FiltriRicerca = { nascitaDa?: number | null; nascitaA?: number | null; morteDa?: number | null; morteA?: number | null };
+/** I filtri della ricerca avanzata: gli anni (compresi) tra cui deve cadere la nascita e la morte, e i parenti stretti (id). Vuoto = nessun limite. */
+export type FiltriRicerca = {
+  nascitaDa?: number | null; nascitaA?: number | null; morteDa?: number | null; morteA?: number | null;
+  padre?: string | null; madre?: string | null; coniuge?: string | null;
+};
 
 export function filtriAttivi(f?: FiltriRicerca): boolean {
-  return !!f && [f.nascitaDa, f.nascitaA, f.morteDa, f.morteA].some((x) => x != null);
+  return !!f && [f.nascitaDa, f.nascitaA, f.morteDa, f.morteA, f.padre, f.madre, f.coniuge].some((x) => x != null && x !== '');
 }
 
 function negliAnni(data: string, da?: number | null, a?: number | null): boolean {
   if (da == null && a == null) return true;
   const y = anno(data);
   return y != null && (da == null || y >= da) && (a == null || y <= a);
-}
-
-/** Vero se la persona ha nascita e morte dentro gli anni dei filtri (chi non ha l'anno, se c'è un limite, non passa). */
-export function rispettaFiltri(p: Persona, f: FiltriRicerca): boolean {
-  return negliAnni(p.nascita, f.nascitaDa, f.nascitaA) && negliAnni(p.morte, f.morteDa, f.morteA);
 }
 
 export function coppia(a: string, b: string): string {
