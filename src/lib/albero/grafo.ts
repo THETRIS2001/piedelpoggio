@@ -172,8 +172,8 @@ export class Grafo {
   }
 
   /**
-   * Cerca per nome e cognome. Un numero di 3 o 4 cifre è un anno: vale se è l'anno di nascita o di morte (conta solo
-   * l'anno, mai il giorno o il mese). I filtri della ricerca avanzata (anni di nascita e di morte, padre, madre, coniuge)
+   * Cerca per nome e cognome. Un numero di 2-4 cifre è un anno: vale se è l'anno di nascita o di morte (conta solo
+   * l'anno, mai il giorno o il mese; basta l'inizio, 200 trova il 2001). I filtri della ricerca avanzata (anni di nascita e di morte, padre, madre, coniuge)
    * tengono solo chi li rispetta; con i soli filtri si elencano le persone che li rispettano.
    */
   cerca(q: string, limite = 50, filtri?: FiltriRicerca): Persona[] {
@@ -182,8 +182,10 @@ export class Grafo {
 
   private trova(q: string, filtri?: FiltriRicerca, tuttiSeVuoto = false): Persona[] {
     // gli anni si prendono dal testo scritto (la pulizia dei nomi toglie le cifre); giorni e mesi scritti non contano
-    const anniCercati = (String(q || '').match(/\d+/g) || []).filter((x) => x.length >= 3 && x.length <= 4).map(Number);
-    const t = testoRicerca(String(q || '').replace(/\d+/g, ' '), '').split(' ').filter(Boolean);
+    // una data scritta intera (12/03/1950) vale solo per l'anno
+    const testo0 = String(q || '').replace(/\d{1,2}[/.-]\d{1,2}[/.-](\d{3,4})/g, ' $1 ');
+    const anniCercati = (testo0.match(/\d+/g) || []).filter((x) => x.length >= 2 && x.length <= 4);
+    const t = testoRicerca(testo0.replace(/\d+/g, ' '), '').split(' ').filter(Boolean);
     if (!t.length && !anniCercati.length && !filtriAttivi(filtri) && !tuttiSeVuoto) return [];
     const out: { p: Persona; s: number }[] = [];
     for (const [id, testo] of this.ricerca) {
@@ -196,9 +198,9 @@ export class Grafo {
         if (i < 0) { ok = false; break; }
         s += parole[i] === w ? 2 : 1;
       }
-      // ogni anno cercato deve essere l'anno di nascita o quello di morte
+      // ogni anno cercato deve essere l'anno di nascita o di morte, anche solo l'inizio (200 trova il 2001), come per i nomi
       if (ok) for (const n of anniCercati) {
-        if (anno(p.nascita) !== n && anno(p.morte) !== n) { ok = false; break; }
+        if (!String(anno(p.nascita) ?? '').startsWith(n) && !String(anno(p.morte) ?? '').startsWith(n)) { ok = false; break; }
         s += 1;
       }
       if (ok) out.push({ p, s });
