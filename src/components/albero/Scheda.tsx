@@ -62,20 +62,20 @@ export default function Scheda({ id }: { id: string }) {
       </header>
 
       <div className="ab-comandi">
-        <a className="ab-btn pieno grande" href={link(`modifica/${p.id}`)}>Correggi o completa la scheda</a>
+        <div className="ab-comandi-sx">
+          <a className="ab-btn pieno grande" href={link(`modifica/${p.id}`)}>Correggi o completa la scheda</a>
+          {/* sempre visibili, subito sotto «Correggi» */}
+          <div className="ab-bottoni">
+            <button className="ab-btn" onClick={() => setMenu('unisci')}>È un doppione di…</button>
+            <button className="ab-btn rosso" onClick={() => setMenu('elimina')}>Elimina scheda</button>
+          </div>
+        </div>
         <Indice etichetta="Altri modi di vedere" voci={[
           { testo: `Albero di ${nomeCompleto(p)}`, icona: 'albero', href: link(`intero/${p.id}`), evidente: true },
           { testo: 'Antenati a ventaglio', icona: 'ventaglio', href: link(`ventaglio/${p.id}`) },
           { testo: 'Come siamo parenti?', icona: 'parenti', onClick: () => setMenu('parentela') },
         ]} />
       </div>
-      <details className="ab-altre">
-        <summary>Altre azioni (doppione, elimina)</summary>
-        <div className="ab-bottoni">
-          <button className="ab-btn" onClick={() => setMenu('unisci')}>È un doppione di…</button>
-          <button className="ab-btn rosso" onClick={() => setMenu('elimina')}>Elimina scheda</button>
-        </div>
-      </details>
 
       {doppi.length > 0 && (
         <div className="ab-allarme">
