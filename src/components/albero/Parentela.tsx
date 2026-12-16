@@ -5,7 +5,8 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { parentela, type Relazione, type Pezzo } from '../../lib/albero/parentela';
 import { useAlbero, vai, link } from './negozio';
-import { CartaPersona, ScegliPersona, usePanZoom, ComandiZoom, EsportaPdf } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, EsportaPdf } from './ui';
+import { ScegliPersonaAvanzata } from './filtri';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 import { disponiInteroMemo, scegliPersone } from './intero-disegno';
@@ -67,12 +68,12 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
         <div className="ab-campo">
           <span className="ab-lab">Prima persona</span>
           {A ? <div className="ab-cella con-mini"><CartaPersona p={A} g={g} /><button type="button" className="ab-mini no-min-h" onClick={() => vai(`parentela/_/${b || ''}`, true)}>Cambia</button></div>
-            : <ScegliPersona onScegli={(p) => scegli('a', p)} escludi={B ? [B.id] : []} />}
+            : <ScegliPersonaAvanzata onScegli={(p) => scegli('a', p)} escludi={B ? [B.id] : []} />}
         </div>
         <div className="ab-campo">
           <span className="ab-lab">Seconda persona</span>
           {B ? <div className="ab-cella con-mini"><CartaPersona p={B} g={g} /><button type="button" className="ab-mini no-min-h" onClick={() => vai(`parentela/${a || '_'}`, true)}>Cambia</button></div>
-            : <ScegliPersona onScegli={(p) => scegli('b', p)} escludi={A ? [A.id] : []} />}
+            : <ScegliPersonaAvanzata onScegli={(p) => scegli('b', p)} escludi={A ? [A.id] : []} />}
         </div>
       </div>
       {A && B && (

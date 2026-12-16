@@ -237,6 +237,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-filtri-g > * { min-width: 0; }
 .ab-filtri-g > :nth-child(3) { grid-column: 1 / -1; }
 @media (max-width: 760px) { .ab-filtri-g { grid-template-columns: 1fr; } }
+.ab-filtri.stretto .ab-filtri-g { grid-template-columns: 1fr; }
+.ab-filtri.stretto .ab-filtri-g > :nth-child(3) { grid-column: auto; }
 .ab-filtri-p { display: block; margin: 0 0 1em; }
 .ab-filtri-p > span, .ab-filtri-p label > span { display: block; font: 700 15px/1.3 var(--f-text); }
 .ab-filtri-sel { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; padding: 6px 2px; border-bottom: 2px solid var(--ink); }

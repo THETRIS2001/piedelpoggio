@@ -7,6 +7,7 @@ import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { scriviData, leggiData, MESI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
 import { useAlbero, link, vai, azione, erroreAvviso } from './negozio';
+import { ScegliPersonaAvanzata } from './filtri';
 import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice, TestoConLink } from './ui';
 import { FotoPersona } from './Foto';
 
@@ -166,7 +167,7 @@ export default function Scheda({ id }: { id: string }) {
       )}
       {menu === 'parentela' && (
         <Modale titolo={`Come è parente ${nomeCompleto(p)} con…`} onChiudi={() => setMenu('')}>
-          <ScegliPersona autofocus escludi={[p.id]} onScegli={(x) => { setMenu(''); vai(`parentela/${p.id}/${x.id}`); }} />
+          <ScegliPersonaAvanzata autofocus escludi={[p.id]} onScegli={(x) => { setMenu(''); vai(`parentela/${p.id}/${x.id}`); }} />
         </Modale>
       )}
       {togli && (
