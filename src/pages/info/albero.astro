@@ -20,19 +20,12 @@ try {
 
 // «Come funziona», in testata sopra il pulsante: le parole chiave evidenziate come con l'evidenziatore
 const come = [
-  { i: "matita", t: "Chiunque può aggiungere e correggere.", h: "Ogni modifica viene registrata con il nome di chi la fa: subito dopo compare <mark>«Annulla»</mark>, e in ogni caso l'amministratore può sempre rimettere le cose come prima." },
-  { i: "data", t: "Le date incerte vanno bene:", h: "scrivi <mark>solo l'anno</mark>, o scegli <mark>«più o meno»</mark>." },
-  { i: "donna", t: "Le donne", h: "si inseriscono con il <mark>cognome da nubile</mark> (quello del padre)." },
-  { i: "omonimi", t: "Stesso nome e cognome?", h: "In paese capita spesso (i nipoti prendevano il nome dei nonni). Il sito confronta anni, genitori, coniugi e figli e ti dice se <mark>probabilmente è la stessa persona</mark> o no." },
-  { i: "foto", t: "Le foto", h: "si caricano dalla <mark>scheda di una persona</mark>: anche vecchie foto di gruppo e atti di nascita o di matrimonio." },
+  { t: "Chiunque può aggiungere e correggere.", h: "Ogni modifica viene registrata con il nome di chi la fa: subito dopo compare <mark>«Annulla»</mark>, e in ogni caso l'amministratore può sempre rimettere le cose come prima." },
+  { t: "Le date incerte vanno bene:", h: "scrivi <mark>solo l'anno</mark>, o scegli <mark>«più o meno»</mark>." },
+  { t: "Le donne", h: "si inseriscono con il <mark>cognome da nubile</mark> (quello del padre)." },
+  { t: "Stesso nome e cognome?", h: "In paese capita spesso (i nipoti prendevano il nome dei nonni). Il sito confronta anni, genitori, coniugi e figli e ti dice se <mark>probabilmente è la stessa persona</mark> o no." },
+  { t: "Le foto", h: "si caricano dalla <mark>scheda di una persona</mark>: anche vecchie foto di gruppo e atti di nascita o di matrimonio." },
 ];
-const icone: Record<string, string> = {
-  matita: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
-  data: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
-  donna: '<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>',
-  omonimi: '<circle cx="8.5" cy="8" r="3.2"/><circle cx="16" cy="8" r="3.2"/><path d="M3 20c.6-3.4 2.9-5.3 5.5-5.3S13.4 16.6 14 20M12.4 15.3c1-.4 2.2-.6 3.6-.6 2.6 0 4.9 1.9 5.5 5.3"/>',
-  foto: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7l1.5-3h4l1.5 3"/><circle cx="12" cy="13.5" r="3.5"/>',
-};
 // la composizione di foto d'epoca, come nella home: stampe con gli angolini da album
 const album = [
   { src: "/home/arc-02-s.webp", w: 760, h: 1102, alt: "Una processione di donne del paese, in una vecchia foto", c: "pa" },
@@ -59,7 +52,6 @@ const foto = [
       <ul>
         {come.map((c, n) => (
           <li style={`--n:${n}`}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" set:html={icone[c.i]} />
             <p><b>{c.t}</b> <Fragment set:html={c.h} /></p>
           </li>
         ))}
