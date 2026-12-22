@@ -2,8 +2,11 @@
 // e la forma del ventaglio più completo. Nessun nome nel ventaglio: solo il colore della famiglia di ogni antenato.
 
 import { chiaveCognome } from './nomi';
+import { Grafo } from './grafo';
+import type { Persona, Unione } from './tipi';
 
-export type RigaRiepilogo = { id: string; cognome: string | null; p: string | null; m: string | null; a: string | null };
+export type RigaRiepilogo = { id: string; nome: string | null; cognome: string | null; p: string | null; m: string | null; a: string | null; d: string | null };
+export type UnioneRiepilogo = { id: string; a_id: string; b_id: string; data: string | null };
 
 export type Riepilogo = {
   persone: number;
@@ -45,7 +48,7 @@ function tinta(c: string): number {
 
 const G_VENTAGLIO = 7;
 
-export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, string>, matrimoni: number): Riepilogo {
+export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, string>, unioni: UnioneRiepilogo[]): Riepilogo {
   const per = new Map<string, RigaRiepilogo>();
   for (const r of righe) per.set(r.id, r);
   const vero = (id: string | null): RigaRiepilogo | undefined => {
@@ -79,11 +82,15 @@ export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, stri
     .map(([k, f]) => ({ n: [...f.grafie.entries()].sort((a, b) => b[1] - a[1])[0][0], c: f.c, k }))
     .sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, 'it'));
 
-  // l'anno più lontano
+  // l'anno più lontano: lo stesso che si vede nelle pagine delle famiglie, quindi anche stimato dai parenti
+  const g = new Grafo({
+    persone: righe.map((r) => ({ id: r.id, nome: r.nome || '', cognome: r.cognome || '', padre_id: r.p, madre_id: r.m, nascita: r.a || '', morte: r.d || '' }) as unknown as Persona),
+    unioni: unioni as unknown as Unione[],
+  });
   let anno: number | null = null;
-  for (const r of righe) {
-    const y = Number((r.a || '').slice(0, 4));
-    if (y >= 1000 && y <= 2100 && (anno === null || y < anno)) anno = y;
+  for (const p of g.persone.values()) {
+    const y = g.annoNascita(p, true);
+    if (y != null && y >= 1000 && y <= 2100 && (anno === null || y < anno)) anno = y;
   }
 
   // generazioni: la linea più lunga da un antenato a un discendente
@@ -160,5 +167,5 @@ export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, stri
     };
   }
 
-  return { persone: righe.length, matrimoni, generazioni, anno, famiglie, ventaglio };
+  return { persone: righe.length, matrimoni: unioni.length, generazioni, anno, famiglie, ventaglio };
 }
