@@ -22,10 +22,14 @@ const pronti = new Map<string, DisegnoIntero>();
 /** L'ultimo disegno di ogni albero (per la sua prima persona): si mostra mentre si prepara quello con i dati nuovi. */
 const ultimo = new Map<string, DisegnoIntero>();
 const inCorso = new Map<string, Promise<DisegnoIntero>>();
-/** A che punto è il disegno in corso di ogni albero (da 0 a 1), detto dal worker mentre lavora. */
+/** A che punto è il disegno in corso di ogni albero (per la sua prima persona, da 0 a 1), detto dal worker mentre lavora. */
 const avanzamento = new Map<string, number>();
-/** Il disegno in lavorazione di ogni albero (per la sua prima persona), per poterlo fermare se ne serve uno nuovo. */
-const lavoroPer = new Map<string, { k: string; annulla: () => void }>();
+/** Il disegno in lavorazione di ogni albero (per la sua prima persona). Finché non è cominciato il calcolo lo si può
+ *  fermare per farne uno più nuovo; cominciato il calcolo, finisce. */
+type InLavorazione = { k: string; firma: string; calcola: boolean; promessa?: Promise<DisegnoIntero>; annulla: () => void };
+const lavoroPer = new Map<string, InLavorazione>();
+/** I dati arrivati mentre si calcolava: appena finito se ne fa uno solo, con gli ultimi. */
+const dopo = new Map<string, { g: Grafo; gruppo: string[] }>();
 
 let versione = 0;
 const ascolta = new Set<() => void>();
@@ -265,14 +269,23 @@ export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
   if (fatto) return Promise.resolve(fatto);
   const gia = inCorso.get(k);
   if (gia) return gia;
-  // se i caratteri o i dati sono cambiati mentre si disegnava, il disegno di prima non serve più:
-  // si ferma, così i worker lavorano subito per quello giusto
-  const altro = lavoroPer.get(gruppo[0]);
-  if (altro && altro.k !== k) altro.annulla();
   const firma = firmaCaratteri();
+  const altro = lavoroPer.get(gruppo[0]);
+  if (altro && altro.k !== k) {
+    // dati nuovi mentre si calcola: non si ricomincia (con dati che cambiano di continuo non si finirebbe mai).
+    // Si finisce, si mostra quello, e poi se ne fa uno con i dati di quel momento
+    if (altro.calcola && altro.firma === firma) {
+      dopo.set(gruppo[0], { g, gruppo });
+      return altro.promessa!;
+    }
+    // calcolo non ancora cominciato, o caratteri cambiati: quello non serve più
+    altro.annulla();
+  }
+  dopo.delete(gruppo[0]);
   let annullato = false;
   let lavoro: Lavoro | null = null;
-  lavoroPer.set(gruppo[0], { k, annulla: () => { annullato = true; lavoro?.annulla(); } });
+  const mio: InLavorazione = { k, firma, calcola: false, annulla: () => { annullato = true; lavoro?.annulla(); } };
+  lavoroPer.set(gruppo[0], mio);
   const pr = leggiSalvato()
     .then(async () => {
       // nel frattempo possono essere arrivati dati nuovi: questo disegno non serve più
@@ -296,12 +309,13 @@ export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
         if (annullato || grafoAttuale() !== g) throw new Error('annullato');
       }
       lavoro = nelWorker(g, gruppo, (f) => {
-        const prima = Math.round((avanzamento.get(k) ?? 0) * 100);
-        avanzamento.set(k, f);
+        const prima = Math.round((avanzamento.get(gruppo[0]) ?? 0) * 100);
+        avanzamento.set(gruppo[0], f);
         // la pagina si ridisegna solo per la barra: se c'è già un albero a schermo non serve (e con migliaia di
         // persone ridisegnarlo a ogni passo la bloccherebbe)
         if (Math.round(f * 100) !== prima && !daMostrare(gruppo)) cambiato();
       });
+      mio.calcola = true;
       return lavoro.promessa
         .catch((e: Error) => (e?.message === 'annullato' || e?.message === 'dati cambiati' ? Promise.reject(e) : sulPosto(g, gruppo)))
         .then((d) => {
@@ -314,10 +328,17 @@ export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
       return d;
     })
     .finally(() => {
-      inCorso.delete(k); avanzamento.delete(k);
-      if (lavoroPer.get(gruppo[0])?.k === k) lavoroPer.delete(gruppo[0]);
+      inCorso.delete(k);
+      if (lavoroPer.get(gruppo[0]) === mio) {
+        lavoroPer.delete(gruppo[0]);
+        avanzamento.delete(gruppo[0]);
+        const poi = dopo.get(gruppo[0]);
+        dopo.delete(gruppo[0]);
+        if (poi && grafoAttuale() === poi.g) prepara(poi.g, poi.gruppo).catch(() => {});
+      }
       cambiato();
     });
+  mio.promessa = pr;
   inCorso.set(k, pr);
   return pr;
 }
@@ -365,8 +386,9 @@ export function usePaese(g: Grafo | null, gruppo: string[] | undefined, caratter
   }, [g, gruppo, piccolo, scritte]);
   if (!g || !gruppo) return { d: null, vecchio: false, avanza: 0 };
   if (piccolo) return { d: dPiccolo, vecchio: false, avanza: 1 };
-  if (!scritte) return { d: null, vecchio: false, avanza: avanzamento.get(k) ?? 0 };
+  const avanza = avanzamento.get(gruppo[0]) ?? 0;
+  if (!scritte) return { d: null, vecchio: false, avanza };
   if (pronto) return { d: pronto, vecchio: false, avanza: 1 };
   const prima = ultimo.get(gruppo[0]) ?? salvatoDi(gruppo);
-  return { d: prima ? comeVecchio(g, prima) : null, vecchio: !!prima, avanza: avanzamento.get(k) ?? 0 };
+  return { d: prima ? comeVecchio(g, prima) : null, vecchio: !!prima, avanza };
 }
