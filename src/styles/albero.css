@@ -400,6 +400,11 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 /* ---------- linguette della sezione Albero ---------- */
 /* scaricare: due schede verde chiaro, il formato scritto grande e il quadrato verde con la freccia */
 .ab-esporta { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin: 18px 0 6px; }
+/* l'anteprima del foglio da scaricare o stampare */
+.ab-foglio { height: min(58vh, 560px); margin: 14px 0 0; overflow: auto; background: #fff; border: 1px solid var(--riga); cursor: zoom-in; }
+.ab-foglio img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ab-foglio.grande { cursor: zoom-out; }
+.ab-foglio.grande img { width: auto; max-width: none; height: 100%; }
 .ab-scarica {
   flex: 1 1 230px; max-width: 330px; display: flex; align-items: flex-start; gap: 16px; padding: 16px 18px;
   border: 0; border-radius: 0; background: color-mix(in srgb, var(--acc) 12%, var(--bg)); color: var(--ink);
