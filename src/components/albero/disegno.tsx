@@ -1,7 +1,7 @@
 // Disposizione e disegno dell'albero a clessidra: antenati sopra, discendenti sotto la persona centrale.
 // Usato sia nella vista interattiva sia nella stampa. Qui stanno anche le misure delle celle.
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useState, type CSSProperties } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, nomeAlbero, partiNome, anni, type Grafo } from '../../lib/albero/grafo';
 
@@ -89,6 +89,13 @@ export function useCaratteri(): number {
  */
 export function misuraPersone(ps: Iterable<Persona>, g: Grafo) {
   misuraInBlocco(function* () { for (const p of ps) yield* testiCella(p, g); }());
+}
+/** Come misuraPersone, a pezzi: tra un pezzo e l'altro la pagina risponde (tutto il paese in una volta la fermerebbe). */
+export async function misuraPersoneAPezzi(ps: Persona[], g: Grafo, ogni = 150) {
+  for (let i = 0; i < ps.length; i += ogni) {
+    misuraPersone(ps.slice(i, i + ogni), g);
+    await new Promise((ok) => setTimeout(ok));
+  }
 }
 /** Come misuraPersone, per le persone (e i coniugi scritti sotto) di un disegno già fatto. */
 export function misuraNodi(nodi: Iterable<Nodo>, g: Grafo) {
@@ -274,7 +281,8 @@ export function disponi(g: Grafo, rootId: string, su: number, giu: number, segna
   return { nodi, archi, minX: minX - 20, maxX: maxX + 20, minY: minY - H / 2 - 20, maxY: maxY + H / 2 + 20, troppi };
 }
 
-export function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boolean; onClick?: (n: Nodo) => void }) {
+// memo: in un albero di migliaia di persone si rifanno solo quelle che cambiano
+export const NodoSvg = memo(function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boolean; onClick?: (n: Nodo) => void }) {
   if (n.aggiungi) {
     const c = cellaSegnaposto(n.aggiungi.come);
     const w = n.w ?? c.w, h = n.h ?? c.h;
@@ -295,7 +303,7 @@ export function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boole
       {n.ripetuto && <text x={w - 8} y={16} textAnchor="end" className="rp" aria-label="compare più volte">↺</text>}
     </g>
   );
-}
+});
 
 export function SvgAlbero({ d, g, sel, onNodo }: { d: Disegno; g: Grafo; sel?: string | null; onNodo?: (n: Nodo) => void }) {
   return (

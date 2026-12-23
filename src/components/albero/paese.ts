@@ -4,9 +4,9 @@
 // subito il disegno di prima, e quello nuovo lo sostituisce appena è pronto.
 // Gli alberi piccoli si disegnano subito, sul posto.
 
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { alberiSeparati, type Grafo } from '../../lib/albero/grafo';
-import { misuraPersone, misureNote, firmaCaratteri } from './disegno';
+import { misuraPersone, misuraPersoneAPezzi, misureNote, firmaCaratteri } from './disegno';
 import { disponiIntero, disponiInteroMemo, meglioCosto, TUTTI_I_MODI, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 import { testoDati, grafo as grafoAttuale } from './negozio';
 
@@ -46,7 +46,7 @@ type Salvato = { v: number; n: number; primo: string; firma: string; d: DisegnoI
 /** Il disegno preparato mentre si pubblicava il sito (scripts/disegno-paese.mjs): si scarica una volta sola. */
 const PUBBLICATO = '/data/albero-paese.json';
 let pubblicato: Promise<Salvato | null> | null = null;
-const leggiPubblicato = () => (pubblicato ||= fetch(PUBBLICATO).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<Salvato | null>);
+const leggiPubblicato = () => (pubblicato ||= fetch(PUBBLICATO, { signal: AbortSignal.timeout?.(60_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<Salvato | null>);
 let salvato: Salvato | null = null;
 let lettura: Promise<void> | null = null;
 
@@ -54,8 +54,11 @@ let lettura: Promise<void> | null = null;
 function leggiSalvato(): Promise<void> {
   return (lettura ||= (async () => {
     try {
-      const r = await (await caches.open(DEPOSITO)).match(VOCE);
-      if (r) salvato = await r.json();
+      // in qualche browser la memoria delle pagine non risponde mai: dopo 2 secondi si va avanti senza
+      salvato = await Promise.race([
+        caches.open(DEPOSITO).then((c) => c.match(VOCE)).then((r) => (r ? (r.json() as Promise<Salvato>) : null)),
+        new Promise<null>((ok) => setTimeout(() => ok(null), 2000)),
+      ]);
     } catch {}
     if (!salvato) {
       try {
@@ -244,6 +247,17 @@ function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Lav
 const sulPosto = (g: Grafo, gruppo: string[]) =>
   new Promise<DisegnoIntero>((ok) => setTimeout(() => ok(disponiIntero(g, new Set(gruppo), null)), 50));
 
+/** C'è un disegno (anche di una versione di prima) da far vedere mentre si prepara quello nuovo. */
+const daMostrare = (gruppo: string[]) => ultimo.has(gruppo[0]) || !!salvatoDi(gruppo);
+
+/** Aspetta che il disegno a schermo sia comparso (finché c'è l'avviso «Sto disegnando» non lo è) e la pagina sia libera. */
+async function calma() {
+  const attendi = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+  for (let i = 0; i < 120 && document.querySelector('.ab-carica'); i++) await attendi(500);
+  await attendi(1500);
+  await new Promise<void>((ok) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(() => ok(), { timeout: 8000 }) : ok()));
+}
+
 /** Il disegno di un albero di tutto il paese: subito se è già pronto, se no lo si prepara. */
 export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
   const k = chiaveDi(g, gruppo);
@@ -276,7 +290,18 @@ export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
         // di una versione di prima: intanto si vede quello (se è più recente di ciò che il dispositivo ha già)
         if (p?.d && (!salvato || p.v > salvato.v)) { salvato = p; cambiato(); }
       }
-      lavoro = nelWorker(g, gruppo, (f) => { avanzamento.set(k, f); cambiato(); });
+      // se si vede già il disegno di prima, quello nuovo si comincia dopo che è comparso, a pagina libera
+      if (daMostrare(gruppo)) {
+        await calma();
+        if (annullato || grafoAttuale() !== g) throw new Error('annullato');
+      }
+      lavoro = nelWorker(g, gruppo, (f) => {
+        const prima = Math.round((avanzamento.get(k) ?? 0) * 100);
+        avanzamento.set(k, f);
+        // la pagina si ridisegna solo per la barra: se c'è già un albero a schermo non serve (e con migliaia di
+        // persone ridisegnarlo a ogni passo la bloccherebbe)
+        if (Math.round(f * 100) !== prima && !daMostrare(gruppo)) cambiato();
+      });
       return lavoro.promessa
         .catch((e: Error) => (e?.message === 'annullato' || e?.message === 'dati cambiati' ? Promise.reject(e) : sulPosto(g, gruppo)))
         .then((d) => {
@@ -309,6 +334,9 @@ export function preparaInSottofondo(g: Grafo) {
   else quandoLibero();
 }
 
+/** Le scritte di un albero grande sono già state misurate in questa visita (tornandoci si vede subito). */
+let misurate = false;
+
 /**
  * Il disegno dell'albero `gruppo` di tutto il paese. Se è grande e non è ancora pronto, si mostra l'ultimo
  * disegno fatto di quell'albero, in questa visita o in una di prima (`vecchio`), oppure niente finché non arriva.
@@ -324,8 +352,20 @@ export function usePaese(g: Grafo | null, gruppo: string[] | undefined, caratter
     if (tenuto) { ricorda(k, gruppo!, tenuto); pronto = tenuto; }
   }
   useEffect(() => { if (k && g && gruppo) prepara(g, gruppo).catch(() => {}); }, [k]);
+  // prima di mettere nella pagina un disegno grande se ne misurano le scritte, a pezzi (la prima volta soltanto)
+  const [scritte, setScritte] = useState(() => misurate);
+  useEffect(() => {
+    if (scritte || !g || !gruppo || piccolo) return;
+    let vivo = true;
+    (async () => {
+      await document.fonts?.ready;
+      await misuraPersoneAPezzi(gruppo.map((id) => g.get(id)!).filter(Boolean), g);
+    })().catch(() => {}).then(() => { if (vivo) { misurate = true; setScritte(true); } });
+    return () => { vivo = false; };
+  }, [g, gruppo, piccolo, scritte]);
   if (!g || !gruppo) return { d: null, vecchio: false, avanza: 0 };
   if (piccolo) return { d: dPiccolo, vecchio: false, avanza: 1 };
+  if (!scritte) return { d: null, vecchio: false, avanza: avanzamento.get(k) ?? 0 };
   if (pronto) return { d: pronto, vecchio: false, avanza: 1 };
   const prima = ultimo.get(gruppo[0]) ?? salvatoDi(gruppo);
   return { d: prima ? comeVecchio(g, prima) : null, vecchio: !!prima, avanza: avanzamento.get(k) ?? 0 };

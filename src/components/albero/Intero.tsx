@@ -2,7 +2,7 @@
 // Ogni persona compare una volta sola, anche quando due famiglie si uniscono con un matrimonio.
 // Il disegno si calcola in intero-disegno.ts; quello di tutto il paese si prepara in sottofondo (paese.ts).
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, usePanZoom, ComandiZoom, Contatore, EsportaPdf, Scelte } from './ui';
@@ -55,7 +55,13 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     return vis.size === pieno.quante ? pieno : disponiInteroMemo(g, vis, p.id);
   }, [pieno, p?.id, S_, G_]);
   // nella vista «albero completo» si disegna tutto il paese; gli altri pulsanti e i contatori restano quelli della persona
-  const d = completo ? paese.d : dPersona;
+  // Migliaia di persone si mettono nella pagina un po' alla volta (useDeferredValue): intanto la pagina risponde.
+  // Disegno, «è di prima» e che cosa si sta guardando viaggiano insieme, così non si ricentra a metà del cambio.
+  const dOra = completo ? paese.d : dPersona;
+  const vecchioOra = (!p || completo) && paese.vecchio;
+  const chiaveVista = [id, completo, S_, G_, gruppo?.[0], mostrata?.id].join('|');
+  const adesso = useMemo(() => ({ d: dOra, vecchio: vecchioOra, vista: chiaveVista }), [dOra, vecchioOra, chiaveVista]);
+  const { d, vecchio, vista } = useDeferredValue(adesso);
   // in tutto il paese, la famiglia della persona mostrata (chi si vede nel suo «L'albero di …») resta in evidenza
   const evid = useMemo(() => {
     if (!g) return null;
@@ -121,20 +127,21 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     pz.setT({ k, x: x + (vicino.x - ora.x) * k, y: y + (vicino.y - ora.y) * k });
     return true;
   };
-  const vista = [id, completo, S_, G_, gruppo?.[0], mostrata?.id].join('|');
-  const vecchio = (!p || completo) && paese.vecchio;
   const inVista = useRef<{ vista: string; d: DisegnoIntero; vecchio: boolean } | null>(null);
   useLayoutEffect(() => {
     const prima = inVista.current;
     inVista.current = d ? { vista, d, vecchio } : null;
     if (!d) return;
     if (prima && prima.vista === vista) {
-      if (prima.vecchio && !vecchio && resta(prima.d, d)) return;
+      if ((prima.vecchio || vecchio) && resta(prima.d, d)) return;
       if (prima.d.nodi.length === d.nodi.length) return;
     }
     centra(); setSel(null);
   }, [vista, d, vecchio]);
-  useVeloce(pz);
+  // il tocco su una persona: sempre la stessa funzione, così le persone non si rifanno tutte a ogni ridisegno
+  const tocco = useRef<(n: Nodo) => void>(() => {});
+  const clic = useCallback((n: Nodo) => tocco.current(n), []);
+  useVeloce(pz, [d, nodi, lineeEvid, sel]);
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
   const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`, true);
@@ -187,7 +194,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     </div>
   );
   if (!d) return <p className="ab-vuoto">Nell'albero non c'è ancora nessuno.</p>;
-  const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
+  tocco.current = (n) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
   const scelta = sel ? g.get(sel) : null;
   return (
     <div className="ab-vista">

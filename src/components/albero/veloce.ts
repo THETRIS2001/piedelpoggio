@@ -115,8 +115,9 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
 
 // ------------------------------------------------------------------ insieme
 
-/** Rende leggero il disegno dentro la tela di `pz`: nella tela deve esserci anche <canvas className="ab-lontano">. */
-export function useVeloce(pz: PanZoom) {
+/** Rende leggero il disegno dentro la tela di `pz`: nella tela deve esserci anche <canvas className="ab-lontano">.
+ *  `dipende`: ciò da cui dipende il disegno (quando cambia si riguarda che cosa c'è dentro). */
+export function useVeloce(pz: PanZoom, dipende: unknown[]) {
   const stato = useRef({ cose: [] as Cosa[], area: null as Box | null, scena: null as Scena | null, attesa: 0 });
   const aggiorna = useRef((_t: Vista): boolean => false);
   aggiorna.current = (t: Vista) => {
@@ -149,7 +150,7 @@ export function useVeloce(pz: PanZoom) {
     return false;
   };
   useLayoutEffect(() => pz.ascolta((t) => aggiorna.current(t)), []);
-  // dopo ogni ridisegno di React le cose possono essere cambiate
+  // quando il disegno cambia le cose dentro sono altre
   useLayoutEffect(() => {
     const g = pz.ref.current?.querySelector(':scope > svg > g');
     const s = stato.current;
@@ -161,6 +162,6 @@ export function useVeloce(pz: PanZoom) {
     // la tela per la vista da lontano si prepara con calma, così il primo rimpicciolimento non si inceppa
     const prepara = window.setTimeout(() => { s.scena ??= scenaDi(s.cose); }, 400);
     return () => window.clearTimeout(prepara);
-  });
+  }, dipende);
   useLayoutEffect(() => () => window.clearTimeout(stato.current.attesa), []);
 }
