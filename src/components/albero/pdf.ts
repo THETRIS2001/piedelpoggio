@@ -330,6 +330,9 @@ export async function pdfDaSvg(svg: SVGSVGElement, titolo: string): Promise<PdfP
   const copia = svg.cloneNode(true) as SVGSVGElement;
   const cg = copia.querySelector(':scope > g[transform]') as SVGGElement | null;
   cg?.removeAttribute('transform');
+  // nel foglio c'è tutto, anche quello che sullo schermo non si sta disegnando (veloce.ts)
+  copia.removeAttribute('data-lontano');
+  copia.querySelectorAll('[data-fuori]').forEach((el) => el.removeAttribute('data-fuori'));
   copia.style.cssText = 'position:absolute;left:-100000px;top:0;width:800px;height:600px;pointer-events:none';
   svg.parentElement!.appendChild(copia);
   let letto: ReturnType<typeof leggiForme>;

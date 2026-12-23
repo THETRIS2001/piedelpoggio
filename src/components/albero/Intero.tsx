@@ -11,6 +11,7 @@ import { scaricaGed } from './ged';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
 import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, type DisegnoIntero } from './intero-disegno';
 import { usePaese } from './paese';
+import { useVeloce } from './veloce';
 
 export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 
@@ -77,7 +78,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     }
     return out;
   }, [d, evid, g]);
-  const pz = usePanZoom();
+  const pz = usePanZoom(() => d);
   const centra = () => {
     const el = pz.ref.current;
     if (!el || !d) return;
@@ -133,6 +134,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     }
     centra(); setSel(null);
   }, [vista, d, vecchio]);
+  useVeloce(pz);
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
   const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`, true);
@@ -220,6 +222,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
             {nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={sel === n.id && !n.centro} onClick={clic} />)}
           </g>
         </svg>
+        <canvas className="ab-lontano" aria-hidden="true" />
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
       {scelta && (

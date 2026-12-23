@@ -171,9 +171,14 @@ export function quandoBreve(iso: string): string {
   return d.toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
 }
 
-/** Spostamento e zoom con dito, mouse e rotellina; più i pulsanti + e − per chi non sa fare il "pizzico". */
-export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
-  const [t, setT] = useState(iniziale);
+export type Vista = { x: number; y: number; k: number };
+type Riquadro = { minX: number; maxX: number; minY: number; maxY: number };
+export type PanZoom = ReturnType<typeof usePanZoom>;
+
+/** Spostamento e zoom con dito, mouse e rotellina; più i pulsanti + e − per chi non sa fare il "pizzico".
+ *  Lo spostamento si scrive direttamente sul disegno, senza ridisegnare la pagina a ogni movimento.
+ *  `riquadro` dice quanto è grande il disegno (se non c'è si misura): si può rimpicciolire finché ci sta tutto in larghezza. */
+export function usePanZoom(riquadro?: () => Riquadro | null) {
   // la tela può comparire dopo (quando arrivano i dati) o cambiare: i comandi si attaccano ogni volta che c'è
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const ref = useMemo(() => {
@@ -181,21 +186,59 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
     r.current = null;
     return r;
   }, []);
-  const tRef = useRef(t);
-  tRef.current = t;
+  const tRef = useRef<Vista>({ x: 0, y: 0, k: 1 });
+  const fotogramma = useRef(0);
+  // chi vuole sapere di ogni spostamento; se risponde true il disegno sotto non serve aggiornarlo (è nascosto)
+  const ascolti = useRef(new Set<(t: Vista) => boolean>());
+  const ascolta = useMemo(() => (f: (t: Vista) => boolean) => { ascolti.current.add(f); return () => { ascolti.current.delete(f); }; }, []);
+  const scrivi = () => {
+    fotogramma.current = 0;
+    const n = ref.current, t = tRef.current;
+    if (!n) return;
+    let nascosto = false;
+    for (const f of ascolti.current) nascosto = f(t) || nascosto;
+    if (!nascosto) n.querySelector(':scope > svg > g')?.setAttribute('transform', `translate(${t.x},${t.y}) scale(${t.k})`);
+  };
+  // una sola scrittura per fotogramma, per quanti movimenti arrivino
+  const setT = (v: Vista | ((o: Vista) => Vista)) => {
+    tRef.current = typeof v === 'function' ? v(tRef.current) : v;
+    if (!fotogramma.current) fotogramma.current = requestAnimationFrame(scrivi);
+  };
+  const misura = useRef(riquadro);
+  misura.current = riquadro;
+  /** Ingrandisce fino a `k` tenendo fermo il punto (cx, cy) dello schermo, a partire dalla vista `da`. */
+  const ingrandisci = (da: Vista, k: number, cx: number, cy: number): Vista => {
+    const el = ref.current;
+    let r = misura.current?.() ?? null;
+    if (!r) {
+      const b = el?.querySelector<SVGGElement>(':scope > svg > g')?.getBBox();
+      if (b?.width) r = { minX: b.x, maxX: b.x + b.width, minY: b.y, maxY: b.y + b.height };
+    }
+    const w = el?.clientWidth || 600, h = el?.clientHeight || 400;
+    const tutto = r ? (w - 8) / (r.maxX - r.minX || 1) : 1;
+    k = Math.min(3, Math.max(Math.min(0.15, tutto), k));
+    // al minimo il disegno si vede tutto: si mette al centro dello schermo
+    if (r && tutto < 0.15 && k <= tutto * 1.001) return { k, x: w / 2 - ((r.minX + r.maxX) / 2) * k, y: h / 2 - ((r.minY + r.maxY) / 2) * k };
+    const s = k / da.k;
+    return { k, x: cx - (cx - da.x) * s, y: cy - (cy - da.y) * s };
+  };
   const mosso = useRef(false);
   useEffect(() => {
     if (!el) return;
     // lo scorrimento morbido del sito (Lenis) ascolta la rotellina su tutta la pagina e farebbe scorrere anche
     // mentre si ingrandisce: con questo segno lascia stare la tela, come fa con il menu e le foto ingrandite
     el.setAttribute('data-lenis-prevent', '');
+    const misure = new ResizeObserver(() => setT((o) => ({ ...o })));
+    misure.observe(el);
     const punti = new Map<number, { x: number; y: number }>();
-    let inizio: { d: number; k: number; cx: number; cy: number; t: typeof t } | null = null;
+    let inizio: { d: number; k: number; cx: number; cy: number; t: Vista } | null = null;
     let ultimo: { x: number; y: number } | null = null;
     let totale = 0;
     const giu = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('button, a, input, select')) return;
       // niente "cattura" del puntatore qui: col mouse il clic andrebbe alla tela invece che alla persona toccata
+      // il primo dito (o il mouse) che si appoggia: non ce ne sono altri giù, quelli rimasti in elenco si tolgono
+      if (e.isPrimary) { punti.clear(); inizio = null; }
       punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
       ultimo = { x: e.clientX, y: e.clientY };
       totale = 0;
@@ -203,6 +246,7 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
       if (punti.size === 2) {
         const [a, b] = [...punti.values()];
         const r = el.getBoundingClientRect();
+        for (const id of punti.keys()) { try { el.setPointerCapture(id); } catch { /* già rilasciato */ } }
         inizio = { d: Math.hypot(a.x - b.x, a.y - b.y), k: tRef.current.k, cx: (a.x + b.x) / 2 - r.left, cy: (a.y + b.y) / 2 - r.top, t: tRef.current };
       }
     };
@@ -212,9 +256,7 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
       punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (punti.size === 2 && inizio) {
         const [a, b] = [...punti.values()];
-        const k = Math.min(3, Math.max(0.15, inizio.k * (Math.hypot(a.x - b.x, a.y - b.y) / inizio.d)));
-        const s = k / inizio.t.k;
-        setT({ k, x: inizio.cx - (inizio.cx - inizio.t.x) * s, y: inizio.cy - (inizio.cy - inizio.t.y) * s });
+        setT(ingrandisci(inizio.t, inizio.k * (Math.hypot(a.x - b.x, a.y - b.y) / inizio.d), inizio.cx, inizio.cy));
         mosso.current = true;
         return;
       }
@@ -235,35 +277,32 @@ export function usePanZoom(iniziale = { x: 0, y: 0, k: 1 }) {
       e.preventDefault();
       const r = el.getBoundingClientRect();
       const cx = e.clientX - r.left, cy = e.clientY - r.top;
-      setT((o) => {
-        const k = Math.min(3, Math.max(0.15, o.k * Math.exp(-e.deltaY * 0.0015)));
-        const s = k / o.k;
-        return { k, x: cx - (cx - o.x) * s, y: cy - (cy - o.y) * s };
-      });
+      setT((o) => ingrandisci(o, o.k * Math.exp(-e.deltaY * 0.0015), cx, cy));
     };
     el.addEventListener('pointerdown', giu);
     el.addEventListener('pointermove', muovi);
-    el.addEventListener('pointerup', su);
-    el.addEventListener('pointercancel', su);
+    // il rilascio si ascolta su tutta la finestra: la cosa toccata può sparire sotto il dito (veloce.ts)
+    window.addEventListener('pointerup', su);
+    window.addEventListener('pointercancel', su);
     el.addEventListener('wheel', rotella, { passive: false });
     return () => {
+      misure.disconnect();
+      cancelAnimationFrame(fotogramma.current);
+      fotogramma.current = 0;
       el.removeEventListener('pointerdown', giu);
       el.removeEventListener('pointermove', muovi);
-      el.removeEventListener('pointerup', su);
-      el.removeEventListener('pointercancel', su);
+      window.removeEventListener('pointerup', su);
+      window.removeEventListener('pointercancel', su);
       el.removeEventListener('wheel', rotella);
     };
   }, [el]);
   const zoom = (f: number) => {
     const el = ref.current;
     const w = el?.clientWidth || 600, h = el?.clientHeight || 400;
-    setT((o) => {
-      const k = Math.min(3, Math.max(0.15, o.k * f));
-      const s = k / o.k;
-      return { k, x: w / 2 - (w / 2 - o.x) * s, y: h / 2 - (h / 2 - o.y) * s };
-    });
+    setT((o) => ingrandisci(o, o.k * f, w / 2, h / 2));
   };
-  return { ref, t, setT, zoom, mosso };
+  // `t` si legge sempre aggiornato, anche se la pagina non si è ridisegnata
+  return { ref, get t() { return tRef.current; }, setT, zoom, mosso, ascolta };
 }
 
 export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centra: () => void }) {
