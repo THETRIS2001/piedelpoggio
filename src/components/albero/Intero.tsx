@@ -2,14 +2,14 @@
 // Ogni persona compare una volta sola, anche quando due famiglie si uniscono con un matrimonio.
 // Il disegno si calcola in intero-disegno.ts; quello di tutto il paese si prepara in sottofondo (paese.ts).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, usePanZoom, ComandiZoom, Contatore, EsportaPdf, Scelte } from './ui';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
-import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero } from './intero-disegno';
+import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, type DisegnoIntero } from './intero-disegno';
 import { usePaese } from './paese';
 
 export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
@@ -104,7 +104,35 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     if (f) pz.setT({ k, x: w / 2 - f.x * k, y: h / 2 - f.y * k });
     else pz.setT({ k, x: w / 2 - ((d.minX + d.maxX) / 2) * k, y: 40 - d.minY * k });
   };
-  useEffect(() => { centra(); setSel(null); }, [id, S_, G_, gruppo?.[0], d?.nodi.length, mostrata?.id]);
+  // quando il disegno nuovo prende il posto di quello di prima, chi si stava guardando resta fermo sullo schermo
+  const resta = (da: DisegnoIntero, a: DisegnoIntero) => {
+    const el = pz.ref.current;
+    if (!el) return false;
+    const { x, y, k } = pz.t, cx = (el.clientWidth / 2 - x) / k, cy = (el.clientHeight / 2 - y) / k;
+    const nuovi = new Map(a.nodi.map((n) => [n.id, n]));
+    let vicino: Nodo | null = null, dist = Infinity;
+    for (const n of da.nodi) {
+      const q = (n.x - cx) ** 2 + (n.y - cy) ** 2;
+      if (q < dist && nuovi.has(n.id)) { dist = q; vicino = n; }
+    }
+    if (!vicino) return false;
+    const ora = nuovi.get(vicino.id)!;
+    pz.setT({ k, x: x + (vicino.x - ora.x) * k, y: y + (vicino.y - ora.y) * k });
+    return true;
+  };
+  const vista = [id, completo, S_, G_, gruppo?.[0], mostrata?.id].join('|');
+  const vecchio = (!p || completo) && paese.vecchio;
+  const inVista = useRef<{ vista: string; d: DisegnoIntero; vecchio: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const prima = inVista.current;
+    inVista.current = d ? { vista, d, vecchio } : null;
+    if (!d) return;
+    if (prima && prima.vista === vista) {
+      if (prima.vecchio && !vecchio && resta(prima.d, d)) return;
+      if (prima.d.nodi.length === d.nodi.length) return;
+    }
+    centra(); setSel(null);
+  }, [vista, d, vecchio]);
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
   const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`, true);

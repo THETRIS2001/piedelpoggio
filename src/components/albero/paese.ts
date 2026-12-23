@@ -1,6 +1,7 @@
 // L'albero di tutto il paese: con centinaia di persone il disegno richiede qualche secondo di calcolo.
 // Per non far aspettare: si prepara in sottofondo (in un worker) appena l'albero è caricato, si tiene in memoria
-// e anche sul telefono (finché i dati non cambiano), così aprirlo e passare da un albero all'altro è immediato.
+// e anche sul telefono, così aprirlo e passare da un albero all'altro è immediato. Quando l'albero cambia si mostra
+// subito il disegno di prima, e quello nuovo lo sostituisce appena è pronto.
 // Gli alberi piccoli si disegnano subito, sul posto.
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
@@ -11,6 +12,10 @@ import { testoDati, grafo as grafoAttuale } from './negozio';
 
 /** Da quante persone in su il disegno si prepara in sottofondo. */
 const GRANDE = 150;
+/** Dove si tiene il disegno sul telefono: nella memoria delle pagine, che a differenza di localStorage (5 MB su iPhone,
+ *  quasi tutti presi dai dati) ha posto. La voce in localStorage è quella di prima, letta finché c'è. */
+const DEPOSITO = 'albero-pdp-disegno';
+const VOCE = '/albero-disegno-paese';
 const SUL_TELEFONO = 'albero-pdp-paese-v1';
 
 const pronti = new Map<string, DisegnoIntero>();
@@ -37,18 +42,76 @@ function ricorda(k: string, gruppo: string[], d: DisegnoIntero) {
 
 // ---------------------------------------------------------------- sul telefono (un solo disegno: il più recente)
 
-let letto: { k: string; d: DisegnoIntero } | null | undefined;
-function dalTelefono(g: Grafo, k: string): DisegnoIntero | null {
-  if (letto === undefined) {
-    try { letto = JSON.parse(localStorage.getItem(SUL_TELEFONO) || 'null'); } catch { letto = null; }
-  }
-  if (!letto || letto.k !== k) return null;
-  return conPersone(g, letto.d);
+type Salvato = { v: number; n: number; primo: string; firma: string; d: DisegnoIntero };
+let salvato: Salvato | null = null;
+let lettura: Promise<void> | null = null;
+
+/** Si legge una volta sola il disegno tenuto sul telefono. */
+function leggiSalvato(): Promise<void> {
+  return (lettura ||= (async () => {
+    try {
+      const r = await (await caches.open(DEPOSITO)).match(VOCE);
+      if (r) salvato = await r.json();
+    } catch {}
+    if (!salvato) {
+      try {
+        const x = JSON.parse(localStorage.getItem(SUL_TELEFONO) || 'null');
+        if (x?.k && x.d) {
+          const [v, firma, n, primo] = String(x.k).split('|');
+          salvato = { v: Number(v), firma, n: Number(n), primo, d: x.d };
+        }
+      } catch {}
+    }
+    cambiato();
+  })());
 }
-function salva(k: string, d: DisegnoIntero) {
-  const leggero = { ...d, nodi: d.nodi.map(({ p, ...x }) => x) };
-  letto = { k, d: leggero };
-  try { localStorage.setItem(SUL_TELEFONO, JSON.stringify(letto)); } catch {}
+
+async function salva(g: Grafo, gruppo: string[], firma: string, d: DisegnoIntero) {
+  salvato = { v: g.v, n: gruppo.length, primo: gruppo[0], firma, d: { ...d, nodi: d.nodi.map(({ p, ...x }) => x) } };
+  try {
+    await (await caches.open(DEPOSITO)).put(VOCE, new Response(JSON.stringify(salvato), { headers: { 'Content-Type': 'application/json' } }));
+    localStorage.removeItem(SUL_TELEFONO);
+  } catch {}
+}
+
+/** Le misure delle scritte possono variare di qualche decimo di pixel da una volta all'altra (ingrandimento della
+ *  pagina, schermo): sono gli stessi caratteri finché la differenza resta sotto l'1%. */
+function stessiCaratteri(a: string, b: string): boolean {
+  const x = a.split('/').map(Number), y = b.split('/').map(Number);
+  return x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= y[i] * 0.01);
+}
+
+/** Il disegno salvato, se è proprio quello di questo albero con i dati di adesso. */
+function dalTelefono(g: Grafo, gruppo: string[]): DisegnoIntero | null {
+  const s = salvato;
+  if (!s || s.v !== g.v || s.n !== gruppo.length || s.primo !== gruppo[0] || !stessiCaratteri(s.firma, firmaCaratteri())) return null;
+  return conPersone(g, s.d);
+}
+
+// ---------------------------------------------------------------- il disegno di prima, mentre si prepara il nuovo
+
+const vecchi = new WeakMap<DisegnoIntero, { g: Grafo; d: DisegnoIntero }>();
+/** Un disegno fatto con i dati di prima: senza le persone che non ci sono più, con le scritte di quelle di adesso. */
+function comeVecchio(g: Grafo, d: DisegnoIntero): DisegnoIntero {
+  const c = vecchi.get(d);
+  if (c && c.g === g) return c.d;
+  const out = conPersone(g, { ...d, nodi: d.nodi.filter((n) => !n.id || g.persone.has(n.id)) });
+  vecchi.set(d, { g, d: out });
+  return out;
+}
+
+const suoi = new WeakMap<string[], { d: DisegnoIntero; si: boolean }>();
+/** Il disegno salvato è di questo albero? Sì se più di metà delle sue persone ci sta ancora (due alberi possono
+ *  essersi uniti, o uno essersi diviso, e la prima persona non essere più la stessa). */
+function salvatoDi(gruppo: string[]): DisegnoIntero | null {
+  if (!salvato) return null;
+  let c = suoi.get(gruppo);
+  if (!c || c.d !== salvato.d) {
+    const S = new Set(gruppo);
+    c = { d: salvato.d, si: salvato.d.nodi.filter((n) => n.id && S.has(n.id)).length * 2 > salvato.d.nodi.length };
+    suoi.set(gruppo, c);
+  }
+  return c.si ? c.d : null;
 }
 
 // ---------------------------------------------------------------- worker
@@ -180,21 +243,34 @@ const sulPosto = (g: Grafo, gruppo: string[]) =>
 /** Il disegno di un albero di tutto il paese: subito se è già pronto, se no lo si prepara. */
 export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
   const k = chiaveDi(g, gruppo);
-  const fatto = pronti.get(k) ?? dalTelefono(g, k);
-  if (fatto) { if (!pronti.has(k)) { ricorda(k, gruppo, fatto); cambiato(); } return Promise.resolve(fatto); }
+  const fatto = pronti.get(k);
+  if (fatto) return Promise.resolve(fatto);
   const gia = inCorso.get(k);
   if (gia) return gia;
-  // se i caratteri sono cambiati mentre si disegnava (la pagina ha finito di caricarli), il disegno di prima non serve più:
+  // se i caratteri o i dati sono cambiati mentre si disegnava, il disegno di prima non serve più:
   // si ferma, così i worker lavorano subito per quello giusto
   const altro = lavoroPer.get(gruppo[0]);
   if (altro && altro.k !== k) altro.annulla();
-  const lavoro = nelWorker(g, gruppo, (f) => { avanzamento.set(k, f); cambiato(); });
-  lavoroPer.set(gruppo[0], { k, annulla: lavoro.annulla });
-  const pr = lavoro.promessa
-    .catch((e: Error) => (e?.message === 'annullato' ? Promise.reject(e) : sulPosto(g, gruppo)))
+  const firma = firmaCaratteri();
+  let annullato = false;
+  let lavoro: Lavoro | null = null;
+  lavoroPer.set(gruppo[0], { k, annulla: () => { annullato = true; lavoro?.annulla(); } });
+  const pr = leggiSalvato()
+    .then(() => {
+      // nel frattempo possono essere arrivati dati nuovi: questo disegno non serve più
+      if (annullato || grafoAttuale() !== g) throw new Error('annullato');
+      const tenuto = dalTelefono(g, gruppo);
+      if (tenuto) return tenuto;
+      lavoro = nelWorker(g, gruppo, (f) => { avanzamento.set(k, f); cambiato(); });
+      return lavoro.promessa
+        .catch((e: Error) => (e?.message === 'annullato' || e?.message === 'dati cambiati' ? Promise.reject(e) : sulPosto(g, gruppo)))
+        .then((d) => {
+          if (gruppo.length >= GRANDE) salva(g, gruppo, firma, d);
+          return d;
+        });
+    })
     .then((d) => {
       ricorda(k, gruppo, d);
-      if (gruppo.length >= GRANDE) salva(k, d);
       return d;
     })
     .finally(() => {
@@ -220,18 +296,22 @@ export function preparaInSottofondo(g: Grafo) {
 
 /**
  * Il disegno dell'albero `gruppo` di tutto il paese. Se è grande e non è ancora pronto, si mostra l'ultimo
- * disegno fatto di quell'albero (con i dati di prima, `vecchio`), oppure niente finché non arriva.
+ * disegno fatto di quell'albero, in questa visita o in una di prima (`vecchio`), oppure niente finché non arriva.
  */
 export function usePaese(g: Grafo | null, gruppo: string[] | undefined, caratteri: number): { d: DisegnoIntero | null; vecchio: boolean; avanza: number } {
   useSyncExternalStore((f) => { ascolta.add(f); return () => { ascolta.delete(f); }; }, () => versione, () => versione);
   const piccolo = !!gruppo && gruppo.length < GRANDE;
   const dPiccolo = useMemo(() => (g && gruppo && piccolo ? disponiInteroMemo(g, new Set(gruppo), null) : null), [g, gruppo, piccolo, caratteri]);
   const k = g && gruppo && !piccolo ? chiaveDi(g, gruppo) : '';
-  const pronto = k ? pronti.get(k) ?? dalTelefono(g!, k) : null;
+  let pronto = k ? pronti.get(k) : undefined;
+  if (k && !pronto) {
+    const tenuto = dalTelefono(g!, gruppo!);
+    if (tenuto) { ricorda(k, gruppo!, tenuto); pronto = tenuto; }
+  }
   useEffect(() => { if (k && g && gruppo) prepara(g, gruppo).catch(() => {}); }, [k]);
   if (!g || !gruppo) return { d: null, vecchio: false, avanza: 0 };
   if (piccolo) return { d: dPiccolo, vecchio: false, avanza: 1 };
   if (pronto) return { d: pronto, vecchio: false, avanza: 1 };
-  const prima = ultimo.get(gruppo[0]);
-  return { d: prima ?? null, vecchio: !!prima, avanza: avanzamento.get(k) ?? 0 };
+  const prima = ultimo.get(gruppo[0]) ?? salvatoDi(gruppo);
+  return { d: prima ? comeVecchio(g, prima) : null, vecchio: !!prima, avanza: avanzamento.get(k) ?? 0 };
 }
