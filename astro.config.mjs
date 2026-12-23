@@ -4,9 +4,26 @@ import sitemap from '@astrojs/sitemap';
 import react from '@astrojs/react';
 import cloudflare from '@astrojs/cloudflare';
 
+// Su Cloudflare (CF_PAGES) il disegno di «Tutto il paese» si prepara mentre si pubblica: vedi scripts/disegno-paese.mjs
+const disegnoPaese = {
+  name: 'disegno-paese',
+  hooks: {
+    'astro:build:done': async ({ dir, logger }) => {
+      if (!process.env.CF_PAGES && !process.env.ALBERO_PRECALCOLO) return;
+      try {
+        const { preparaDisegnoPaese } = await import('./scripts/disegno-paese.mjs');
+        await preparaDisegnoPaese(dir, (t) => logger.info(t));
+      } catch (e) {
+        logger.warn(`disegno del paese non preparato: ${e?.message || e}`);
+      }
+    },
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   integrations: [
+    disegnoPaese,
     tailwind(),
     react(),
     sitemap({

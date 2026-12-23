@@ -43,6 +43,10 @@ function ricorda(k: string, gruppo: string[], d: DisegnoIntero) {
 // ---------------------------------------------------------------- sul telefono (un solo disegno: il più recente)
 
 type Salvato = { v: number; n: number; primo: string; firma: string; d: DisegnoIntero };
+/** Il disegno preparato mentre si pubblicava il sito (scripts/disegno-paese.mjs): si scarica una volta sola. */
+const PUBBLICATO = '/data/albero-paese.json';
+let pubblicato: Promise<Salvato | null> | null = null;
+const leggiPubblicato = () => (pubblicato ||= fetch(PUBBLICATO).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<Salvato | null>);
 let salvato: Salvato | null = null;
 let lettura: Promise<void> | null = null;
 
@@ -256,11 +260,22 @@ export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
   let lavoro: Lavoro | null = null;
   lavoroPer.set(gruppo[0], { k, annulla: () => { annullato = true; lavoro?.annulla(); } });
   const pr = leggiSalvato()
-    .then(() => {
+    .then(async () => {
       // nel frattempo possono essere arrivati dati nuovi: questo disegno non serve più
       if (annullato || grafoAttuale() !== g) throw new Error('annullato');
       const tenuto = dalTelefono(g, gruppo);
       if (tenuto) return tenuto;
+      if (gruppo.length >= GRANDE) {
+        const p = await leggiPubblicato();
+        if (annullato || grafoAttuale() !== g) throw new Error('annullato');
+        if (p?.d && p.v === g.v && p.n === gruppo.length && p.primo === gruppo[0] && stessiCaratteri(p.firma, firma)) {
+          const d = conPersone(g, p.d);
+          salva(g, gruppo, firma, d);
+          return d;
+        }
+        // di una versione di prima: intanto si vede quello (se è più recente di ciò che il dispositivo ha già)
+        if (p?.d && (!salvato || p.v > salvato.v)) { salvato = p; cambiato(); }
+      }
       lavoro = nelWorker(g, gruppo, (f) => { avanzamento.set(k, f); cambiato(); });
       return lavoro.promessa
         .catch((e: Error) => (e?.message === 'annullato' || e?.message === 'dati cambiati' ? Promise.reject(e) : sulPosto(g, gruppo)))
