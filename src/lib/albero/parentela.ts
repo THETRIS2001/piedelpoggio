@@ -162,21 +162,35 @@ export function sangue(g: Grafo, aId: string, bId: string): Relazione[] {
     else if (a === b) termine = `${F ? 'cugina' : 'cugino'} di ${ord(a - 1)} grado`;
     else if (a > b) {
       // B è cugino/a di un antenato di A
-      const anc = g.get(suA[a - b]);
+      const k = a - b;
+      const anc = g.get(suA[k]);
       const ancF = anc?.sesso === 'F';
-      termine = `${F ? 'cugina' : 'cugino'} di ${ord(b - 1)} grado ${di(ancF)} ${ascendente(a - b, ancF)}`;
-      frase = `${nB} è ${art(F)} ${F ? 'cugina' : 'cugino'} di ${ord(b - 1)} grado di ${segnaNome(g, suA[a - b])}, ${art(ancF)} ${ascendente(a - b, ancF)} di ${nA}`;
+      const cug = `${F ? 'cugina' : 'cugino'} di ${ord(b - 1)} grado`;
+      if (k <= 2) {
+        // nell'uso di tutti i giorni il cugino di un genitore è uno zio, quello di un nonno un prozio
+        termine = `${k === 1 ? (F ? 'zia' : 'zio') : (F ? 'prozia' : 'prozio')} di ${ord(b)} grado`;
+        frase = `${nB} è ${articolo(termine, F)}${termine} di ${nA} (${cug} ${di(ancF)} ${ascendente(k, ancF)}, ${segnaNome(g, suA[k])})`;
+      } else {
+        termine = `${cug} ${di(ancF)} ${ascendente(k, ancF)}`;
+        frase = `${nB} è ${art(F)} ${cug} di ${segnaNome(g, suA[k])}, ${art(ancF)} ${ascendente(k, ancF)} di ${nA}`;
+      }
     } else {
       // B discende da un cugino/a di A
-      const cug = g.get(giuB[a]);
-      const cugF = cug?.sesso === 'F';
-      termine = `${discendente(b - a, F)} ${cugF ? 'di una cugina' : 'di un cugino'} di ${ord(a - 1)} grado`;
-      frase = `${nB} è ${b - a === 1 ? art(F) + ' ' : ''}${discendente(b - a, F)} di ${segnaNome(g, giuB[a])}, ${cugF ? 'cugina' : 'cugino'} di ${ord(a - 1)} grado di ${nA}`;
+      const k = b - a;
+      const cugino = g.get(giuB[a]);
+      const cugF = cugino?.sesso === 'F';
+      const cug = `${cugF ? 'cugina' : 'cugino'} di ${ord(a - 1)} grado`;
+      if (k <= 2) {
+        termine = `${k === 1 ? 'nipote' : 'pronipote'} di ${ord(a)} grado`;
+        frase = `${nB} è ${articolo(termine, F)}${termine} di ${nA} (${discendente(k, F)} di ${segnaNome(g, giuB[a])}, ${cugF ? 'sua' : 'suo'} ${cug})`;
+      } else {
+        termine = `${discendente(k, F)} ${cugF ? 'di una cugina' : 'di un cugino'} di ${ord(a - 1)} grado`;
+        frase = `${nB} è ${discendente(k, F)} di ${segnaNome(g, giuB[a])}, ${cug} di ${nA}`;
+      }
     }
     if (mezza && a === 1 && b === 1) termine = `${F ? 'sorella' : 'fratello'} ${mezza}`;
     if (!frase) {
-      const articolo = /^(nipote|pronipote|discendente)/.test(termine) ? (F ? 'la ' : 'il ') : art(F) + ' ';
-      frase = `${nB} è ${articolo}${termine} di ${nA}`;
+      frase = `${nB} è ${articolo(termine, F)}${termine} di ${nA}`;
     }
     if (mezza && !(a === 1 && b === 1) && a >= 1 && b >= 1) frase += ` (${mezza})`;
     return { tipo: 'sangue' as const, frase, termine, grado: a + b, su: a, giu: b, percorso, comuni: gr, mezza };
@@ -207,7 +221,7 @@ function acquisita(g: Grafo, A: Persona, B: Persona): Relazione[] {
     else if (r.su === 0 && r.giu === 1) termine = F ? 'figliastra' : 'figliastro';
     const frase = termine
       ? `${nB} è ${art(F)} ${termine} di ${nA} (${F ? 'parente' : 'parente'} ${SF ? 'della moglie' : 'del marito'} ${segnaNome(g, S.id)})`
-      : `${nB} è ${/^(nipote|pronipote|discendente)/.test(r.termine) ? (F ? 'la ' : 'il ') : art(F) + ' '}${r.termine} ${SF ? 'della moglie' : 'del marito'} di ${nA}, ${segnaNome(g, S.id)}`;
+      : `${nB} è ${articolo(r.termine, F)}${r.termine} ${SF ? 'della moglie' : 'del marito'} di ${nA}, ${segnaNome(g, S.id)}`;
     out.push({ tipo: 'acquisita', termine: termine || `${r.termine} ${SF ? 'della moglie' : 'del marito'}`, frase, grado: null, su: r.su, giu: r.giu, percorso: [A.id, ...r.percorso], comuni: r.comuni });
   }
   // B coniuge di un parente di A
