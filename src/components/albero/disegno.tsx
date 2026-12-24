@@ -90,13 +90,6 @@ export function useCaratteri(): number {
 export function misuraPersone(ps: Iterable<Persona>, g: Grafo) {
   misuraInBlocco(function* () { for (const p of ps) yield* testiCella(p, g); }());
 }
-/** Come misuraPersone, a pezzi: tra un pezzo e l'altro la pagina risponde (tutto il paese in una volta la fermerebbe). */
-export async function misuraPersoneAPezzi(ps: Persona[], g: Grafo, ogni = 150) {
-  for (let i = 0; i < ps.length; i += ogni) {
-    misuraPersone(ps.slice(i, i + ogni), g);
-    await new Promise((ok) => setTimeout(ok));
-  }
-}
 /** Come misuraPersone, per le persone (e i coniugi scritti sotto) di un disegno già fatto. */
 export function misuraNodi(nodi: Iterable<Nodo>, g: Grafo) {
   misuraInBlocco(function* () { for (const n of nodi) if (n.p) yield* testiCella(n.p, g, n.coniuge); }());
@@ -144,18 +137,21 @@ export type Cella = { righe: RigaCella[]; w: number; h: number };
 // distanza tra le righe (dalla base di una alla base della successiva) e altezza delle lettere maiuscole
 const PASSO = { nm: 18, an: 17, co: 15 } as const;
 const MAIUSCOLA = 12.5;
-/** Le scritte di una persona nella cella e la misura della cella: margine PAD uguale per tutte. */
-export function cella(p: Persona, g: Grafo, coniuge?: Persona): Cella {
+/** Le righe scritte in una cella, con l'altezza di ognuna (senza misurare niente). */
+export function righeCella(p: Persona, g: Grafo, coniuge?: Persona): RigaCella[] {
   const testi: { t: string; cls: RigaCella['cls'] }[] = righeNome(p).map((t) => ({ t, cls: 'nm' as const }));
   const a = anni(p, g);
   if (a) testi.push({ t: a, cls: 'an' });
   if (coniuge) testi.push({ t: sposato(p) + nomeAlbero(coniuge), cls: 'co' });
-  const righe: RigaCella[] = [];
   let y = PAD + MAIUSCOLA;
-  testi.forEach((x, i) => { if (i) y += PASSO[x.cls]; righe.push({ ...x, y }); });
+  return testi.map((x, i) => { if (i) y += PASSO[x.cls]; return { ...x, y }; });
+}
+/** Le scritte di una persona nella cella e la misura della cella: margine PAD uguale per tutte. */
+export function cella(p: Persona, g: Grafo, coniuge?: Persona): Cella {
+  const righe = righeCella(p, g, coniuge);
   const ultima = righe[righe.length - 1];
-  const h = Math.round(y + PAD + (ultima?.cls === 'co' ? 3 : 0));
-  const w = Math.ceil(Math.max(...testi.map((x) => larghezza(x.t, x.cls)), 30) + 2 * PAD);
+  const h = Math.round((ultima?.y ?? PAD + MAIUSCOLA) + PAD + (ultima?.cls === 'co' ? 3 : 0));
+  const w = Math.ceil(Math.max(...righe.map((x) => larghezza(x.t, x.cls)), 30) + 2 * PAD);
   return { righe, w, h };
 }
 const SEGNAPOSTO = (come: 'padre' | 'madre') => `+ Aggiungi ${come === 'padre' ? 'il padre' : 'la madre'}`;

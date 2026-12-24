@@ -349,15 +349,9 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-tela svg { display: block; }
 .ab-tela + .ab-indice { margin-top: 18px; }
 .ab-tela.alta { height: min(80vh, 900px); }
-/* disegni enormi (veloce.ts): ciò che è fuori dallo schermo non si disegna; da lontano si vede la tela al posto del disegno */
-/* le scritte fuori dallo schermo escono dall'impaginazione: se no il browser le rimpagina tutte a ogni cambio di
-   ingrandimento (secondi, con migliaia di persone). Le scritte non si toccano: il dito prende il riquadro. */
+/* l'albero intero è disegnato sulla tela (tela.ts), che sborda un po' dal riquadro per lo spostamento */
+.ab-disegno { position: absolute; left: 0; top: 0; max-width: none; }
 .ab-tela svg text { pointer-events: none; }
-.ab-tela [data-fuori] { visibility: hidden; }
-.ab-tela [data-fuori] text { display: none; }
-.ab-tela svg[data-lontano] { opacity: 0; }
-.ab-lontano { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
-/* mai display: none qui: se sparisce la cosa che si sta toccando, sul telefono il dito non viene più seguito */
 .ab-archi path.fam { stroke-width: 2.2; stroke-linejoin: round; }
 .ab-archi path.coppia { stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 2.5; }
 /* zoom: tre quadrati */
@@ -410,10 +404,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 /* scaricare: due schede verde chiaro, il formato scritto grande e il quadrato verde con la freccia */
 .ab-esporta { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin: 18px 0 6px; }
 /* l'anteprima del foglio da scaricare o stampare */
-.ab-foglio { height: min(58vh, 560px); margin: 14px 0 0; overflow: auto; background: #fff; border: 1px solid var(--riga); cursor: zoom-in; }
-.ab-foglio img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.ab-foglio.grande { cursor: zoom-out; }
-.ab-foglio.grande img { width: auto; max-width: none; height: 100%; }
 .ab-scarica {
   flex: 1 1 230px; max-width: 330px; display: flex; align-items: flex-start; gap: 16px; padding: 16px 18px;
   border: 0; border-radius: 0; background: color-mix(in srgb, var(--acc) 12%, var(--bg)); color: var(--ink);

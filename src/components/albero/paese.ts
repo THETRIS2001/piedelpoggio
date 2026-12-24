@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { alberiSeparati, type Grafo } from '../../lib/albero/grafo';
-import { misuraPersone, misuraPersoneAPezzi, misureNote, firmaCaratteri } from './disegno';
+import { misuraPersone, misureNote, firmaCaratteri } from './disegno';
 import { disponiIntero, disponiInteroMemo, meglioCosto, TUTTI_I_MODI, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 import { testoDati, grafo as grafoAttuale } from './negozio';
 
@@ -355,8 +355,8 @@ export function preparaInSottofondo(g: Grafo) {
   else quandoLibero();
 }
 
-/** Le scritte di un albero grande sono già state misurate in questa visita (tornandoci si vede subito). */
-let misurate = false;
+/** I caratteri della pagina sono già pronti (servono per riconoscere il disegno salvato). */
+let caricati = false;
 
 /**
  * Il disegno dell'albero `gruppo` di tutto il paese. Se è grande e non è ancora pronto, si mostra l'ultimo
@@ -373,21 +373,18 @@ export function usePaese(g: Grafo | null, gruppo: string[] | undefined, caratter
     if (tenuto) { ricorda(k, gruppo!, tenuto); pronto = tenuto; }
   }
   useEffect(() => { if (k && g && gruppo) prepara(g, gruppo).catch(() => {}); }, [k]);
-  // prima di mettere nella pagina un disegno grande se ne misurano le scritte, a pezzi (la prima volta soltanto)
-  const [scritte, setScritte] = useState(() => misurate);
+  // il disegno è sulla tela e non serve misurare niente: basta aspettare i caratteri della pagina
+  const [pronta, setPronta] = useState(() => caricati);
   useEffect(() => {
-    if (scritte || !g || !gruppo || piccolo) return;
+    if (pronta) return;
     let vivo = true;
-    (async () => {
-      await document.fonts?.ready;
-      await misuraPersoneAPezzi(gruppo.map((id) => g.get(id)!).filter(Boolean), g);
-    })().catch(() => {}).then(() => { if (vivo) { misurate = true; setScritte(true); } });
+    Promise.resolve(document.fonts?.ready).then(() => { caricati = true; if (vivo) setPronta(true); });
     return () => { vivo = false; };
-  }, [g, gruppo, piccolo, scritte]);
+  }, [pronta]);
   if (!g || !gruppo) return { d: null, vecchio: false, avanza: 0 };
   if (piccolo) return { d: dPiccolo, vecchio: false, avanza: 1 };
   const avanza = avanzamento.get(gruppo[0]) ?? 0;
-  if (!scritte) return { d: null, vecchio: false, avanza };
+  if (!pronta) return { d: null, vecchio: false, avanza };
   if (pronto) return { d: pronto, vecchio: false, avanza: 1 };
   const prima = ultimo.get(gruppo[0]) ?? salvatoDi(gruppo);
   return { d: prima ? comeVecchio(g, prima) : null, vecchio: !!prima, avanza };

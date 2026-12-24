@@ -6,7 +6,7 @@ import { anni, figlioDi, nomeCompleto, type Grafo } from '../../lib/albero/grafo
 import { iniziali } from '../../lib/albero/nomi';
 import { MESI, leggiData, componiData } from '../../lib/albero/date';
 import { link, urlFile, useAlbero, erroreAvviso } from './negozio';
-import type { PdfPronto } from './pdf';
+import { preparaPdf, type PdfPronto } from './pdf';
 
 /** Colore stabile per un cognome (stessa famiglia = stesso colore in tutte le viste). */
 export function coloreCognome(c: string): string {
@@ -281,7 +281,7 @@ export function usePanZoom(riquadro?: () => Riquadro | null) {
     };
     el.addEventListener('pointerdown', giu);
     el.addEventListener('pointermove', muovi);
-    // il rilascio si ascolta su tutta la finestra: la cosa toccata può sparire sotto il dito (veloce.ts)
+    // il rilascio si ascolta su tutta la finestra: la cosa toccata può sparire sotto il dito
     window.addEventListener('pointerup', su);
     window.addEventListener('pointercancel', su);
     el.addEventListener('wheel', rotella, { passive: false });
@@ -322,63 +322,30 @@ export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centr
 }
 
 /** Scarica il PDF (sempre un foglio unico con tutto dentro) e, se c'è `ged`, anche il file GEDCOM per altri programmi di genealogia.
- *  Il PDF si vede prima in una finestra, da cui si scarica o si stampa. */
+ *  Premendo il pulsante il file si scarica subito, senza passare da altre finestre. */
 export function EsportaPdf({ scarica, ged }: { scarica: () => Promise<PdfPronto>; ged?: () => Promise<void> }) {
   const [occupato, setOccupato] = useState<'' | 'pdf' | 'ged'>('');
-  const [pronto, setPronto] = useState<PdfPronto | null>(null);
   const esegui = (cosa: 'pdf' | 'ged', fai: () => Promise<void>) => async () => { setOccupato(cosa); try { await fai(); } catch (e) { erroreAvviso(e); } finally { setOccupato(''); } };
+  // libreria e caratteri si prendono prima, con calma
+  useEffect(() => { const t = window.setTimeout(preparaPdf, 2500); return () => window.clearTimeout(t); }, []);
+  const pdf = async () => {
+    const f = await scarica();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f.pdf);
+    a.download = f.nome;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  };
   return (
     <div className="ab-esporta">
-      <TastoScarica formato="PDF" spiega="Un foglio unico, da stampare" occupato={occupato === 'pdf'} spento={!!occupato} onClick={esegui('pdf', async () => setPronto(await scarica()))} />
+      <TastoScarica formato="PDF" spiega="Un foglio unico, da stampare" occupato={occupato === 'pdf'} spento={!!occupato} onClick={esegui('pdf', pdf)} />
       {ged && (
         <TastoScarica formato="GED" spiega="Per altri programmi di genealogia" occupato={occupato === 'ged'} spento={!!occupato} onClick={esegui('ged', ged)}
           title="File GEDCOM 7.0 con persone, famiglie, note, fonti e foto, per aprirlo in altri programmi di genealogia" />
       )}
-      {pronto && <AnteprimaPdf f={pronto} onChiudi={() => setPronto(null)} />}
     </div>
-  );
-}
-
-/** La finestra con il foglio pronto: si guarda, si scarica, si stampa. */
-function AnteprimaPdf({ f, onChiudi }: { f: PdfPronto; onChiudi: () => void }) {
-  const [figura, setFigura] = useState('');
-  const [grande, setGrande] = useState(false);
-  useEffect(() => {
-    const u = URL.createObjectURL(f.figura);
-    setFigura(u);
-    return () => URL.revokeObjectURL(u);
-  }, [f]);
-  const scarica = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(f.pdf);
-    a.download = f.nome;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-  };
-  // si stampa la figura in una pagina a parte, nascosta: il disegno intero su un foglio, orientato come il disegno
-  const stampa = () => {
-    document.getElementById('ab-stampa')?.remove();
-    const pagina = document.createElement('iframe');
-    pagina.id = 'ab-stampa';
-    pagina.setAttribute('aria-hidden', 'true');
-    pagina.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
-    const verso = f.largo >= f.alto ? 'landscape' : 'portrait';
-    pagina.srcdoc = `<!doctype html><meta charset="utf-8"><title>${f.nome.replace(/\.pdf$/, '')}</title><style>@page{size:${verso};margin:6mm}html,body{margin:0}img{display:block;width:100%;height:98vh;object-fit:contain}</style><img src="${figura}" alt="">`;
-    pagina.onload = () => { pagina.contentWindow?.focus(); pagina.contentWindow?.print(); };
-    document.body.appendChild(pagina);
-  };
-  return (
-    <Modale titolo={f.titolo} onChiudi={onChiudi} larga>
-      <div className="ab-azioni">
-        <button type="button" className="ab-btn pieno" onClick={scarica}>Scarica</button>
-        <button type="button" className="ab-btn" onClick={stampa}>Stampa</button>
-      </div>
-      <div className={`ab-foglio${grande ? ' grande' : ''}`} role="button" tabIndex={0} data-lenis-prevent aria-label={grande ? 'Mostra tutto il foglio' : 'Ingrandisci il foglio'}
-        onClick={() => setGrande(!grande)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setGrande(!grande); } }}>
-        {figura && <img src={figura} alt={f.titolo} />}
-      </div>
-      <p className="ab-nota">Un foglio unico con tutto il disegno. Tocca il foglio per ingrandirlo.</p>
-    </Modale>
   );
 }
 

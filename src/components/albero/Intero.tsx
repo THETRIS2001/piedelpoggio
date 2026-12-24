@@ -2,16 +2,16 @@
 // Ogni persona compare una volta sola, anche quando due famiglie si uniscono con un matrimonio.
 // Il disegno si calcola in intero-disegno.ts; quello di tutto il paese si prepara in sottofondo (paese.ts).
 
-import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, usePanZoom, ComandiZoom, Contatore, EsportaPdf, Scelte } from './ui';
-import { pdfDaSvg } from './pdf';
+import { pdfDaForme } from './pdf';
 import { scaricaGed } from './ged';
-import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
+import { useCaratteri, type Nodo } from './disegno';
 import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, type DisegnoIntero } from './intero-disegno';
 import { usePaese } from './paese';
-import { useVeloce } from './veloce';
+import { useTela } from './tela';
 
 export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 
@@ -68,8 +68,6 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     if (completo && pienoPersona && p) return visibili(g, pienoPersona, p.id, S_, G_);
     return mostrata ? famigliaDi(g, mostrata.id, su, giu, !tutto) : null;
   }, [g, completo, pienoPersona, p?.id, S_, G_, mostrata?.id, su, giu, tutto]);
-  // le scritte di tutte le persone si misurano insieme, prima di disegnarle (una per una, centinaia di persone costano secondi)
-  useMemo(() => { if (d && g) misuraNodi(d.nodi, g); }, [d, g, caratteri]);
   const nodi = useMemo(() => (d ? d.nodi.map((n) => {
     if (mostrata && n.id === mostrata.id) return { ...n, centro: true };
     return evid && n.id ? { ...n, ramo: evid.has(n.id), spento: !evid.has(n.id) } : n;
@@ -138,10 +136,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     }
     centra(); setSel(null);
   }, [vista, d, vecchio]);
-  // il tocco su una persona: sempre la stessa funzione, così le persone non si rifanno tutte a ogni ridisegno
-  const tocco = useRef<(n: Nodo) => void>(() => {});
-  const clic = useCallback((n: Nodo) => tocco.current(n), []);
-  useVeloce(pz, [d, nodi, lineeEvid, sel]);
+  // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
+  const tela = useTela(pz, d && g ? { g, hr: d.hr, nodi, sel, spente: !!evid, archi: [...d.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...d.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: lineeEvid.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) } : null, [d, nodi, lineeEvid, sel, g]);
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
   const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`, true);
@@ -194,7 +190,17 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     </div>
   );
   if (!d) return <p className="ab-vuoto">Nell'albero non c'è ancora nessuno.</p>;
-  tocco.current = (n) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
+  // il tocco (non il trascinamento) sul riquadro di una persona
+  const tocca = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (pz.mosso.current || (e.target as Element).tagName !== 'CANVAS') return;
+    const id = tela.personaIn(e.clientX, e.clientY);
+    if (id) setSel(id === sel ? null : id);
+  };
+  const sopra = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && !e.buttons) e.currentTarget.style.cursor = tela.personaIn(e.clientX, e.clientY) ? 'pointer' : '';
+    else e.currentTarget.style.cursor = '';
+  };
+  const titoloPdf = p && !completo ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio';
   const scelta = sel ? g.get(sel) : null;
   return (
     <div className="ab-vista">
@@ -214,22 +220,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
             : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Tutte le {d.quante} persone, una generazione per riga. </>}
         Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona per vederla.
       </p>
-      <div className="ab-tela alta" ref={pz.ref}>
-        <svg width="100%" height="100%">
-          <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
-            <g className={`ab-archi${evid ? ' spento' : ''}`}>
-              {d.archi.map((a, i) => <path key={'a' + i} d={a.d} className="fam" style={{ stroke: a.c }} />)}
-              {d.coppie.map((a, i) => <path key={'c' + i} d={a} className="coppia" />)}
-            </g>
-            {evid && (
-              <g className="ab-archi">
-                {lineeEvid.map((l, i) => <path key={'e' + i} d={l.d} className={l.c ? 'fam' : 'coppia'} style={l.c ? { stroke: l.c } : undefined} />)}
-              </g>
-            )}
-            {nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={sel === n.id && !n.centro} onClick={clic} />)}
-          </g>
-        </svg>
-        <canvas className="ab-lontano" aria-hidden="true" />
+      <div className="ab-tela alta" ref={pz.ref} onClick={tocca} onPointerMove={sopra}>
+        <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
       {scelta && (
@@ -241,7 +233,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
           </div>
         </div>
       )}
-      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, p && !completo ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} ged={() => scaricaGed(g!, nodi.map((n) => n.id), p && !completo ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio')} />
+      <EsportaPdf scarica={() => { const f = tela.forme(); return pdfDaForme(f.forme, titoloPdf, f.vx, f.vy, f.vw, f.vh); }} ged={() => scaricaGed(g!, nodi.map((n) => n.id), titoloPdf)} />
     </div>
   );
 }

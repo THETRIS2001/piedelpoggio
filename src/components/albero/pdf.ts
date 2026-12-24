@@ -3,14 +3,14 @@
 // resta nitido a qualsiasi ingrandimento e anche l'albero di tutto il paese si prepara in pochi secondi.
 // La libreria si carica solo quando si preme "Scarica PDF".
 
-// lato massimo del foglio: 14400 punti (5 metri), il massimo del formato PDF. Essendo vettoriale un foglio grande non
-// pesa di più, e un albero enorme si può ingrandire fino a leggere i nomi
-const MAX_MM = 5080;
+// lato massimo del foglio: 2,8 metri. Molti lettori di PDF non riescono a rimpicciolire abbastanza i fogli più grandi
+// e li mostrano tagliati ai lati; essendo vettoriale si può comunque ingrandire fino a leggere i nomi
+const MAX_MM = 2800;
 const MARG = 4; // il disegno ha già il suo margine
 const PT_MM = 72 / 25.4;
 
-/** Il PDF pronto, con la figura (lo stesso disegno in SVG) per l'anteprima e la stampa. */
-export type PdfPronto = { titolo: string; nome: string; pdf: Blob; figura: Blob; largo: number; alto: number };
+/** Il PDF pronto da scaricare. */
+export type PdfPronto = { nome: string; pdf: Blob };
 
 function nomeFile(titolo: string) {
   const base = titolo.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -30,10 +30,12 @@ const CARATTERI = {
   'instrument-400i': { fam: 'instrument', peso: 400, corsivo: true },
   'instrument-500i': { fam: 'instrument', peso: 500, corsivo: true },
 };
-type Carattere = keyof typeof CARATTERI;
+export type Carattere = keyof typeof CARATTERI;
+
+export const NOMI_CARATTERI = Object.keys(CARATTERI) as Carattere[];
 
 /** La copia fissa più vicina al carattere della scritta. */
-function carattereDi(cs: CSSStyleDeclaration): Carattere {
+export function carattereDi(cs: CSSStyleDeclaration): Carattere {
   const fam = /archivo/i.test(cs.fontFamily.split(',')[0]) ? 'archivo' : 'instrument';
   const corsivo = fam === 'instrument' && cs.fontStyle !== 'normal', peso = Number(cs.fontWeight) || 400;
   let scelto: Carattere = 'instrument-400', dist = Infinity;
@@ -45,7 +47,7 @@ function carattereDi(cs: CSSStyleDeclaration): Carattere {
 }
 
 const scaricati = new Map<Carattere, Promise<string>>();
-function datiCarattere(nome: Carattere): Promise<string> {
+export function datiCarattere(nome: Carattere): Promise<string> {
   let d = scaricati.get(nome);
   if (!d) {
     d = fetch(`/albero/caratteri/${nome}.ttf`).then(async (r) => {
@@ -63,13 +65,13 @@ function datiCarattere(nome: Carattere): Promise<string> {
 
 // ------------------------------------------------------------------ dal disegno SVG alle forme
 
-type Colore = { r: number; g: number; b: number; a: number };
-type Tratto = { colore: Colore; spessore: number; tratteggio: number[]; punta: string; giunto: string };
-type Forma =
+export type Colore = { r: number; g: number; b: number; a: number };
+export type Tratto = { colore: Colore; spessore: number; tratteggio: number[]; punta: string; giunto: string };
+export type Forma =
   | { t: 'percorso'; op: (string | number)[]; fondo: Colore | null; tratto: Tratto | null }
   | { t: 'riquadro'; x: number; y: number; w: number; h: number; r: number; fondo: Colore | null; tratto: Tratto | null }
   | { t: 'cerchio'; x: number; y: number; r: number; fondo: Colore | null; tratto: Tratto | null }
-  | { t: 'testo'; testo: string; x: number; y: number; largo: number; corpo: number; angolo: number; carattere: Carattere; colore: Colore };
+  | { t: 'testo'; testo: string; x: number; y: number; /** larghezza sul sito (0: quella del carattere) */ largo: number; corpo: number; angolo: number; carattere: Carattere; colore: Colore; /** x è la fine della scritta */ destra?: boolean };
 
 type M = [number, number, number, number, number, number];
 const per = (p: M, q: M): M => [
@@ -80,7 +82,7 @@ const per = (p: M, q: M): M => [
 const punto = (m: M, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 
 /** I colori calcolati dal browser possono essere in qualsiasi formato (anche color(srgb …)): li legge la tela. */
-function lettoreColori() {
+export function lettoreColori() {
   const c = document.createElement('canvas');
   c.width = c.height = 1;
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
@@ -117,7 +119,8 @@ function arco(x1: number, y1: number, rx: number, ry: number, fi: number, grande
   let da = Math.atan2((-py - qy) / ry, (-px - qx) / rx) - a1;
   if (!verso && da > 0) da -= 2 * Math.PI;
   else if (verso && da < 0) da += 2 * Math.PI;
-  const n = Math.max(1, Math.ceil(Math.abs(da) / (Math.PI / 2) - 1e-9)), d = da / n, k = (4 / 3) * Math.tan(d / 4);
+  // gli archetti piccoli (i salti delle linee) con una curva sola: metà del peso, a occhio identici
+  const n = Math.max(1, Math.ceil(Math.abs(da) / (Math.max(rx, ry) < 12 ? Math.PI : Math.PI / 2) - 1e-9)), d = da / n, k = (4 / 3) * Math.tan(d / 4);
   const P = (u: number, v: number) => [c * rx * u - s * ry * v + cx, s * rx * u + c * ry * v + cy];
   return Array.from({ length: n }, (_, i) => {
     const p = a1 + i * d, q = p + d;
@@ -130,7 +133,7 @@ function arco(x1: number, y1: number, rx: number, ry: number, fi: number, grande
 }
 
 /** Il «d» di un percorso (comandi assoluti M L H V C A Z, i soli usati nei disegni) già trasformato. */
-function percorso(d: string, m: M): (string | number)[] {
+export function percorso(d: string, m: M = [1, 0, 0, 1, 0, 0]): (string | number)[] {
   const t = d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) || [];
   const out: (string | number)[] = [];
   let i = 0, cmd = '', x = 0, y = 0, x0 = 0, y0 = 0;
@@ -153,27 +156,15 @@ function percorso(d: string, m: M): (string | number)[] {
   return out;
 }
 
-/**
- * Percorre la copia del disegno: raccoglie le forme (per il PDF) e scrive gli stili calcolati dentro ogni elemento
- * (così la figura resta uguale fuori dalla pagina).
- */
+/** Percorre la copia del disegno e raccoglie le forme per il PDF. */
 function leggiForme(radice: SVGGraphicsElement) {
-  const forme: Forma[] = [], famiglie = new Set<string>();
+  const forme: Forma[] = [];
   const colore = lettoreColori();
   const num = (s: string) => parseFloat(s) || 0;
   const trasp = (s: string) => (s === '' ? 1 : num(s));
-  const stili = (el: Element) => {
-    const cs = getComputedStyle(el);
-    if (el instanceof SVGTextElement || el instanceof SVGTSpanElement) famiglie.add(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase());
-    return cs;
-  };
-  // gli stili si scrivono alla fine: scriverli subito farebbe ricalcolare la pagina a ogni elemento
-  const daScrivere: [Element, string][] = [];
-  const annota = (el: Element, cs: CSSStyleDeclaration) => daScrivere.push([el, PROP.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';')]);
   const visita = (el: Element, m: M, opacita: number) => {
     if (el instanceof SVGTitleElement || el instanceof SVGStyleElement) return;
-    const cs = stili(el);
-    annota(el, cs);
+    const cs = getComputedStyle(el);
     if (cs.display === 'none') return;
     const propria = (el as SVGGraphicsElement).transform?.baseVal.consolidate()?.matrix;
     if (propria && el !== radice) m = per(m, [propria.a, propria.b, propria.c, propria.d, propria.e, propria.f]);
@@ -195,8 +186,7 @@ function leggiForme(radice: SVGGraphicsElement) {
       const scritte = (padre: Element, st: CSSStyleDeclaration, op: number) => {
         for (const n of Array.from(padre.childNodes)) {
           if (n instanceof SVGTSpanElement) {
-            const s = stili(n);
-            annota(n, s);
+            const s = getComputedStyle(n);
             scritte(n, s, op * trasp(s.opacity));
           } else if (n.nodeType === Node.TEXT_NODE) {
             let testo = (n.textContent || '').replace(/\s+/g, ' ');
@@ -240,30 +230,96 @@ function leggiForme(radice: SVGGraphicsElement) {
     for (const f of Array.from(el.children)) visita(f, m, o);
   };
   visita(radice, [1, 0, 0, 1, 0, 0], 1);
-  for (const [el, s] of daScrivere) el.setAttribute('style', s);
-  return { forme, famiglie };
+  return forme;
 }
 
 // ------------------------------------------------------------------ il PDF
 
-async function scriviPdf(forme: Forma[], titolo: string, vx: number, vy: number, vw: number, vh: number): Promise<Blob> {
-  const { jsPDF } = await import('jspdf');
-  let k = 0.3; // mm per unità del disegno
-  if (vw * k + 2 * MARG > MAX_MM) k = (MAX_MM - 2 * MARG) / vw;
-  if (vh * k + 2 * MARG > MAX_MM) k = Math.min(k, (MAX_MM - 2 * MARG) / vh);
-  const pw = vw * k + 2 * MARG, ph = vh * k + 2 * MARG;
-  const doc = new jsPDF({ unit: 'mm', format: [pw, ph], orientation: pw >= ph ? 'landscape' : 'portrait', compress: true, floatPrecision: 4 });
-  doc.setProperties({ title: titolo });
-  const usati = [...new Set(forme.flatMap((f) => (f.t === 'testo' ? [f.carattere] : [])))];
-  for (const nome of usati) {
-    doc.addFileToVFS(`${nome}.ttf`, await datiCarattere(nome));
-    doc.addFont(`${nome}.ttf`, nome, 'normal');
+/** Il rettangolo che occupa una forma nel disegno. */
+function ingombro(f: Forma): [number, number, number, number] {
+  if (f.t === 'riquadro') return [f.x, f.y, f.x + f.w, f.y + f.h];
+  if (f.t === 'cerchio') return [f.x - f.r, f.y - f.r, f.x + f.r, f.y + f.r];
+  if (f.t === 'testo') { const w = f.largo || f.testo.length * f.corpo * 0.6; return f.destra ? [f.x - w, f.y - f.corpo, f.x, f.y] : [f.x, f.y - f.corpo, f.x + w, f.y]; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < f.op.length; i++) {
+    if (typeof f.op[i] !== 'number') continue;
+    const x = f.op[i] as number, y = f.op[++i] as number;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
   }
-  const X = (x: number) => MARG + (x - vx) * k, Y = (y: number) => MARG + (y - vy) * k;
+  return [x0, y0, x1, y1];
+}
+
+/** Di una linea, solo i tratti che passano tra `a` e `b`: se no ogni parte del foglio la riscriverebbe tutta. */
+function pezzo(op: (string | number)[], a: number, b: number): (string | number)[] {
+  const out: (string | number)[] = [];
+  let x = 0, y = 0, x0 = 0, y0 = 0, staccato = true;
+  for (let i = 0; i < op.length;) {
+    const c = op[i++] as string;
+    if (c === 'M') { x = x0 = op[i++] as number; y = y0 = op[i++] as number; staccato = true; continue; }
+    const punti = c === 'C' ? (op.slice(i, i += 6) as number[]) : c === 'L' ? (op.slice(i, i += 2) as number[]) : [x0, y0];
+    const xs = [x, ...punti.filter((_, j) => j % 2 === 0)];
+    const nx = punti[punti.length - 2], ny = punti[punti.length - 1];
+    if (Math.max(...xs) < a || Math.min(...xs) > b) staccato = true;
+    else {
+      if (staccato) { out.push('M', x, y); staccato = false; }
+      out.push(c === 'C' ? 'C' : 'L', ...punti);
+    }
+    x = nx; y = ny;
+  }
+  return out;
+}
+
+/**
+ * Un disegno molto più largo che alto (tutto il paese è largo 20 volte la sua altezza) sul foglio diventerebbe una
+ * striscia che i lettori di PDF mostrano tagliata: si divide in parti messe una sotto l'altra, sempre su un foglio solo.
+ * I tagli cadono dove non ci sono riquadri. Torna i confini delle parti (da sinistra a destra).
+ */
+function tagli(forme: Forma[], vx: number, vw: number, vh: number): number[] {
+  const n = vw / vh > 5 ? Math.round(Math.sqrt(vw / vh / 1.414)) : 1;
+  if (n < 2) return [vx, vx + vw];
+  const occupati: [number, number][] = [];
+  for (const f of forme) if (f.t !== 'percorso') { const b = ingombro(f); occupati.push([b[0] - 2, b[2] + 2]); }
+  occupati.sort((a, b) => a[0] - b[0]);
+  // gli spazi liberi da riquadri e scritte
+  const liberi: [number, number][] = [];
+  let fine = vx;
+  for (const [a, b] of occupati) { if (a > fine) liberi.push([fine, a]); fine = Math.max(fine, b); }
+  const out = [vx];
+  for (let i = 1; i < n; i++) {
+    const meta = vx + (vw * i) / n;
+    let scelto = meta, dist = vw / n / 5;
+    for (const [a, b] of liberi) {
+      const x = Math.min(b, Math.max(a, meta));
+      if (Math.abs(x - meta) < dist) { dist = Math.abs(x - meta); scelto = x === meta ? x : (a + b) / 2; }
+    }
+    out.push(scelto);
+  }
+  out.push(vx + vw);
+  return out;
+}
+
+/** Le forme di un disegno (nel rettangolo vx, vy, vw, vh) su un foglio PDF. */
+export async function scriviPdf(forme: Forma[], titolo: string, vx: number, vy: number, vw: number, vh: number): Promise<Blob> {
+  const { jsPDF } = await import('jspdf');
+  const usati = [...new Set(forme.flatMap((f) => (f.t === 'testo' ? [f.carattere] : [])))];
+  const dati = await Promise.all(usati.map(datiCarattere));
+  const confini = tagli(forme, vx, vw, vh), parti = confini.length - 1;
+  const largaParte = Math.max(...confini.slice(1).map((x, i) => x - confini[i]));
+  const spazio = parti > 1 ? vh * 0.07 : 0; // tra una parte e l'altra: la riga con il suo numero
+  const altezza = (vh + spazio) * parti;
+  let k = 0.3; // mm per unità del disegno
+  k = Math.min(k, (MAX_MM - 2 * MARG) / largaParte, (MAX_MM - 2 * MARG) / altezza);
+  const pw = largaParte * k + 2 * MARG, ph = altezza * k + 2 * MARG;
+  const doc = new jsPDF({ unit: 'mm', format: [pw, ph], orientation: pw >= ph ? 'landscape' : 'portrait', compress: true, floatPrecision: 2 });
+  doc.setProperties({ title: titolo });
+  usati.forEach((nome, i) => { doc.addFileToVFS(`${nome}.ttf`, dati[i]); doc.addFont(`${nome}.ttf`, nome, 'normal'); });
   const d = doc as any;
+  // spostamento della parte che si sta scrivendo
+  let dx = 0, dy = 0;
+  const X = (x: number) => MARG + (x - dx) * k, Y = (y: number) => MARG + (y - vy + dy) * k;
 
   // gli stati del PDF (colori, spessori, trasparenze) si scrivono solo quando cambiano
-  const ora: Record<string, string> = {};
+  let ora: Record<string, string> = {};
   const cambia = (voce: string, valore: string, fai: () => void) => { if (ora[voce] !== valore) { ora[voce] = valore; fai(); } };
   const trasparenze = new Map<string, unknown>();
   const trasparenza = (fondo: number, tratto: number) => {
@@ -285,25 +341,41 @@ async function scriviPdf(forme: Forma[], titolo: string, vx: number, vy: number,
     cambia('c', t.punta, () => doc.setLineCap(t.punta as any));
     cambia('j', t.giunto, () => doc.setLineJoin(t.giunto as any));
   };
+  const chiaveTratto = (f: Extract<Forma, { t: 'percorso' }>) => {
+    const s = f.tratto!, c = s.colore;
+    return `${c.r},${c.g},${c.b},${c.a},${s.spessore},${s.tratteggio},${s.punta},${s.giunto}`;
+  };
+  // le linee con lo stesso tratto si scrivono insieme: il file è più piccolo e si apre prima
+  let aperto = '';
+  const chiudi = () => { if (aperto) { d.stroke(); aperto = ''; } };
 
-  for (const f of forme) {
+  const scrivi = (f: Forma) => {
     if (f.t === 'testo') {
+      chiudi();
       const c = f.colore;
       trasparenza(c.a, 1);
-      doc.setTextColor(c.r, c.g, c.b);
+      cambia('t', `${c.r},${c.g},${c.b}`, () => doc.setTextColor(c.r, c.g, c.b));
       cambia('font', f.carattere, () => doc.setFont(f.carattere, 'normal'));
-      doc.setFontSize(f.corpo * k * PT_MM);
+      cambia('corpo', String(f.corpo), () => doc.setFontSize(f.corpo * k * PT_MM));
       // spazio tra le lettere tale che la scritta sia larga esattamente come sul sito
-      const spazio = (f.largo * k - doc.getTextWidth(f.testo)) / f.testo.length;
-      doc.text(f.testo, X(f.x), Y(f.y), { charSpace: spazio, ...(f.angolo ? { angle: -f.angolo } : {}) });
+      const tra = f.largo ? (f.largo * k - doc.getTextWidth(f.testo)) / f.testo.length : 0;
+      const x = f.destra ? X(f.x) - doc.getTextWidth(f.testo) : X(f.x);
+      doc.text(f.testo, x, Y(f.y), { ...(tra ? { charSpace: tra } : {}), ...(f.angolo ? { angle: -f.angolo } : {}) });
       delete ora.f; // nel PDF il colore della scritta resta come colore di riempimento: il prossimo riquadro lo riscrive
-      continue;
+      return;
     }
     const { fondo, tratto } = f;
-    prepara(fondo, tratto);
     const stile = fondo && tratto ? 'FD' : fondo ? 'F' : 'S';
+    if (f.t === 'percorso' && stile === 'S') {
+      const c = chiaveTratto(f);
+      if (aperto !== c) { chiudi(); prepara(null, tratto); aperto = c; }
+    } else {
+      chiudi();
+      prepara(fondo, tratto);
+    }
     if (f.t === 'riquadro') {
-      if (f.r > 0) doc.roundedRect(X(f.x), Y(f.y), f.w * k, f.h * k, f.r * k, f.r * k, stile);
+      // gli angoli appena smussati, sul foglio invisibili, peserebbero dieci volte un rettangolo semplice
+      if (f.r * k > 0.6) doc.roundedRect(X(f.x), Y(f.y), f.w * k, f.h * k, f.r * k, f.r * k, stile);
       else doc.rect(X(f.x), Y(f.y), f.w * k, f.h * k, stile);
     } else if (f.t === 'cerchio') doc.circle(X(f.x), Y(f.y), f.r * k, stile);
     else {
@@ -315,8 +387,55 @@ async function scriviPdf(forme: Forma[], titolo: string, vx: number, vy: number,
         else if (c === 'C') { d.curveTo(X(o[i]), Y(o[i + 1]), X(o[i + 2]), Y(o[i + 3]), X(o[i + 4]), Y(o[i + 5])); i += 6; }
         else d.close();
       }
-      if (stile === 'FD') d.fillStroke(); else if (stile === 'F') d.fill(); else d.stroke();
+      if (stile === 'FD') d.fillStroke(); else if (stile === 'F') d.fill();
     }
+  };
+
+  if (parti === 1) {
+    dx = vx;
+    for (const f of forme) scrivi(f);
+    chiudi();
+    return doc.output('blob');
+  }
+  const ingombri = forme.map(ingombro);
+  for (let p = 0; p < parti; p++) {
+    const a = confini[p], b = confini[p + 1];
+    dx = a;
+    dy = p * (vh + spazio) + spazio;
+    // il numero della parte
+    d.saveGraphicsState();
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(spazio * 0.45 * k * PT_MM);
+    doc.setTextColor(120, 130, 124);
+    doc.text(`Parte ${p + 1} di ${parti}`, MARG + 12 * k, Y(vy - spazio * 0.3));
+    if (p) { doc.setDrawColor(190, 196, 192); doc.setLineWidth(3 * k); d.line(MARG, Y(vy - spazio * 0.9), pw - MARG, Y(vy - spazio * 0.9)); }
+    d.restoreGraphicsState();
+    ora = {};
+    // le linee si fermano al bordo della parte (e continuano nella successiva); riquadri e scritte stanno interi nella loro
+    let ritaglio = false;
+    const fine = () => { chiudi(); if (ritaglio) { d.restoreGraphicsState(); ritaglio = false; ora = {}; } };
+    for (let i = 0; i < forme.length; i++) {
+      const f = forme[i], g = ingombri[i];
+      if (f.t === 'percorso') {
+        if (g[2] < a || g[0] > b) continue;
+        if (!ritaglio) {
+          chiudi();
+          d.saveGraphicsState();
+          d.rect(X(a), Y(vy), (b - a) * k, vh * k, null);
+          d.clip();
+          d.discardPath();
+          ritaglio = true;
+          ora = {};
+        }
+        scrivi({ ...f, op: pezzo(f.op, a, b) });
+      } else {
+        const m = (g[0] + g[2]) / 2;
+        if (m < a || (m >= b && p < parti - 1)) continue;
+        if (ritaglio) fine();
+        scrivi(f);
+      }
+    }
+    fine();
   }
   return doc.output('blob');
 }
@@ -330,12 +449,9 @@ export async function pdfDaSvg(svg: SVGSVGElement, titolo: string): Promise<PdfP
   const copia = svg.cloneNode(true) as SVGSVGElement;
   const cg = copia.querySelector(':scope > g[transform]') as SVGGElement | null;
   cg?.removeAttribute('transform');
-  // nel foglio c'è tutto, anche quello che sullo schermo non si sta disegnando (veloce.ts)
-  copia.removeAttribute('data-lontano');
-  copia.querySelectorAll('[data-fuori]').forEach((el) => el.removeAttribute('data-fuori'));
   copia.style.cssText = 'position:absolute;left:-100000px;top:0;width:800px;height:600px;pointer-events:none';
   svg.parentElement!.appendChild(copia);
-  let letto: ReturnType<typeof leggiForme>;
+  let letto: Forma[];
   let vx = 0, vy = 0, vw = 1, vh = 1;
   try {
     const contenuto = cg ?? copia;
@@ -345,53 +461,17 @@ export async function pdfDaSvg(svg: SVGSVGElement, titolo: string): Promise<PdfP
   } finally {
     copia.remove();
   }
-  const pdf = await scriviPdf(letto.forme, titolo, vx, vy, vw, vh);
-
-  // la figura: la stessa copia con i caratteri del sito dentro, per vederla e stamparla
-  copia.removeAttribute('style');
-  copia.removeAttribute('class');
-  copia.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  copia.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-  const stile = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-  stile.textContent = await caratteriIncorporati(letto.famiglie);
-  copia.insertBefore(stile, copia.firstChild);
-  const lato = Math.min(1, 16000 / Math.max(vw, vh));
-  copia.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
-  copia.setAttribute('width', String(Math.round(vw * lato)));
-  copia.setAttribute('height', String(Math.round(vh * lato)));
-  const figura = new Blob([new XMLSerializer().serializeToString(copia)], { type: 'image/svg+xml' });
-  return { titolo, nome: nomeFile(titolo), pdf, figura, largo: vw, alto: vh };
+  return { nome: nomeFile(titolo), pdf: await scriviPdf(letto, titolo, vx, vy, vw, vh) };
 }
 
-const PROP = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'rx', 'ry',
-  'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'font-variation-settings', 'font-variant-numeric', 'text-transform', 'letter-spacing', 'text-anchor', 'dominant-baseline', 'visibility', 'display'];
+/** Il PDF di forme già pronte (l'albero intero, disegnato sulla tela): niente da leggere dalla pagina. */
+export async function pdfDaForme(forme: Forma[], titolo: string, vx: number, vy: number, vw: number, vh: number): Promise<PdfPronto> {
+  await new Promise((r) => setTimeout(r, 30));
+  return { nome: nomeFile(titolo), pdf: await scriviPdf(forme, titolo, vx, vy, vw, vh) };
+}
 
-/** Le regole @font-face dei caratteri usati nel disegno, con i file dentro (così la figura usa i caratteri del sito). */
-const giaPresi = new Map<string, Promise<string>>();
-async function caratteriIncorporati(famiglie: Set<string>): Promise<string> {
-  const regole: Promise<string>[] = [];
-  for (const sh of Array.from(document.styleSheets)) {
-    let lista: CSSRuleList;
-    try { lista = sh.cssRules; } catch { continue; }
-    const visita = (rr: CSSRuleList) => {
-      for (const r of Array.from(rr)) {
-        if ((r as CSSImportRule).styleSheet) { try { visita((r as CSSImportRule).styleSheet!.cssRules); } catch { /* foglio esterno */ } continue; }
-        if (!(r instanceof CSSFontFaceRule)) continue;
-        const fam = r.style.getPropertyValue('font-family').replace(/["']/g, '').trim().toLowerCase();
-        if (!famiglie.has(fam)) continue;
-        const intervallo = r.style.getPropertyValue('unicode-range');
-        if (intervallo && !/U\+0+(-|,|$)|U\+0?100/i.test(intervallo)) continue; // solo alfabeto latino
-        const m = /url\((["']?)([^"')]+)\1\)/.exec(r.style.getPropertyValue('src'));
-        if (!m) continue;
-        const indirizzo = new URL(m[2], sh.href || location.href).href;
-        if (!giaPresi.has(indirizzo)) {
-          giaPresi.set(indirizzo, fetch(indirizzo).then((x) => x.blob()).then((b) => new Promise<string>((ok) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.readAsDataURL(b); })));
-        }
-        const testo = r.cssText;
-        regole.push(giaPresi.get(indirizzo)!.then((dato) => testo.replace(/src:[^;]+;/, `src: url(${dato});`)).catch(() => ''));
-      }
-    };
-    visita(lista);
-  }
-  return (await Promise.all(regole)).join('\n');
+/** La libreria e i caratteri si prendono prima, a pagina libera: premendo il pulsante il file è subito pronto. */
+export function preparaPdf() {
+  import('jspdf').catch(() => {});
+  for (const n of ['archivo-900-72', 'instrument-400'] as const) datiCarattere(n).catch(() => {});
 }
