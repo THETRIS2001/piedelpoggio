@@ -220,7 +220,7 @@ function acquisita(g: Grafo, A: Persona, B: Persona): Relazione[] {
     else if (r.su === 1 && r.giu === 1) termine = F ? 'cognata' : 'cognato';
     else if (r.su === 0 && r.giu === 1) termine = F ? 'figliastra' : 'figliastro';
     const frase = termine
-      ? `${nB} è ${art(F)} ${termine} di ${nA} (${F ? 'parente' : 'parente'} ${SF ? 'della moglie' : 'del marito'} ${segnaNome(g, S.id)})`
+      ? `${nB} è ${articolo(termine, F)}${termine} di ${nA} (${F ? 'parente' : 'parente'} ${SF ? 'della moglie' : 'del marito'} ${segnaNome(g, S.id)})`
       : `${nB} è ${articolo(r.termine, F)}${r.termine} ${SF ? 'della moglie' : 'del marito'} di ${nA}, ${segnaNome(g, S.id)}`;
     out.push({ tipo: 'acquisita', termine: termine || `${r.termine} ${SF ? 'della moglie' : 'del marito'}`, frase, grado: null, su: r.su, giu: r.giu, percorso: [A.id, ...r.percorso], comuni: r.comuni });
   }
@@ -234,7 +234,7 @@ function acquisita(g: Grafo, A: Persona, B: Persona): Relazione[] {
     else if (r.su === 1 && r.giu === 0) termine = F ? 'matrigna' : 'patrigno';
     else if (r.su === 2 && r.giu === 1) termine = F ? 'zia acquisita' : 'zio acquisito';
     const frase = termine
-      ? `${nB} è ${art(F)} ${termine} di ${nA} (${F ? 'moglie' : 'marito'} di ${segnaNome(g, S.id)}, ${r.termine} di ${nA})`
+      ? `${nB} è ${articolo(termine, F)}${termine} di ${nA} (${F ? 'moglie' : 'marito'} di ${segnaNome(g, S.id)}, ${r.termine} di ${nA})`
       : `${nB} è ${F ? 'la moglie' : 'il marito'} di ${segnaNome(g, S.id)}, ${r.termine} di ${nA}`;
     out.push({ tipo: 'acquisita', termine: termine || `${F ? 'moglie' : 'marito'} di ${r.termine}`, frase, grado: null, su: r.su, giu: r.giu, percorso: [...r.percorso, B.id], comuni: r.comuni });
   }
