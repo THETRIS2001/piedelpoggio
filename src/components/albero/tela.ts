@@ -164,6 +164,8 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
   const x0 = (-mx - t.x) / t.k - 8, y0 = (-my - t.y) / t.k - 8, x1 = (w + mx - t.x) / t.k + 8, y1 = (h + my - t.y) / t.k + 8;
   const fuori = (b: Box) => b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1;
   c.lineJoin = 'round';
+  // da molto lontano linee e riquadri sarebbero più sottili di un punto dello schermo e sbiadirebbero fino a sparire
+  // (ai lati, dove sono pochi): hanno uno spessore minimo
 
   for (const f of s.fasci) {
     const s = f.tratto;
@@ -179,7 +181,7 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
         else c.closePath();
       }
     }
-    c.strokeStyle = rgba(s.colore); c.lineWidth = s.spessore; c.lineCap = s.punta as CanvasLineCap;
+    c.strokeStyle = rgba(s.colore); c.lineWidth = Math.max(s.spessore, 0.3 / t.k); c.lineCap = s.punta as CanvasLineCap;
     c.setLineDash(s.tratteggio);
     c.stroke();
   }
@@ -193,7 +195,7 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
     c.beginPath();
     for (const p of lista) if (tondi) c.roundRect(p.x, p.y, p.w, p.h, p.r); else c.rect(p.x, p.y, p.w, p.h);
     if (penna.fondo) { c.fillStyle = rgba(penna.fondo); c.fill(); }
-    if (penna.tratto) { c.strokeStyle = rgba(penna.tratto.colore); c.lineWidth = penna.tratto.spessore; c.setLineDash(penna.tratto.tratteggio); c.stroke(); }
+    if (penna.tratto) { c.strokeStyle = rgba(penna.tratto.colore); c.lineWidth = Math.max(penna.tratto.spessore, 0.35 / t.k); c.setLineDash(penna.tratto.tratteggio); c.stroke(); }
   }
   c.setLineDash([]);
   // le scritte, solo quando sono grandi abbastanza da leggersi
