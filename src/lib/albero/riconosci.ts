@@ -6,7 +6,7 @@
 
 import type { Persona, Come } from './tipi';
 import { Grafo, coppia, nomeCompleto } from './grafo';
-import { anno, tolleranza } from './date';
+import { anno, annoBreve, tolleranza, èLimite, estremi, distanzaAnni } from './date';
 import { somiglianzaNome, somiglianzaCognome, formeNome, chiaveCognome } from './nomi';
 import { diverseDiSicuro } from './diverse';
 
@@ -46,6 +46,12 @@ function chi(p: Persona | null | undefined): string {
   return p ? nomeCompleto(p) : '';
 }
 
+/** Solo per il punteggio, mai per scartare: se una data è «prima» o «dopo», due anni scritti contano come vicini entro 15 anni per ogni limite. */
+function vicine(a: number, qa: string | undefined, b: number, qb: string | undefined, entro: number): boolean {
+  const largo = (q?: string) => (èLimite(q) ? 15 : tolleranza(q));
+  return Math.abs(a - b) <= entro + largo(qa) + largo(qb);
+}
+
 /** Confronta due nomi di persone imparentate (es. i padri) quando le schede sono diverse. */
 function stessaPersonaProbabile(a: Persona | undefined, b: Persona | undefined): number {
   if (!a || !b) return 0;
@@ -53,7 +59,7 @@ function stessaPersonaProbabile(a: Persona | undefined, b: Persona | undefined):
   const n = somiglianzaNome(a.nome, b.nome), c = somiglianzaCognome(a.cognome, b.cognome);
   if (!n || !c) return 0;
   const ya = anno(a.nascita), yb = anno(b.nascita);
-  if (ya != null && yb != null && Math.abs(ya - yb) > 8 + tolleranza(a.nascita_q) + tolleranza(b.nascita_q)) return 0;
+  if (ya != null && yb != null && distanzaAnni(ya, a.nascita_q, yb, b.nascita_q) > 8 + tolleranza(a.nascita_q) + tolleranza(b.nascita_q)) return 0;
   return Math.min(n, c);
 }
 
@@ -109,11 +115,17 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
   const ma = anno(a.morte), mb = anno(b.morte);
   const tol = tolleranza(a.nascita_q) + tolleranza(b.nascita_q);
   if (na != null && nb != null) {
-    const d = Math.abs(na - nb);
-    if (d === 0) { s += 22; pro.push(`nati entrambi nel ${na}`); }
-    else if (d <= 1 + tol) { s += 16; pro.push(`nati a ${d} anno${d === 1 ? '' : 'i'} di distanza (${na} / ${nb}), compatibile con date incerte`); }
-    else if (d <= 4 + tol) { s += 4; contro.push(`anni di nascita un po' diversi (${na} / ${nb})`); }
-    else if (d <= 10 + tol) { s -= 18; contro.push(`nati a ${d} anni di distanza (${na} / ${nb})`); }
+    // con «prima» o «dopo» conta solo di quanto si supera il limite
+    const d = distanzaAnni(na, a.nascita_q, nb, b.nascita_q);
+    const limite = èLimite(a.nascita_q) || èLimite(b.nascita_q);
+    const date = limite ? `${annoBreve(a.nascita, a.nascita_q)} / ${annoBreve(b.nascita, b.nascita_q)}` : `${na} / ${nb}`;
+    if (limite && d === 0) {
+      s += vicine(na, a.nascita_q, nb, b.nascita_q, 1) ? 16 : vicine(na, a.nascita_q, nb, b.nascita_q, 4) ? 4 : 0;
+      pro.push(`le date di nascita non si contraddicono (${date})`);
+    } else if (d === 0) { s += 22; pro.push(`nati entrambi nel ${na}`); }
+    else if (d <= 1 + tol) { s += 16; pro.push(`nati a ${d} anno${d === 1 ? '' : 'i'} di distanza (${date}), compatibile con date incerte`); }
+    else if (d <= 4 + tol) { s += 4; contro.push(`anni di nascita un po' diversi (${date})`); }
+    else if (d <= 10 + tol) { s -= 18; contro.push(`nati ${limite ? 'ad almeno' : 'a'} ${d} anni di distanza (${date})`); }
     else return null;
   } else if (na == null && nb == null) {
     contro.push('manca l\'anno di nascita in entrambe');
@@ -121,18 +133,21 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
     // uno solo ha l'anno: si stima l'altro dalle parentele
     const st = na == null ? (a.id ? g.annoNascita(g.get(a.id)!, true) : null) : g.annoNascita(b, true);
     const noto = na ?? nb!;
-    if (st != null && Math.abs(st - noto) > 25) { s -= 15; contro.push(`dalle parentele l'età non torna (circa ${st} contro ${noto})`); }
+    const notoQ = na != null ? a.nascita_q : b.nascita_q;
+    if (st != null && distanzaAnni(st, '', noto, notoQ) > 25) { s -= 15; contro.push(`dalle parentele l'età non torna (circa ${st} contro ${noto})`); }
     else contro.push('l\'anno di nascita c\'è solo in una delle due');
   }
   if (ma != null && mb != null) {
-    const d = Math.abs(ma - mb);
+    const d = distanzaAnni(ma, a.morte_q, mb, b.morte_q);
     const tm = tolleranza(a.morte_q) + tolleranza(b.morte_q);
-    if (d <= 1 + tm) { s += 10; pro.push(`morti nello stesso periodo (${ma} / ${mb})`); }
-    else if (d > 3 + tm) return null;
+    if (d > 3 + tm) return null;
+    if (èLimite(a.morte_q) || èLimite(b.morte_q)) {
+      if (d === 0 && vicine(ma, a.morte_q, mb, b.morte_q, 1)) { s += 10; pro.push(`le date di morte non si contraddicono (${annoBreve(a.morte, a.morte_q)} / ${annoBreve(b.morte, b.morte_q)})`); }
+    } else if (d <= 1 + tm) { s += 10; pro.push(`morti nello stesso periodo (${ma} / ${mb})`); }
   }
-  // vite che non si sovrappongono
-  if (ma != null && nb != null && ma < nb - tolleranza(a.morte_q)) return null;
-  if (mb != null && na != null && mb < na - tolleranza(b.morte_q)) return null;
+  // vite che non si sovrappongono: morta di sicuro prima che l'altra potesse nascere
+  if (ma != null && nb != null && estremi(ma, a.morte_q)[1] < estremi(nb, b.nascita_q)[0] - tolleranza(a.morte_q)) return null;
+  if (mb != null && na != null && estremi(mb, b.morte_q)[1] < estremi(na, a.nascita_q)[0] - tolleranza(b.morte_q)) return null;
 
   // --- luogo
   if (a.nascita_luogo && b.nascita_luogo) {
@@ -159,7 +174,7 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
   }
   const stessiGenitori = (gp === 2 || gp === 0) && (gm === 2 || gm === 0) && (gp === 2 || gm === 2);
   if (stessiGenitori) {
-    if (na != null && nb != null && Math.abs(na - nb) > 1 + tol) {
+    if (na != null && nb != null && distanzaAnni(na, a.nascita_q, nb, b.nascita_q) > 1 + tol) {
       // tradizione: al figlio nato dopo la morte di un fratello si dava lo stesso nome
       s -= 30;
       contro.push('stessi genitori ma anni diversi: probabilmente due fratelli con lo stesso nome (si dava al figlio nato dopo la morte di un fratellino)');
@@ -198,11 +213,16 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
     const di = g.get(posto.di);
     if (di) {
       const yDi = g.annoNascita(di, true);
+      // gli anni tra le due nascite, dal meno al più possibile (aperti da un lato se una data è «prima» o «dopo»)
+      const scartoEta = (): [number, number] => {
+        const [d1, d2] = estremi(yDi!, anno(di.nascita) != null ? di.nascita_q : ''), [b1, b2] = estremi(nb!, b.nascita_q);
+        return [d1 - b2, d2 - b1];
+      };
       if (posto.come === 'padre' || posto.come === 'madre') {
         if (b.id === di.id || g.èAntenato(di.id, b.id)) return null; // non può essere genitore di un suo antenato
         if (yDi != null && nb != null) {
-          const diff = yDi - nb;
-          if (diff < 14 || diff > (posto.come === 'madre' ? 50 : 70)) { s -= 25; contro.push(`età non adatta per essere ${posto.come} di ${di.nome} (${nb} / ${yDi})`); }
+          const [meno, più] = scartoEta();
+          if (più < 14 || meno > (posto.come === 'madre' ? 50 : 70)) { s -= 25; contro.push(`età non adatta per essere ${posto.come} di ${di.nome} (${nb} / ${yDi})`); }
           else { s += 6; pro.push(`età giusta per essere ${posto.come} di ${di.nome}`); }
         }
         // ha già figli con lo stesso nome della persona di cui sarebbe genitore?
@@ -214,12 +234,12 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
       } else if (posto.come === 'figlio') {
         if (g.èAntenato(b.id, di.id)) return null;
         if (yDi != null && nb != null) {
-          const diff = nb - yDi;
-          if (diff < 14 || diff > 60) { s -= 25; contro.push(`età non adatta per essere figlio di ${di.nome}`); }
+          const [meno, più] = scartoEta();
+          if (-meno < 14 || -più > 60) { s -= 25; contro.push(`età non adatta per essere figlio di ${di.nome}`); }
         }
         if (b.padre_id === di.id || b.madre_id === di.id) return null; // è già suo figlio
       } else if (posto.come === 'coniuge') {
-        if (yDi != null && nb != null && Math.abs(yDi - nb) > 30) { s -= 20; contro.push(`troppa differenza d'età con ${di.nome}`); }
+        if (yDi != null && nb != null && (scartoEta()[0] > 30 || scartoEta()[1] < -30)) { s -= 20; contro.push(`troppa differenza d'età con ${di.nome}`); }
         if (g.coniugi(di).some((c) => c.coniuge.id === b.id)) return null;
       }
     }

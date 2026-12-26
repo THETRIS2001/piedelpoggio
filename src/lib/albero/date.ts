@@ -64,11 +64,24 @@ export function annoBreve(s: string | null | undefined, q?: string | null): stri
   return String(a);
 }
 
-/** Tolleranza in anni da usare nei confronti, secondo quanto è precisa la data. */
+/** Tolleranza in anni da usare nei confronti: solo «circa» è incerta ai due lati («prima» e «dopo» sono limiti: vedi estremi). */
 export function tolleranza(q?: string | null): number {
-  if (q === 'circa') return 5;
-  if (q === 'prima' || q === 'dopo') return 15;
-  return 0;
+  return q === 'circa' ? 5 : 0;
+}
+
+export function èLimite(q?: string | null): boolean {
+  return q === 'prima' || q === 'dopo';
+}
+
+/** Gli anni che una data può indicare: «prima» è solo il limite più tardo, «dopo» solo il più presto. */
+export function estremi(a: number, q?: string | null): [number, number] {
+  return [q === 'prima' ? -Infinity : a, q === 'dopo' ? Infinity : a];
+}
+
+/** Di quanti anni due date sono lontane di sicuro (0 se possono coincidere). Senza «prima» e «dopo» è la loro differenza. */
+export function distanzaAnni(a: number, qa: string | null | undefined, b: number, qb: string | null | undefined): number {
+  const [a1, a2] = estremi(a, qa), [b1, b2] = estremi(b, qb);
+  return Math.max(0, a1 - b2, b1 - a2);
 }
 
 export const ANNO_OGGI = new Date().getFullYear();
