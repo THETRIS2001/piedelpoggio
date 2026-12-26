@@ -123,7 +123,7 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
       s += vicine(na, a.nascita_q, nb, b.nascita_q, 1) ? 16 : vicine(na, a.nascita_q, nb, b.nascita_q, 4) ? 4 : 0;
       pro.push(`le date di nascita non si contraddicono (${date})`);
     } else if (d === 0) { s += 22; pro.push(`nati entrambi nel ${na}`); }
-    else if (d <= 1 + tol) { s += 16; pro.push(`nati a ${d} anno${d === 1 ? '' : 'i'} di distanza (${date}), compatibile con date incerte`); }
+    else if (d <= 1 + tol) { s += 16; pro.push(`nati a ${d} ${d === 1 ? 'anno' : 'anni'} di distanza (${date}), compatibile con date incerte`); }
     else if (d <= 4 + tol) { s += 4; contro.push(`anni di nascita un po' diversi (${date})`); }
     else if (d <= 10 + tol) { s -= 18; contro.push(`nati ${limite ? 'ad almeno' : 'a'} ${d} anni di distanza (${date})`); }
     else return null;
