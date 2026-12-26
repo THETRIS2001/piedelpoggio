@@ -5,7 +5,7 @@ import { chiaveCognome } from './nomi';
 import { Grafo } from './grafo';
 import type { Persona, Unione } from './tipi';
 
-export type RigaRiepilogo = { id: string; nome: string | null; cognome: string | null; p: string | null; m: string | null; a: string | null; d: string | null };
+export type RigaRiepilogo = { id: string; nome: string | null; cognome: string | null; p: string | null; m: string | null; a: string | null; d: string | null; q?: string | null };
 export type UnioneRiepilogo = { id: string; a_id: string; b_id: string; data: string | null };
 
 export type Riepilogo = {
@@ -14,6 +14,8 @@ export type Riepilogo = {
   generazioni: number;
   /** l'anno di nascita più lontano */
   anno: number | null;
+  /** true se quell'anno è stimato dai parenti o scritto come «circa»: sul sito si scrive «circa» */
+  annoStimato?: boolean;
   /** le famiglie (cognomi con le grafie diverse insieme), dalla più numerosa: n = nome, c = persone, k = chiave per il link */
   famiglie: { n: string; c: number; k: string }[];
   ventaglio: Ventaglio | null;
@@ -88,9 +90,14 @@ export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, stri
     unioni: unioni as unknown as Unione[],
   });
   let anno: number | null = null;
+  let annoStimato = false;
   for (const p of g.persone.values()) {
     const y = g.annoNascita(p, true);
-    if (y != null && y >= 1000 && y <= 2100 && (anno === null || y < anno)) anno = y;
+    if (y == null || y < 1000 || y > 2100) continue;
+    const stimato = g.annoNascita(p) == null || per.get(p.id)?.q === 'circa';
+    // a parità di anno vale quello scritto negli atti
+    if (anno === null || y < anno) { anno = y; annoStimato = stimato; }
+    else if (y === anno && !stimato) annoStimato = false;
   }
 
   // generazioni: la linea più lunga da un antenato a un discendente
@@ -167,5 +174,5 @@ export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, stri
     };
   }
 
-  return { persone: righe.length, matrimoni: unioni.length, generazioni, anno, famiglie, ventaglio };
+  return { persone: righe.length, matrimoni: unioni.length, generazioni, anno, annoStimato, famiglie, ventaglio };
 }

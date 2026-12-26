@@ -4,7 +4,7 @@
 import { scenaParentela, scenaVentaglio, type Ven } from "./albero-scene";
 
 type Fam = { n: string; c: number; k: string };
-type Dati = { v?: number; persone: number; matrimoni: number; generazioni: number; anno: number | null; famiglie: Fam[]; ventaglio: Ven | null };
+type Dati = { v?: number; persone: number; matrimoni: number; generazioni: number; anno: number | null; annoStimato?: boolean; famiglie: Fam[]; ventaglio: Ven | null };
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -90,6 +90,8 @@ function avvia(sez: HTMLElement) {
     numero("alb-n-matrimoni", d.matrimoni);
     numero("alb-n-gen", d.generazioni);
     numero("alb-n-anno", d.anno);
+    const circa = document.getElementById("alb-circa");
+    if (circa) circa.hidden = !d.annoStimato;
     const cp = document.getElementById("alb-coppie");
     if (cp) cp.textContent = coppie(d.persone);
     famiglie(d.famiglie || []);

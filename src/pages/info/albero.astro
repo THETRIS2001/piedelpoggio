@@ -63,7 +63,7 @@ const foto = [
     <p class="ph-stat" slot="sotto">
       <span><b data-n={alb.persone} id="ph-n-persone">{alb.persone.toLocaleString("it-IT")}</b> persone</span>
       <span><b data-n={alb.famiglie.length} id="ph-n-fam">{alb.famiglie.length}</b> famiglie</span>
-      <span class="ph-anno"><i>dal</i> <b data-n={alb.anno ?? 1744} data-from="1900" data-anno id="ph-n-anno">{alb.anno}</b> <i class="tel">la nascita più lontana</i></span>
+      <span class="ph-anno"><i>dal</i> <em class="ph-val"><small id="ph-circa" hidden={!alb.annoStimato}>circa </small><b data-n={alb.anno ?? 1744} data-from="1900" data-anno id="ph-n-anno">{alb.anno}</b></em> <i class="tel">la nascita più lontana</i></span>
     </p>
     <div class="ph-album" slot="art">
       {album.map((f) => (
@@ -138,6 +138,8 @@ const foto = [
         metti("ph-n-persone", d.persone);
         metti("ph-n-fam", d.famiglie?.length);
         metti("ph-n-anno", d.anno);
+        const circa = document.getElementById("ph-circa");
+        if (circa) circa.hidden = !d.annoStimato;
       })
       .catch(() => {});
 

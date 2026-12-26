@@ -1429,6 +1429,7 @@ body.pdp { overscroll-behavior-x: none; }
 .alb-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(18px, 2.4vw, 40px); margin-top: clamp(56px, 9vh, 110px); }
 .alb-nums > div { border-top: 1px solid var(--alb-linea); padding-top: 22px; }
 .alb-nums b { display: block; font: 900 clamp(52px, min(6vw, 11vh), 112px)/.82 var(--f-display); font-stretch: 62%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--alb-acc); }
+.alb-circa { font-size: .3em; letter-spacing: 0; margin-right: .25em; }
 .alb-nums > div > span { display: block; margin-top: 14px; font-size: 15.5px; line-height: 1.35; opacity: .8; max-width: 22ch; }
 
 /* le due funzioni, una accanto all'altra: titolo, animazione, risultato e pulsante stanno sulle stesse righe */

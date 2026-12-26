@@ -344,7 +344,7 @@ const storia = [
           <div data-up><b><span data-count={alb.persone} id="alb-n-persone">{alb.persone}</span></b><span>persone nell'albero</span></div>
           <div data-up><b><span data-count={alb.matrimoni} id="alb-n-matrimoni">{alb.matrimoni}</span></b><span>matrimoni</span></div>
           <div data-up><b><span data-count={alb.generazioni} id="alb-n-gen">{alb.generazioni}</span></b><span>generazioni, dalla più lontana a oggi</span></div>
-          <div data-up><b><span data-count={alb.anno ?? 1744} data-from="1900" id="alb-n-anno">{alb.anno}</span></b><span>la nascita più lontana</span></div>
+          <div data-up><b><small class="alb-circa" id="alb-circa" hidden={!alb.annoStimato}>circa </small><span data-count={alb.anno ?? 1744} data-from="1900" id="alb-n-anno">{alb.anno}</span></b><span>la nascita più lontana</span></div>
         </div>
       </div></div>
 
