@@ -8,6 +8,7 @@ import type { Persona, Come } from './tipi';
 import { Grafo, coppia, nomeCompleto } from './grafo';
 import { anno, tolleranza } from './date';
 import { somiglianzaNome, somiglianzaCognome, formeNome, chiaveCognome } from './nomi';
+import { diverseDiSicuro } from './diverse';
 
 /** Dati di una persona che può anche non essere ancora salvata (modulo "aggiungi"). */
 export type Ipotesi = {
@@ -91,6 +92,15 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
   else if (cognomeDelMarito) pro.push(`forse scritta con il cognome del marito (${a.cognome})`);
   else if (sc === 1) pro.push(a.cognome.trim().toLowerCase() === b.cognome.trim().toLowerCase() ? 'stesso cognome' : `"${a.cognome}" e "${b.cognome}" sono varianti dello stesso cognome`);
   else contro.push(`cognomi solo simili ("${a.cognome}" / "${b.cognome}")`);
+
+  // due schede già in albero che per date o parentele non possono essere la stessa persona
+  // (dopo nome e cognome, che scartano quasi tutti; se nel modulo le date sono cambiate si usano quelle nuove)
+  const salvata = g.get(a.id);
+  if (salvata) {
+    const date = { nascita: a.nascita, nascita_q: a.nascita_q || '', morte: a.morte || '', morte_q: a.morte_q || '', sesso: a.sesso as Persona['sesso'] };
+    const uguali = (Object.keys(date) as (keyof typeof date)[]).every((k) => (salvata[k] || '') === date[k]);
+    if (diverseDiSicuro(g, uguali ? salvata : { ...salvata, ...date }, b)) return null;
+  }
 
   let s = 30 * sn + 25 * sc;
 
