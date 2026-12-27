@@ -2,23 +2,21 @@
 // Ogni persona compare una volta sola, anche quando due famiglie si uniscono con un matrimonio.
 // Il disegno si calcola in intero-disegno.ts; quello di tutto il paese si prepara in sottofondo (paese.ts).
 
-import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useLayoutEffect, useMemo, useRef } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
-import { useAlbero, link, vai, cambiaVista } from './negozio';
+import { useAlbero, link, vai, cambiaVista, indirizzoAlbero } from './negozio';
 import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte } from './ui';
 import { pdfDaForme, scalaFoglio } from './pdf';
 import { scaricaGed } from './ged';
 import { useCaratteri, lungoTarga, type Nodo } from './disegno';
 import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { cerchioDi, strisciaDi } from './cerchio';
-import { usePaese } from './paese';
-import { useTela } from './tela';
+import { usePaese } from './paese';import { useTela } from './tela';
 
 export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 
-export default function Intero({ id, su, giu, albero, vedi, tutto = false, completo: completoChiesto = false }: { id: string | null; su: number | null; giu: number | null; albero: string | null; vedi?: string | null; tutto?: boolean; completo?: boolean }) {
+export default function Intero({ id, su, giu, albero, vedi, tutto = false, completo: completoChiesto = false, sel, setSel, apriVentaglio }: { sel: string | null; setSel: (id: string | null) => void; apriVentaglio?: (si: boolean) => void; id: string | null; su: number | null; giu: number | null; albero: string | null; vedi?: string | null; tutto?: boolean; completo?: boolean }) {
   const { grafo: g } = useAlbero();
-  const [sel, setSel] = useState<string | null>(null);
   const riquadroScelto = useMostraScelta(sel);
   const p = id ? g?.get(id) : undefined;
   // all'inizio si vede il ramo diretto con tutte le generazioni sopra e sotto; poi si può ridurre o passare a «Tutto l'albero»
@@ -153,8 +151,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       if ((prima.vecchio || vecchio) && resta(prima.d, d)) return;
       if (prima.d.nodi.length === d.nodi.length) return;
     }
-    // da rami a cerchio (e viceversa) chi si è scelto resta scelto, e lo si inquadra nel nuovo disegno
-    if (prima && prima.vista !== vista && prima.chi === chi && sel && d.nodi.some((n) => n.id === sel)) { centra(sel); return; }
+    // da rami a cerchio a ventaglio (e viceversa) chi si è scelto resta scelto, e lo si inquadra nel nuovo disegno
+    if ((!prima || (prima.vista !== vista && prima.chi === chi)) && sel && d.nodi.some((n) => n.id === sel)) { centra(sel); return; }
     centra(null); setSel(null);
   }, [vista, d, vecchio]);
   // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
@@ -170,7 +168,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
   // un'altra vista (ramo, famiglia, albero completo) resta nella cronologia, le generazioni cambiano sul posto
-  const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => (t !== tutto || c !== completo ? cambiaVista : (h: string) => vai(h, true))(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`);
+  const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => (t !== tutto || c !== completo ? cambiaVista : (h: string) => vai(h, true))(indirizzoAlbero(p!.id, { su: s, giu: gg, tutto: t, completo: c }));
   // pulsanti sopra l'albero: solo il ramo, tutta la famiglia, e la persona nell'albero di tutto il paese.
   // Se il ramo è uguale a tutta la famiglia i primi due sarebbero uguali: c'è un solo pulsante «L'albero di …», così dall'albero completo si torna sempre indietro.
   const nomeBreve = p ? (p.nome || nomeCompleto(p)) : '';
@@ -242,7 +240,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       {sceltaAlbero}
       <div className="ab-tela alta" ref={pz.ref} onClick={tocca} onPointerMove={sopra}>
         <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />
-        <CambiaForma />
+        <CambiaForma apriVentaglio={p && apriVentaglio} />
         <ComandiZoom zoom={pz.zoom} centra={() => centra()} />
       </div>
       {scelta && (

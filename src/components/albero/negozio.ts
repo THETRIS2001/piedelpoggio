@@ -358,3 +358,6 @@ export function cambiaVista(percorso: string) {
   else vai(percorso);
 }
 export const link = (percorso: string) => '#/' + percorso.replace(/^\/+/, '');
+/** L'indirizzo dell'albero di una persona: a rami, a cerchio e a ventaglio hanno le stesse scelte, così si passa dall'uno all'altro senza perderle. */
+export const indirizzoAlbero = (id: string, { ventaglio, su, giu, tutto, completo }: { ventaglio?: boolean; su?: number | null; giu?: number | null; tutto?: boolean; completo?: boolean }) =>
+  `${ventaglio ? 'ventaglio' : 'intero'}/${id}?${[su != null ? `su=${su}` : '', giu != null ? `giu=${giu}` : '', tutto ? 'tutto=1' : '', completo ? 'completo=1' : ''].filter(Boolean).join('&')}`;

@@ -7,11 +7,10 @@ import { Modale } from './ui';
 import Home from './Home';
 import Scheda from './Scheda';
 import Modulo from './Modulo';
-import Ventaglio from './Ventaglio';
 import { Famiglie, Famiglia } from './Famiglie';
 import Parentela from './Parentela';
 import { Doppioni, Unisci } from './Doppioni';
-import Intero from './Intero';
+import Albero from './Albero';
 import { preparaInSottofondo } from './paese';
 import Mappa from './Mappa';
 import { nomeCompleto, type Grafo } from '../../lib/albero/grafo';
@@ -83,7 +82,8 @@ export default function App() {
 
   // cambiando pagina si parte dall'inizio dell'app (non della pagina, che ha la testata grande); tornando a una già vista,
   // da dove la si era lasciata: si riprova finché la pagina non è di nuovo alta com'era, o finché non la si muove
-  const chiave = rotta.parti.join('/');
+  // (il ventaglio è un'altra forma dello stesso albero: passandoci non ci si sposta)
+  const chiave = rotta.parti.join('/').replace(/^ventaglio\//, 'intero/');
   const chiavePrima = useRef(chiave);
   useLayoutEffect(() => {
     const el = radice.current;
@@ -123,9 +123,8 @@ export default function App() {
   else if (p0 === 'nuova') vista = <Modulo come={(rotta.q.get('come') as any) || null} di={rotta.q.get('di')} altro={rotta.q.get('altro')} />;
   else if (p0 === 'modifica' && p1) vista = <Modulo id={p1} />;
   else if (p0 === 'mappa') vista = <Mappa />;
-  // un solo albero per tutto: i vecchi indirizzi (#/albero/…, #/stampa/…) portano qui
-  else if (p0 === 'intero' || ((p0 === 'albero' || p0 === 'stampa') && p1)) vista = <Intero id={p1 || null} su={numero(rotta.q.get('su'))} giu={numero(rotta.q.get('giu'))} albero={rotta.q.get('albero')} vedi={rotta.q.get('vedi')} tutto={rotta.q.get('tutto') === '1'} completo={rotta.q.get('completo') === '1'} />;
-  else if (p0 === 'ventaglio' && p1) vista = <Ventaglio id={p1} gen={Number(rotta.q.get('gen')) || 0} />;
+  // un solo albero per tutto, a rami, a cerchio o a ventaglio: i vecchi indirizzi (#/albero/…, #/stampa/…, #/ventaglio/…?gen=) portano qui
+  else if (p0 === 'intero' || ((p0 === 'albero' || p0 === 'stampa' || p0 === 'ventaglio') && p1)) vista = <Albero ventaglio={p0 === 'ventaglio'} id={p1 || null} su={numero(rotta.q.get('su') ?? rotta.q.get('gen'))} giu={numero(rotta.q.get('giu'))} albero={rotta.q.get('albero')} vedi={rotta.q.get('vedi')} tutto={rotta.q.get('tutto') === '1'} completo={rotta.q.get('completo') === '1'} />;
   else if (p0 === 'famiglie') vista = <Famiglie />;
   else if (p0 === 'famiglia' && p1) vista = <Famiglia chiave={p1} />;
   // la linea del tempo non c'è più: i vecchi indirizzi portano alla famiglia o alla scheda

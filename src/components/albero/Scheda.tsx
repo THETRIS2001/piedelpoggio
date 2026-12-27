@@ -72,7 +72,6 @@ export default function Scheda({ id }: { id: string }) {
         </div>
         <Indice etichetta="Altri modi di vedere" voci={[
           { testo: `Albero di ${nomeCompleto(p)}`, icona: 'albero', href: link(`intero/${p.id}`), evidente: true },
-          { testo: 'Antenati a ventaglio', icona: 'ventaglio', href: link(`ventaglio/${p.id}`) },
           { testo: 'Come siamo parenti?', icona: 'parenti', onClick: () => setMenu('parentela') },
         ]} />
       </div>

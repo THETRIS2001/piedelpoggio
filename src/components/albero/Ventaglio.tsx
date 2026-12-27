@@ -1,12 +1,12 @@
 // Ventaglio degli antenati: un semicerchio per generazione, ogni spicchio un antenato, colorato per cognome.
 // In un paese con pochi cognomi si vede a colpo d'occhio quante volte le stesse famiglie si sono unite.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, nomeAlbero, partiNome, anni, figlioDi, generazioniSopra } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
-import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, useMostraScelta, useAlberoLasciato, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
+import { useAlbero, link, vai, indirizzoAlbero } from './negozio';
+import { CartaPersona, useMostraScelta, useAlberoLasciato, coloreCognome, usePanZoom, ComandiZoom, CambiaForma, ALTO_FORMA, Contatore, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 
@@ -50,28 +50,31 @@ export function calcolaVentaglio(g: Grafo, id: string, G: number) {
     return { spicchi, R: r, cognomi: [...cognomi.entries()].sort((a, b) => b[1] - a[1]), trovati, ripetuti: [...visti.values()].filter((v) => v > 1).length };
 }
 
-/** `gen` = le generazioni scelte con il contatore; senza (0) si mostrano sempre tutte quelle che ci sono. */
-export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
+/** `su` = le generazioni scelte con il contatore, lo stesso degli altri alberi; senza si mostrano tutte quelle che ci sono (fino a 9).
+ *  `giu`, `tutto` e `completo` qui non cambiano niente: si tengono per quando si ripassa a rami o a cerchio. */
+export default function Ventaglio({ id, su, giu, tutto, completo, sel, setSel, apriVentaglio }: { id: string; su: number | null; giu: number | null; tutto?: boolean; completo?: boolean; sel: string | null; setSel: (id: string | null) => void; apriVentaglio?: (si: boolean) => void }) {
   const { grafo: g } = useAlbero();
   const maxG = g?.get(id) ? Math.max(1, Math.min(9, generazioniSopra(g, id))) : 1, minG = Math.min(2, maxG);
-  const G = gen ? Math.max(minG, Math.min(maxG, gen)) : maxG;
-  const [sel, setSel] = useState<string | null>(null);
-  const riquadroScelto = useMostraScelta(sel);
+  const G = su != null ? Math.max(minG, Math.min(maxG, su)) : maxG;
   const dati = useMemo(() => (g ? calcolaVentaglio(g, id, G) : null), [g, id, G]);
+  // chi è stato scelto in un'altra forma e non è un antenato qui non si vede, ma resta scelto per quando si torna di là
+  const visto = sel && (sel === id || dati?.spicchi.some((s) => s.p?.id === sel)) ? sel : null;
+  const riquadroScelto = useMostraScelta(visto);
   const pz = usePanZoom();
   const centra = () => {
     const el = pz.ref.current;
     if (!el || !dati) return;
-    const w = el.clientWidth, h = el.clientHeight;
-    const k = Math.min(w / (2 * dati.R + 20), (h - 20) / (dati.R + 30), 1.2);
-    pz.setT({ k, x: w / 2, y: h - 18 - 10 * k });
+    // tutto intero, in mezzo allo spazio sotto il pulsante delle forme
+    const w = el.clientWidth, h = el.clientHeight - ALTO_FORMA;
+    const k = Math.min((w - 12) / (2 * dati.R), (h - 24) / dati.R, 1.2);
+    pz.setT({ k, x: w / 2, y: ALTO_FORMA + (h + dati.R * k) / 2 });
   };
   const riprendi = useAlberoLasciato(pz, `${id}|${G}`, null, sel, setSel);
-  useEffect(() => { if (!riprendi(centra)) { centra(); setSel(null); } }, [id, G]);
+  useLayoutEffect(() => { if (!riprendi(centra)) centra(); }, [id, G]);
   if (!g) return null;
   const root = g.get(id);
   if (!root || !dati) return <p className="ab-vuoto">Persona non trovata.</p>;
-  const scelta = sel ? g.get(sel) : null;
+  const scelta = visto ? g.get(visto) : null;
   const totale = 2 ** (G + 1) - 2;
 
   return (
@@ -79,22 +82,24 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
       <div className="ab-vista-t">
         <h2 className="ab-h2">Antenati di <a href={link(`p/${root.id}`)}>{nomeCompleto(root)}</a></h2>
         <div className="ab-strumenti">
-          <Contatore etichetta="Generazioni" valore={G} min={minG} max={maxG} onChange={(v) => vai(`ventaglio/${id}?gen=${v}`, true)} />
+          <Contatore etichetta="Generazioni sopra" valore={G} min={minG} max={maxG} onChange={(v) => vai(indirizzoAlbero(id, { ventaglio: true, su: v < maxG ? v : null, giu, tutto, completo }), true)} />
         </div>
       </div>
       <p className="ab-nota">
         Conosciuti <b>{dati.trovati}</b> antenati su {totale} possibili in {G} generazioni{dati.ripetuti > 0 && <>; <b>{dati.ripetuti}</b> {dati.ripetuti === 1 ? 'compare' : 'compaiono'} più volte, contornati di bianco</>}.
       </p>
-      <div className="ab-tela ventaglio" ref={pz.ref}>
+      <div className="ab-tela alta ventaglio" ref={pz.ref}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
-            <VentaglioSvg spicchi={dati.spicchi} root={root} sel={sel} onClick={(s) => {
+            <VentaglioSvg spicchi={dati.spicchi} root={root} sel={visto} onClick={(s) => {
               if (pz.mosso.current) return;
-              if (s.p) setSel(s.p.id === sel ? null : s.p.id);
+              if (s === 'centro') setSel(visto === id ? null : id);
+              else if (s.p) setSel(s.p.id === visto ? null : s.p.id);
               else if (s.figlio && s.g <= 5) vai(`nuova?come=${s.come}&di=${s.figlio.id}`);
             }} />
           </g>
         </svg>
+        <CambiaForma ventaglio apriVentaglio={apriVentaglio} />
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
       {scelta && (
@@ -102,14 +107,11 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
           <div className="ab-azioni">
             <a className="ab-btn pieno" href={link(`p/${scelta.id}`)}>Apri la scheda</a>
-            <a className="ab-btn" href={link(`ventaglio/${scelta.id}`)}>Metti al centro</a>
+            {scelta.id !== id && <a className="ab-btn" href={link(`ventaglio/${scelta.id}`)}>Metti al centro</a>}
           </div>
         </div>
       )}
       <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Antenati di ${nomeCompleto(root)}`)} ged={() => scaricaGed(g!, [root.id, ...dati.spicchi.map((s) => s.p?.id)], `Antenati di ${nomeCompleto(root)}`)} />
-      <Indice etichetta="Altro" voci={[
-        { testo: `Albero di ${nomeCompleto(root)}`, icona: 'albero', href: link(`intero/${root.id}`) },
-      ]} />
       <div className="ab-legenda">
         {dati.cognomi.map(([c, n]) => (
           <span key={c}><i style={{ background: coloreCognome(c) }} />{c} <small>{n}</small></span>
@@ -119,13 +121,13 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
   );
 }
 
-export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchio[]; root: Persona; sel?: string | null; onClick?: (s: Spicchio) => void }) {
+export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchio[]; root: Persona; sel?: string | null; onClick?: (s: Spicchio | 'centro') => void }) {
   // chi si tocca diventa scuro; restano in evidenza i suoi antenati e chi lo lega alla persona al centro, più chiari gli altri
   const scelti = sel ? spicchi.filter((s) => s.p?.id === sel) : [];
   const sulPercorso = (s: Spicchio) => scelti.some((x) => (s.g >= x.g ? s.k >> (s.g - x.g) === x.k : x.k >> (x.g - s.g) === s.k));
   return (
     <g className="ab-vent">
-      <path d={arco(0.01, R0 - 4, -Math.PI, 0)} className="radice" />
+      <path d={arco(0.01, R0 - 4, -Math.PI, 0)} className="radice" onClick={() => onClick?.('centro')} />
       <text y={-34} textAnchor="middle" className="rt">{partiNome(root)[0]}</text>
       <text y={-14} textAnchor="middle" className="rt">{partiNome(root)[1] || ''}</text>
       {spicchi.map((s) => {
