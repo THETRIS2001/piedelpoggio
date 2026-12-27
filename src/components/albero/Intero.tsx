@@ -86,15 +86,16 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   const nodi = useMemo(() => (d ? nodiDi(d) : []), [d, evid, scuro]);
   const lineeEvid = useMemo(() => (d ? evidDi(d) : []), [d, evid, g]);
   const pz = usePanZoom(() => d);
-  const centra = () => {
+  /** Inquadra chi si è toccato; senza, la vista di partenza: la persona dell'albero, o tutto il paese intero. */
+  const centra = (scelto: string | null = toccato) => {
     const el = pz.ref.current;
     if (!el || !d) return;
     // si inquadra nello spazio sotto il pulsante «Rami / Cerchio»
     const w = el.clientWidth, h = el.clientHeight - ALTO_FORMA, meta = ALTO_FORMA + h / 2;
-    const fuoco = p || mostrata;
+    const fuoco = (scelto && g?.get(scelto)) || p || mostrata, inEvidenza = scelto ? evidToccato : evidMostrata;
     const f = fuoco ? d.nodi.find((n) => n.id === fuoco.id) : null;
     // la famiglia evidenziata si vede tutta, se ci sta abbastanza grande da leggere i nomi; se no si parte dalla persona
-    const nn = evid ? d.nodi.filter((n) => n.id && evid.has(n.id)) : [];
+    const nn = inEvidenza ? d.nodi.filter((n) => n.id && inEvidenza.has(n.id)) : [];
     if (nn.length > 1) {
       const x0 = Math.min(...nn.map((n) => n.x - (n.w ?? 0) / 2)), x1 = Math.max(...nn.map((n) => n.x + (n.w ?? 0) / 2));
       const y0 = Math.min(...nn.map((n) => n.y - d.hr / 2)), y1 = Math.max(...nn.map((n) => n.y - d.hr / 2 + (n.h ?? d.hr)));
@@ -108,18 +109,19 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
         return;
       }
     }
-    // il cerchio si vede tutto intero, se non c'è qualcuno da mostrare
-    if (d.tondo && !mostrata) {
+    // tutto il paese, e il cerchio, si vedono interi, se non c'è qualcuno da mostrare
+    if (!f || (d.tondo && !mostrata)) {
       const kt = Math.min(1, (w - 12) / (d.maxX - d.minX), (h - 12) / (d.maxY - d.minY));
       // nell'albero di una persona si parte da vicino, con i nomi leggibili e lei nel mezzo
       const leggo = f?.tondo ? 0.6 : 0.42, n0 = f && kt < leggo ? f : null, k0 = n0 ? leggo : kt;
-      pz.setT({ k: k0, x: w / 2 - (n0 ? n0.x : (d.minX + d.maxX) / 2) * k0, y: meta - (n0 ? n0.y : (d.minY + d.maxY) / 2) * k0 });
+      // tutto intero sta al centro della tela, da dove «+» ingrandisce, o appena più giù se finirebbe sotto il pulsante
+      const y = n0 ? meta : Math.max(el.clientHeight / 2, ALTO_FORMA + 6 + ((d.maxY - d.minY) / 2) * k0);
+      pz.setT({ k: k0, x: w / 2 - (n0 ? n0.x : (d.minX + d.maxX) / 2) * k0, y: y - (n0 ? n0.y : (d.minY + d.maxY) / 2) * k0 });
       return;
     }
     // la persona mostrata in tutto il paese si vede abbastanza grande da leggerne il nome
     const k = mostrata ? 0.8 : Math.max(0.3, Math.min(1, w / (d.maxX - d.minX), h / (d.maxY - d.minY)));
-    if (f) pz.setT({ k, x: w / 2 - f.x * k, y: meta - f.y * k });
-    else pz.setT({ k, x: w / 2 - ((d.minX + d.maxX) / 2) * k, y: ALTO_FORMA + 8 - d.minY * k });
+    pz.setT({ k, x: w / 2 - f.x * k, y: meta - f.y * k });
   };
   // quando il disegno nuovo prende il posto di quello di prima, chi si stava guardando resta fermo sullo schermo
   const resta = (da: DisegnoIntero, a: DisegnoIntero) => {
@@ -146,7 +148,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       if ((prima.vecchio || vecchio) && resta(prima.d, d)) return;
       if (prima.d.nodi.length === d.nodi.length) return;
     }
-    centra(); setSel(null);
+    centra(null); setSel(null);
   }, [vista, d, vecchio]);
   // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
   const sullaTela = (q: DisegnoIntero, chi: Nodo[], linee: { d: string; c?: string }[]) => ({ g: g!, hr: q.hr, nodi: chi, spente: !!evid, archi: [...(q.anelli ?? []).map((a) => ({ d: a, classe: 'anello' })), ...q.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...q.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: linee.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) });
@@ -244,7 +246,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       <div className="ab-tela alta" ref={pz.ref} onClick={tocca} onPointerMove={sopra}>
         <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />
         <CambiaForma />
-        <ComandiZoom zoom={pz.zoom} centra={centra} />
+        <ComandiZoom zoom={pz.zoom} centra={() => centra()} />
       </div>
       {scelta && (
         <div className="ab-selezione" ref={riquadroScelto}>
