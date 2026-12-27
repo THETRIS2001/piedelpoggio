@@ -357,12 +357,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 /* zoom: tre quadrati */
 .ab-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 3px; }
 .ab-zoom button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 0; background: var(--acc); color: #fff; cursor: pointer; transition: background-color .15s; }
-/* rami o cerchio: sta sopra il disegno, dall'altra parte dei comandi per ingrandire */
-.ab-forma { position: absolute; left: 12px; top: 12px; z-index: 2; display: flex; gap: 0; padding: 3px; background: var(--acc); }
-.ab-forma button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px 0 9px; border: 0; border-radius: 0; background: none; color: #fff; font: 800 14px var(--f-display); font-stretch: 80%; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; transition: background-color .15s, color .15s; }
-.ab-forma button:hover { background: color-mix(in srgb, #fff 18%, var(--acc)); }
-.ab-forma button.on { background: #fff; color: var(--acc); }
-.ab-forma svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ab-zoom button:hover { background: var(--ink); color: #fff; }
 .ab-zoom svg, .ab-contatore-r svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 /* contatori: − numero + */
@@ -490,6 +484,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-scelta-vista { display: inline-flex; flex-wrap: wrap; gap: 0; margin: 0; padding: 4px; background: color-mix(in srgb, var(--acc) 13%, var(--bg)); }
 .ab-scelta-vista .ab-btn:not(.pieno) { background: none; }
 .ab-scelta-vista .ab-btn:not(.pieno):hover { background: color-mix(in srgb, var(--acc) 24%, var(--bg)); }
+/* rami o cerchio: lo stesso selettore, sopra il disegno, dall'altra parte dei comandi per ingrandire */
+.ab-forma { position: absolute; left: 12px; top: 12px; z-index: 2; flex-wrap: nowrap; }
 /* le altre strade di parentela: un riquadro bianco ciascuna, il pulsante a destra */
 .ab-strada { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 16px; margin-bottom: 10px; background: var(--foglio); border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent); }
 .ab-strada p { margin: 0; }
@@ -499,6 +495,12 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-n.ramo .fondo { stroke: var(--acc); stroke-width: 3; }
 .ab-n.spento { opacity: .42; }
 .ab-n.spento:hover { opacity: .8; }
+/* i riquadri ad arco stanno sopra la riga del loro anello: sbiadiscono le scritte e il bordo, non il fondo */
+.ab-n.curvo.spento { opacity: 1; }
+.ab-n.curvo.spento .fondo { stroke: color-mix(in srgb, var(--ink) 12%, #fff); }
+.ab-n.curvo.spento text { opacity: .42; }
+.ab-n.curvo.spento .an { opacity: .34; }
+.ab-n.curvo.spento:hover text { opacity: .8; }
 /* chi è nominato nella frase ha lo stesso colore del suo riquadro; col mouse si accendono tutti e due */
 .ab-nom { color: var(--col); transition: background-color .15s, box-shadow .15s; }
 .ab-nom.scuro { color: var(--ink); text-decoration: underline; text-decoration-thickness: .1em; text-underline-offset: .12em; }

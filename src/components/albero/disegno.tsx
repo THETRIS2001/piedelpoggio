@@ -164,7 +164,9 @@ export function misuraCelle(celle: Iterable<Cella>) {
   for (const c of celle) { W = Math.max(W, c.w); H = Math.max(H, c.h); }
 }
 
-export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; /** l'altezza della riga con cui è stato disegnato */ hr?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona; ramo?: boolean; spento?: boolean; /** colore di chi è nominato in una frase (parentela) */ colore?: string; acceso?: boolean; /** nell'albero a cerchio: un punto con il nome lungo il raggio */ tondo?: Tondo };
+export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; /** l'altezza della riga con cui è stato disegnato */ hr?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona; ramo?: boolean; spento?: boolean; /** colore di chi è nominato in una frase (parentela) */ colore?: string; acceso?: boolean; /** nell'albero a cerchio: un punto con il nome lungo il raggio */ tondo?: Tondo; /** nell'albero a cerchio con poche persone: il riquadro segue la curva dell'anello */ curva?: Curva };
+/** Un riquadro ad arco: il contorno e le lettere, ognuna girata al suo posto (coordinate del disegno, `ang` in radianti). */
+export type Curva = { d: string; lettere: { t: string; cls: 'nm' | 'an' | 'co'; x: number; y: number; ang: number; w: number }[] };
 /** La scritta di una persona nell'albero a cerchio, girata di `ang` radianti attorno al suo punto (raggio `r`, colore `c` della famiglia): occupa da `da` a `a`. */
 export type Tondo = { ang: number; da: number; a: number; alto: number; r: number; c: string | null; righe: { t: string; cls: 'nm' | 'an'; corpo: number; x: number; y: number; w: number }[] };
 export type Arco = { d: string };
@@ -302,6 +304,12 @@ export const NodoSvg = memo(function NodoSvg({ n, g, sel, onClick }: { n: Nodo; 
       </g>
     );
   }
+  if (n.curva) return (
+    <g className={`ab-n curvo${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={(n.colore ? { '--col': n.colore } : {}) as CSSProperties} data-id={n.id ?? undefined} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
+      <path className="fondo" d={n.curva.d} strokeLinejoin="round" />
+      {n.curva.lettere.map((l, i) => <text key={i} className={l.cls} transform={`translate(${l.x},${l.y}) rotate(${(l.ang * 180) / Math.PI})`}>{l.t}</text>)}
+    </g>
+  );
   const c = cella(p, g, n.coniuge);
   const w = n.w ?? c.w, h = n.h ?? c.h;
   return (

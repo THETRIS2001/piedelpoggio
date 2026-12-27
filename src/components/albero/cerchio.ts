@@ -6,7 +6,7 @@
 // Pochi parenti: gli stessi riquadri dell'altro albero. Molti: un punto per persona, con il nome scritto lungo il raggio.
 
 import { partiNome, anni, type Grafo } from '../../lib/albero/grafo';
-import { larghezza, type Nodo, type Tondo } from './disegno';
+import { larghezza, cella, PAD, type Curva, type Nodo, type Tondo } from './disegno';
 import { INCHIOSTRI, type DisegnoIntero } from './intero-disegno';
 
 const TAU = Math.PI * 2;
@@ -40,8 +40,30 @@ export function cerchioDi(g: Grafo, d: DisegnoIntero, persona: string | null = n
   return out;
 }
 
-/** Quanto sporge un riquadro dal suo centro nella direzione `t`. */
-const sporge = (w: number, h: number, t: number) => Math.min(w / 2 / Math.max(1e-6, Math.abs(Math.cos(t))), h / 2 / Math.max(1e-6, Math.abs(Math.sin(t))));
+type RigaCella = ReturnType<typeof cella>['righe'][number];
+/** Quanto è larga ogni lettera di una scritta (la somma è la larghezza vera della scritta). */
+function lettereDi(r: RigaCella): { t: string; w: number }[] {
+  const l = [...(r.cls === 'nm' ? r.t.toUpperCase() : r.t)].map((t) => ({ t, w: t === ' ' ? larghezza('n n', r.cls) - larghezza('nn', r.cls) : larghezza(t, r.cls) - 1 }));
+  const k = (larghezza(r.t, r.cls) - 1) / (l.reduce((s, x) => s + x.w, 0) || 1);
+  return l.map((x) => ({ t: x.t, w: x.w * k }));
+}
+/** Il riquadro di una persona piegato lungo l'anello: `t` l'angolo, `r` il raggio, `w` quanto è lungo sull'anello, `h` quanto è alto, `gira` se si legge dall'altra parte. */
+function piega(righe: RigaCella[], t: number, r: number, w: number, h: number, gira: boolean): Curva {
+  const P = (a: number, q: number) => `${num(q * Math.cos(a))},${num(q * Math.sin(a))}`;
+  const m = w / 2 / r, fuori = r + h / 2, dentro = r - h / 2;
+  const verso = gira ? -1 : 1;
+  const lettere: Curva['lettere'] = [];
+  for (const riga of righe) {
+    const q = gira ? dentro + riga.y : fuori - riga.y;
+    let lungo = 0;
+    for (const l of lettereDi(riga)) {
+      const a = t - verso * ((w / 2 - PAD) / r - (lungo + l.w / 2) / q), ang = a + (verso * Math.PI) / 2;
+      lettere.push({ t: l.t, cls: riga.cls, x: q * Math.cos(a) - (l.w / 2) * Math.cos(ang), y: q * Math.sin(a) - (l.w / 2) * Math.sin(ang), ang, w: l.w });
+      lungo += l.w;
+    }
+  }
+  return { d: `M${P(t - m, fuori)}A${num(fuori)} ${num(fuori)} 0 0 1 ${P(t + m, fuori)}L${P(t + m, dentro)}A${num(dentro)} ${num(dentro)} 0 0 0 ${P(t - m, dentro)}Z`, lettere };
+}
 
 /** Le posizioni più vicine possibile a quelle volute, con almeno `min[i]` tra una e la seguente, dentro 0…`span`. */
 function distanzia(vuole: number[], min: number[], span: number): number[] {
@@ -123,7 +145,8 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
   }
 
   const conGenitori = new Set([...fams.values()].flatMap((f) => f.figli));
-  const dove = new Map<string, { t: number; r: number }>(); // l'angolo vero e il raggio di ognuno
+  const dove = new Map<string, { t: number; r: number; w: number; gira: boolean }>(); // l'angolo vero, il raggio, la larghezza e il verso della scritta
+  const righeDi = new Map(celle ? nodi.map((n) => [n.id, cella(n.p!, g, n.coniuge).righe]) : []);
   const archi: DisegnoIntero['archi'] = [];
   const lineaFiglio: Record<string, string> = {}, coloreFiglio: Record<string, string> = {}, nozze: Record<string, string> = {};
   const anelliGuida: string[] = [];
@@ -166,8 +189,11 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
     return miei.every((n) => x.has(n.id!)) ? { x, quanti } : null;
   };
 
-  /** Tutto quello che sta da una parte: gli anelli dei discendenti, o quelli degli antenati (`su`). */
-  const lato = (su: boolean, a0: number, segno: 1 | -1, span: number) => {
+  /**
+   * Tutto quello che sta da una parte: gli anelli dei discendenti, o quelli degli antenati (`su`).
+   * `sporto`: di quanti radianti il primo e l'ultimo riquadro possono uscire da `span` senza toccare chi sta oltre (dove il cerchio si chiude).
+   */
+  const lato = (su: boolean, a0: number, segno: 1 | -1, span: number, sporto: number) => {
     const j = (id: string) => (su ? -anello(id) : anello(id));
     const miei = nodi.filter((n) => j(n.id) > 0);
     if (!miei.length) return;
@@ -194,6 +220,8 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
     // da sinistra a destra → lungo il cerchio: un po' in proporzione, un po' secondo quanta gente c'è
     const xs = miei.map((n) => n.x).sort((p, q) => p - q), x0 = xs[0], x1 = xs[xs.length - 1];
     const minori = (x: number, anche: boolean) => { let lo = 0, hi = xs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] < x || (anche && xs[m] === x)) lo = m + 1; else hi = m; } return lo; };
+    /** Quanto il primo e l'ultimo di un anello devono stare dentro gli estremi. */
+    const mezzaRiga = (p: Posto) => (p.id ? (celle ? p.w / 2 + 12 : PASSO * 0.7) : 8);
     const lungo = (x: number) => (sp ? ((x + 0.5) / sp.quanti) * span : (x1 > x0 ? 0.35 * Math.max(0, Math.min(1, (x - x0) / (x1 - x0))) + 0.65 * ((minori(x, false) + minori(x, true)) / 2 / xs.length) : 0.5) * span);
     for (const l of anelli) for (const p of l) p.a = lungo(p.x);
     const vero = (a: number) => a0 + segno * a;
@@ -202,11 +230,10 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
     const tra = (p: Posto, q: Posto): number => {
       const coppia = !!p.id && !!q.id && sposati.get(p.id)!.has(q.id), fratelli = !!p.id && !!q.id && p.fam === q.fam && p.fam !== 'null|null';
       if (!celle) return !p.id || !q.id ? PASSO / 2 + 4 : coppia || fratelli ? PASSO : PASSO * 1.35;
-      const t = vero((p.a + q.a) / 2), gap = !p.id || !q.id ? 14 : coppia ? 18 : fratelli ? 20 : 38;
-      return 1.04 * Math.min(((p.w + q.w) / 2 + gap) / Math.max(1e-3, Math.abs(Math.sin(t))), ((p.h + q.h) / 2 + Math.min(gap, 24)) / Math.max(1e-3, Math.abs(Math.cos(t))));
+      return (p.w + q.w) / 2 + (!p.id || !q.id ? 14 : coppia ? 18 : fratelli ? 20 : 38);
     };
     /** Quanto spazio prende un anello verso l'interno e verso l'esterno. */
-    const dentro = (r: number) => (celle ? Math.max(0, ...anelli[r].map((p) => (p.id ? sporge(p.w, p.h, vero(p.a)) : 0))) : PUNTO + 3);
+    const dentro = (r: number) => (celle ? Math.max(0, ...anelli[r].map((p) => p.h / 2)) : PUNTO + 3);
     const fuori = (r: number) => (!r ? raggioCentro : celle ? dentro(r) : Math.max(0, ...anelli[r].map((p) => (p.id ? eti.get(p.id)!.lungo : 0))) + 8);
 
     const R = new Array<number>(J + 1).fill(0), corsie = new Array<number>(J + 1).fill(1);
@@ -215,7 +242,13 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
     const attigui = new Map<Fam, boolean>(mie.map((f) => [f, vicini(f)]));
     /** Chi dei due porta la linea dei figli, se marito e moglie non sono accanto: quello con un solo matrimonio. */
     const porta = (f: Fam) => (f.par.length === 2 && sposati.get(f.par[0])!.size <= sposati.get(f.par[1])!.size ? f.par[0] : f.par[f.par.length - 1]);
-    const angoloPar = (f: Fam) => (attigui.get(f) ? (posto.get(f.par[0])!.a + posto.get(f.par[1])!.a) / 2 : posto.get(porta(f))!.a);
+    /** Quanto il trattino di una coppia è spostato rispetto a metà strada tra i due centri: i riquadri possono essere di larghezza diversa. */
+    const scarto = (p: Posto, q: Posto, r: number) => (celle ? (p.w - q.w) / 4 / R[r] : 0);
+    const angoloPar = (f: Fam) => {
+      if (!attigui.get(f)) return posto.get(porta(f))!.a;
+      const [p, q] = f.par.map((x) => posto.get(x)!).sort((m, n) => m.a - n.a);
+      return (p.a + q.a) / 2 + scarto(p, q, j(p.id!));
+    };
     const corsiaR = (r: number, c: number) => R[r] + fuori(r) + 8 + c * CORSIA;
     // dal centro la linea parte dritta, verso l'alto o verso il basso, e arriva sulla corsia in questo punto
     const versoAlto = su || !persona;
@@ -233,12 +266,29 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
       return a > span ? (a - span < TAU - a ? span : 0) : a;
     };
 
+    /** Dove la linea tocca il riquadro di un figlio: dritta, se così ci arriva comunque; se no nel mezzo, con un gradino. */
+    const attacco = (f: Fam, c: string) => {
+      const p = posto.get(c)!, l = passa.get(c)!;
+      if (!celle) return p.a;
+      const verso = su ? l[0]?.a ?? angoloPar(f) : l.length ? l[l.length - 1].a : j(f.par[0]) ? angoloPar(f) : angoloCentro(xCentro(f, ''), corsiaR(0, f.corsia));
+      return Math.abs(verso - p.a) * R[j(c)] <= (su || l.length || f.figli.length === 1 ? p.w / 2 - 14 : 24) ? verso : p.a;
+    };
+
     for (let giro = 0; giro < 4; giro++) {
+      // le righe verso il centro hanno meno posto: vicino al centro i riquadri si allungano un poco
+      if (celle) for (const p of posto.values()) {
+        const r = R[j(p.id!)] || 220;
+        p.w = 2 * PAD + Math.max(30, ...righeDi.get(p.id!)!.map((q) => (larghezza(q.t, q.cls) * r) / (r - Math.abs(p.h / 2 - q.y))));
+      }
       const min = anelli.map((l) => l.slice(1).map((q, i) => tra(l[i], q)));
       const serve = min.map((m, r) => (anelli[r].length ? m.reduce((s, x) => s + x, 0) + PASSO : 0));
       for (let r = 1; r <= J; r++) {
-        const prima = r === 1 && !centrale ? 36 : R[r - 1] + fuori(r - 1) + 8 + corsie[r - 1] * CORSIA + 8 + dentro(r);
-        R[r] = Math.max(giro === 3 ? R[r] : 0, prima, serve[r] / (span * (una ? 0.86 : 0.94)));
+        const prima = r === 1 && !centrale ? (celle ? 110 + dentro(r) : 36) : R[r - 1] + fuori(r - 1) + 8 + corsie[r - 1] * CORSIA + 8 + dentro(r);
+        // tutto l'anello, compreso lo spazio tra l'ultimo e il primo dove il cerchio si chiude
+        const l = anelli[r], giroIntero = l.length ? (min[r].reduce((s, x) => s + x, 0) + mezzaRiga(l[0]) + mezzaRiga(l[l.length - 1])) / (span + 2 * sporto) : 0;
+        // un riquadro largo su un anello piccolo girerebbe troppo: al massimo una cinquantina di gradi
+        const piegato = celle ? Math.max(0, ...l.map((p) => p.w)) / 0.9 : 0;
+        R[r] = Math.max(giro === 3 ? R[r] : 0, prima, serve[r] / (span * (una ? 0.86 : 0.94)), giroIntero * 1.01, piegato);
       }
       // si comincia dall'anello più pieno; gli altri, uno dopo l'altro, si mettono di fronte a quello già sistemato
       let pieno = 1;
@@ -257,16 +307,32 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
         // marito e moglie stanno accanto: chi non ha i genitori nel disegno si accosta all'altro, se no si avvicinano tutti e due
         for (let i = 1; i < l.length; i++) {
           const p = l[i - 1], q = l[i], m = min[r][i - 1] / R[r];
-          if (!p.id || !q.id || !sposati.get(p.id)!.has(q.id) || vuole[i] - vuole[i - 1] <= m) continue;
+          if (!p.id || !q.id || !sposati.get(p.id)!.has(q.id)) continue;
           const fp = conGenitori.has(p.id), fq = conGenitori.has(q.id);
+          if (vuole[i] - vuole[i - 1] <= m && !(celle && su)) continue;
           if (fuoriDa && fp !== fq) { if (fp) vuole[i] = vuole[i - 1] + m; else vuole[i - 1] = vuole[i] - m; }
-          else { const c = (vuole[i] + vuole[i - 1]) / 2; vuole[i - 1] = c - m / 2; vuole[i] = c + m / 2; }
+          // il trattino, non il centro dei riquadri, sta di fronte al figlio
+          else { const c = (vuole[i] + vuole[i - 1]) / 2 - scarto(p, q, r); vuole[i - 1] = c - m / 2; vuole[i] = c + m / 2; }
         }
-        distanzia(vuole, min[r].map((m) => m / R[r]), span).forEach((a, i) => { l[i].a = a; });
+        const da0 = Math.max(0, mezzaRiga(l[0]) / R[r] - sporto), fine = Math.max(0, mezzaRiga(l[l.length - 1]) / R[r] - sporto);
+        distanzia(vuole.map((a) => a - da0), min[r].map((m) => m / R[r]), span - da0 - fine).forEach((a, i) => { l[i].a = a + da0; });
       };
       sistema(pieno, null);
       for (let r = pieno - 1; r >= 1; r--) sistema(r, anelli[r + 1].length ? anelli[r + 1] : null);
       for (let r = pieno + 1; r <= J; r++) sistema(r, anelli[r - 1].length ? anelli[r - 1] : null, !su);
+      // tutto il ventaglio ruota quel tanto che basta perché la linea che parte dal centro sia dritta
+      const dalCentro = una ? [] : mie.filter((f) => (su ? f.figli.some((c) => !j(c)) : !j(f.par[0])));
+      if (dalCentro.length === 1 && (su || dalCentro[0].figli.length === 1)) {
+        const f = dalCentro[0], c = f.figli.find((k) => !su || !j(k))!, l0 = passa.get(c)![0];
+        let ruota = angoloCentro(xCentro(f, c), corsiaR(0, 0)) - (l0 ? l0.a : su ? angoloPar(f) : posto.get(c)!.a);
+        for (let r = 1; r <= J; r++) {
+          const l = anelli[r];
+          if (!l.length) continue;
+          const indietro = l[0].a - mezzaRiga(l[0]) / R[r] + sporto, avanti = span + sporto - l[l.length - 1].a - mezzaRiga(l[l.length - 1]) / R[r];
+          ruota = Math.max(-Math.max(0, indietro), Math.min(Math.max(0, avanti), ruota));
+        }
+        for (const l of anelli) for (const p of l) p.a += ruota;
+      }
 
       // le corsie tra un anello e l'altro: linee che si sovrapporrebbero stanno a distanze diverse dal centro
       const voci: Voce[][] = Array.from({ length: J + 1 }, () => []);
@@ -274,13 +340,13 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
       const segna = (r: number, angoli: number[]): Voce => { const v = { sx: Math.min(...angoli), dx: Math.max(...angoli), corsia: 0 }; voci[r].push(v); return v; };
       const perFam: [Fam, Voce][] = [];
       for (const f of mie) {
-        const arrivo = (c: string) => (su ? angoloPar(f) : posto.get(c)!.a);
+        const arrivo = (c: string) => (su ? angoloPar(f) : attacco(f, c));
         for (const c of f.figli) {
           const l = passa.get(c)!;
           l.forEach((p, i) => salti.set(p, segna((su ? j(c) : j(f.par[0])) + 1 + i, [p.a, l[i + 1]?.a ?? arrivo(c)])));
-          if (su) { const r = j(c); corsiaSu.set(c, segna(r, [r ? posto.get(c)!.a : angoloCentro(xCentro(f, c), corsiaR(0, 0)), l[0]?.a ?? arrivo(c)])); }
+          if (su) { const r = j(c); corsiaSu.set(c, segna(r, [r ? attacco(f, c) : angoloCentro(xCentro(f, c), corsiaR(0, 0)), l[0]?.a ?? arrivo(c)])); }
         }
-        if (!su) { const r = j(f.par[0]); perFam.push([f, segna(r, [r ? angoloPar(f) : angoloCentro(xCentro(f, ''), corsiaR(0, 0)), ...f.figli.map((c) => passa.get(c)![0]?.a ?? posto.get(c)!.a)])]); }
+        if (!su) { const r = j(f.par[0]); perFam.push([f, segna(r, [r ? angoloPar(f) : angoloCentro(xCentro(f, ''), corsiaR(0, 0)), ...f.figli.map((c) => passa.get(c)![0]?.a ?? attacco(f, c))])]); }
       }
       for (let r = 0; r <= J; r++) {
         const fine: number[] = [], aria = 16 / Math.max(60, R[r] + fuori(r));
@@ -296,7 +362,14 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
     }
     // gli angoli ora sono fermi: i raggi possono solo crescere, per le corsie dell'ultimo giro
     for (let r = 1; r <= J; r++) R[r] = Math.max(R[r], r === 1 && !centrale ? 36 : R[r - 1] + fuori(r - 1) + 8 + corsie[r - 1] * CORSIA + 8 + dentro(r));
-    for (const p of posto.values()) dove.set(p.id!, { t: vero(p.a), r: R[j(p.id!)] });
+    for (const l of anelli) for (let i = 0; i < l.length;) {
+      // nella metà di sotto le scritte si girano, così non sono mai a testa in giù; marito e moglie nello stesso verso,
+      // a meno che uno dei due si ritrovi capovolto
+      let k = i + 1;
+      while (l[i].id && k < l.length && l[k].id && sposati.get(l[k - 1].id!)!.has(l[k].id!)) k++;
+      const gira = Math.sin(vero((l[i].a + l[k - 1].a) / 2)) > 0.05;
+      for (; i < k; i++) if (l[i].id) { const t = vero(l[i].a), giu = Math.sin(t); dove.set(l[i].id!, { t, r: R[j(l[i].id!)], w: l[i].w, gira: Math.abs(giu) > 0.25 ? giu > 0 : gira }); }
+    }
     raggio = Math.max(raggio, R[J] + fuori(J));
 
     // ---------------------------------------------------------- le linee
@@ -305,7 +378,7 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
       const x = a - da;
       return Math.abs(x) * r < 0.6 ? `L${P(a, r)}` : `A${num(r)} ${num(r)} 0 ${Math.abs(x) > Math.PI ? 1 : 0} ${x * segno > 0 ? 1 : 0} ${P(a, r)}`;
     };
-    const bordo = (id: string, verso: 1 | -1) => { const p = posto.get(id)!, r = R[j(id)]; return celle ? r + verso * sporge(p.w, p.h, vero(p.a)) : verso > 0 ? r + eti.get(id)!.lungo + 4 : r - PUNTO; };
+    const bordo = (id: string, verso: 1 | -1) => { const p = posto.get(id)!, r = R[j(id)]; return celle ? r + (verso * p.h) / 2 : verso > 0 ? r + eti.get(id)!.lungo + 4 : r - PUNTO; };
     /** Dall'angolo `a` (già sulla corsia) attraverso gli anelli saltati, fino all'angolo di arrivo. */
     const attraversa = (l: Posto[], r: number, arrivo: number) => {
       let s = '';
@@ -324,7 +397,7 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
     // un anello leggero per ogni generazione, largo quanto tutto il disegno
     if (!una) {
       const tutti = [...posto.values()].map((p) => p.a), aria = 0.1;
-      const lo = Math.max(0, Math.min(...tutti) - aria), hi = Math.min(span, Math.max(...tutti) + aria);
+      const lo = Math.max(-sporto, Math.min(...tutti) - aria), hi = Math.min(span + sporto, Math.max(...tutti) + aria);
       for (let r = 1; r <= J; r++) if (hi - lo > 0.3) {
         const m = (lo + hi) / 2; // in due archi: uno solo di quasi un giro intero verrebbe disegnato male
         anelliGuida.push(`M${P(lo, R[r])}${giraA(lo, m, R[r])}${giraA(m, hi, R[r])}`);
@@ -337,10 +410,20 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
         // ogni figlio sale verso la coppia dei suoi genitori
         for (const c of f.figli) {
           const r = j(c), l = passa.get(c)!, am = angoloPar(f), primo = l[0]?.a ?? am, rl = corsiaR(r, corsiaSu.get(c)!.corsia);
-          let s: string, a: number;
-          if (!r) { const x = mezzo.get(c)!; a = angoloCentro(x, rl); s = `M${num(x)},${num(-H(nodo.get(c)!) / 2)}L${P(a, rl)}`; }
-          else { a = posto.get(c)!.a; s = `M${P(a, bordo(c, 1))}L${P(a, rl)}`; }
-          if (una) s += giraA(a, primo, rl) + attraversa(l, r, am) + `L${P(am, acc ? R[rp] : bordo(porta(f), -1))}`;
+          let s: string, a: number, dritta = false;
+          if (!r) {
+            const x = mezzo.get(c)!, su0 = H(nodo.get(c)!) / 2;
+            a = angoloCentro(x, rl);
+            // se il ventaglio non può ruotare abbastanza la linea sale lo stesso in verticale, da un punto un po' a lato del centro
+            const fine = acc ? R[rp] : bordo(porta(f), -1), xa = fine * Math.cos(vero(am));
+            // solo se in verticale passa davvero nello spazio tra i due genitori
+            const passaTra = !acc || Math.abs(Math.cos(vero(am))) * dentro(rp) < 6;
+            dritta = celle && !l.length && passaTra && Math.sin(vero(am)) < 0 && Math.abs(xa - x) < W(nodo.get(c)!) / 2 - 10;
+            s = dritta ? `M${num(xa)},${num(-su0)}L${num(xa)},${num(fine * Math.sin(vero(am)))}` : `M${num(x)},${num(-su0)}L${P(a, rl)}`;
+          }
+          else { a = attacco(f, c); s = `M${P(a, bordo(c, 1))}L${P(a, rl)}`; }
+          if (dritta) { /* già arrivata */ }
+          else if (una) s += giraA(a, primo, rl) + attraversa(l, r, am) + `L${P(am, acc ? R[rp] : bordo(porta(f), -1))}`;
           else s = `${s.slice(0, s.indexOf('L'))}${strada(r, a, corsiaSu.get(c)!.corsia, l, am, acc ? R[rp] - dentro(rp) : bordo(porta(f), -1))}${acc ? `L${P(am, R[rp])}` : ''}`;
           lineaFiglio[c] = s; coloreFiglio[c] = f.c;
           archi.push({ d: s, c: f.c, da: d.riga[f.par[0]], a: d.riga[c] });
@@ -363,8 +446,8 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
       }
       if (!una) {
         // una linea per ogni figlio, tutte dallo stesso punto
-        const via = inizio.slice(0, inizio.lastIndexOf('L'));
-        for (const c of f.figli) { lineaFiglio[c] = via + strada(rp, am, f.corsia, passa.get(c)!, posto.get(c)!.a, bordo(c, -1)); coloreFiglio[c] = f.c; }
+        const via = rp ? inizio.slice(0, inizio.lastIndexOf('L')) : inizio;
+        for (const c of f.figli) { lineaFiglio[c] = via + strada(rp, am, f.corsia, passa.get(c)!, attacco(f, c), bordo(c, -1)); coloreFiglio[c] = f.c; }
         archi.push({ d: f.figli.map((c) => lineaFiglio[c]).join(''), c: f.c, da: d.riga[f.par[0]], a: Math.max(...f.figli.map((c) => d.riga[c])) });
         continue;
       }
@@ -388,15 +471,7 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
         if (k === i + 1) {
           if (!celle) { nozze[chiave] = `M${P(p.a, r)}${giraA(p.a, o!.a, r)}`; continue; }
           // lungo l'anello, dal bordo di un riquadro al bordo dell'altro
-          const esce = (u: Posto, v: Posto) => {
-            let da = 0, a = 1;
-            for (let i = 0; i < 14; i++) {
-              const m = (da + a) / 2, t = vero(u.a + (v.a - u.a) * m);
-              if (Math.abs(r * (Math.cos(t) - Math.cos(vero(u.a)))) < u.w / 2 && Math.abs(r * (Math.sin(t) - Math.sin(vero(u.a)))) < u.h / 2) da = m; else a = m;
-            }
-            return u.a + (v.a - u.a) * a;
-          };
-          const u = esce(p, o!), v = esce(o!, p);
+          const u = p.a + p.w / 2 / r, v = o!.a - o!.w / 2 / r;
           nozze[chiave] = `M${P(u, r)}${giraA(u, v, r)}`;
         } else {
           const rb = Math.min(bordo(p.id, -1), bordo(q, -1)) - (celle ? 10 : 4);
@@ -416,15 +491,16 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
     const s = pieno(true), q = pieno(false), GIRO = TAU - 0.5;
     const parte = s && q ? Math.max(0.34, Math.min(0.66, s / (s + q))) : 1;
     const uSu = s ? (q ? GIRO * parte : Math.min(GIRO, Math.PI * 1.25)) : 0, uGiu = q ? (s ? GIRO - uSu : Math.min(GIRO, Math.PI * 1.25)) : 0;
-    if (s) lato(true, 1.5 * Math.PI - uSu / 2, 1, uSu);
-    if (q) lato(false, Math.PI / 2 + uGiu / 2, -1, uGiu);
+    // da una parte sola il cerchio resta aperto: non c'è niente da toccare
+    if (s) lato(true, 1.5 * Math.PI - uSu / 2, 1, uSu, q ? 0.125 : (TAU - uSu) / 2);
+    if (q) lato(false, Math.PI / 2 + uGiu / 2, -1, uGiu, s ? 0.125 : (TAU - uGiu) / 2);
   } else {
     // pochi per anello (es. i due rami di una parentela): basta un semicerchio, con i più vecchi in basso al centro
     const c = new Map<number, number>();
     for (const n of nodi) { const a = anello(n.id); if (a > 0) c.set(a, (c.get(a) ?? 0) + 1); }
     const pieno = Math.max(0, ...[...c].map(([a, q]) => q / a));
     const giro = d.nodi.length > TANTI ? TAU - 0.02 : !centrale || pieno > 7 ? TAU - 0.35 : pieno > 4 ? 1.5 * Math.PI : 0.8 * Math.PI;
-    lato(false, 1.5 * Math.PI - giro / 2, 1, giro);
+    lato(false, 1.5 * Math.PI - giro / 2, 1, giro, (TAU - giro) / 2);
   }
   // le coppie al centro
   primi.forEach((n, i) => {
@@ -442,8 +518,12 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
   const messi: Nodo[] = nodi.map((n) => {
     const w = W(n), h = H(n);
     if (mezzo.has(n.id)) { const x = mezzo.get(n.id)!; tieni(x - w / 2, -h / 2, 0); tieni(x + w / 2, h / 2, 0); return { ...n, x, y: 0, w, h, hr: h }; }
-    const { t, r } = dove.get(n.id)!, x = r * Math.cos(t), y = r * Math.sin(t);
-    if (celle) { tieni(x - w / 2, y - h / 2, 0); tieni(x + w / 2, y + h / 2, 0); return { ...n, x, y, w, h, hr: h }; }
+    const { t, r, w: lungo, gira: sotto } = dove.get(n.id)!, x = r * Math.cos(t), y = r * Math.sin(t);
+    if (celle) {
+      const xs: number[] = [], ys: number[] = [];
+      for (const m of [-1, -0.5, 0, 0.5, 1]) for (const q of [r - h / 2, r + h / 2]) { const a = t + (m * lungo) / 2 / r; xs.push(q * Math.cos(a)); ys.push(q * Math.sin(a)); tieni(q * Math.cos(a), q * Math.sin(a), 0); }
+      return { ...n, x, y, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), hr: h, curva: piega(righeDi.get(n.id)!, t, r, lungo, h, sotto) };
+    }
     const e = eti.get(n.id)!;
     tieni(x, y, PUNTO); tieni(x + e.lungo * Math.cos(t), y + e.lungo * Math.sin(t), 8);
     // a sinistra le scritte si girano, così non sono mai a testa in giù

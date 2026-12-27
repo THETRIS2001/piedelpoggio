@@ -18,7 +18,7 @@ type Fascio = { tratto: Tratto; linee: { op: (string | number)[]; box: Box }[] }
 type Scritta = { t: string; x: number; y: number; corpo: number; carattere: Carattere; colore: Colore; destra: boolean };
 /** Nell'albero a cerchio: un punto e il nome lungo il raggio. Le scritte sono nelle coordinate girate, con il punto in 0,0. */
 type Girata = { cx: number; cy: number; ang: number; r: number; da: number; a: number; alto: number; punto: Colore; /** il fondo della targa di chi è in evidenza */ targa: Colore | null; bordo: Tratto | null; testi: { t: string; x: number; y: number; corpo: number; largo: number; carattere: Carattere; colore: Colore }[] };
-type Persona = { id: string | null; x: number; y: number; w: number; h: number; r: number; penna: Penna; testi: Scritta[]; girata?: Girata };
+type Persona = { id: string | null; x: number; y: number; w: number; h: number; r: number; penna: Penna; testi: Scritta[]; girata?: Girata; /** riquadro ad arco: il contorno e le lettere girate */ curva?: { op: (string | number)[]; lettere: (Scritta & { ang: number; largo: number })[] } };
 export type Scena = { fasci: Fascio[]; persone: Persona[]; tondo: boolean };
 
 // ------------------------------------------------------------------ caratteri
@@ -130,8 +130,15 @@ function scenaDi(dentro: Element, x: Disegnato): Scena {
         },
       };
     }
-    const classe = `ab-n${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${x.sel === n.id && !n.centro ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`;
+    const classe = `ab-n${n.curva ? ' curvo' : ''}${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${x.sel === n.id && !n.centro ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`;
     const s = stili.persona(classe);
+    if (n.curva) {
+      const l = linea(n.curva.d);
+      return {
+        id: n.id, x: l.box[0], y: l.box[1], w: l.box[2] - l.box[0], h: l.box[3] - l.box[1], r: 0, penna: s.penna, testi: [],
+        curva: { op: l.op, lettere: n.curva.lettere.map((q) => { const t = s.testi[q.cls]; return { t: q.t, x: q.x, y: q.y, ang: q.ang, largo: q.w, corpo: t.corpo, carattere: t.carattere, colore: t.colore, destra: false }; }) },
+      };
+    }
     const righe = righeCella(n.p!, x.g, n.coniuge);
     const w = n.w ?? W, h = n.h ?? H, x0 = n.x - w / 2, y0 = n.y - (n.hr ?? x.hr) / 2;
     const testi: Scritta[] = righe.map((r) => {
@@ -161,6 +168,12 @@ export function formeDi(s: Scena): { forme: Forma[]; vx: number; vy: number; vw:
       tieni([p.x, p.y, p.x + p.w, p.y + p.h]);
       continue;
     }
+    if (p.curva) {
+      forme.push({ t: 'percorso', op: p.curva.op, ...p.penna });
+      for (const t of p.curva.lettere) if (t.t !== ' ') forme.push({ t: 'testo', testo: t.t, x: t.x, y: t.y, largo: t.largo, corpo: t.corpo, angolo: (t.ang * 180) / Math.PI, carattere: t.carattere, colore: t.colore });
+      tieni([p.x, p.y, p.x + p.w, p.y + p.h]);
+      continue;
+    }
     forme.push({ t: 'riquadro', x: p.x, y: p.y, w: p.w, h: p.h, r: p.r, ...p.penna });
     for (const t of p.testi) forme.push({ t: 'testo', testo: t.t, x: t.x, y: t.y, largo: 0, corpo: t.corpo, angolo: 0, carattere: t.carattere, colore: t.colore, destra: t.destra });
     tieni([p.x, p.y, p.x + p.w, p.y + p.h]);
@@ -175,6 +188,25 @@ export function formeDi(s: Scena): { forme: Forma[]; vx: number; vy: number; vw:
 const rgba = (c: Colore) => `rgba(${c.r},${c.g},${c.b},${c.a})`;
 
 /** Disegna la scena vista con `t`, in una tela che sborda di `mx` e `my` punti per lato. */
+function traccia(c: CanvasRenderingContext2D, op: (string | number)[]) {
+  const o = op as any[];
+  for (let i = 0; i < o.length;) {
+    const k = o[i++];
+    if (k === 'M') { c.moveTo(o[i], o[i + 1]); i += 2; }
+    else if (k === 'L') { c.lineTo(o[i], o[i + 1]); i += 2; }
+    else if (k === 'C') { c.bezierCurveTo(o[i], o[i + 1], o[i + 2], o[i + 3], o[i + 4], o[i + 5]); i += 6; }
+    else c.closePath();
+  }
+}
+let prova: CanvasRenderingContext2D | null = null;
+/** Se un punto cade dentro un riquadro ad arco: il rettangolo che lo contiene coprirebbe anche i vicini. */
+function dentroLaForma(op: (string | number)[], x: number, y: number) {
+  prova ??= document.createElement('canvas').getContext('2d');
+  if (!prova) return true;
+  prova.beginPath();
+  traccia(prova, op);
+  return prova.isPointInPath(x, y);
+}
 function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: number, mx: number, my: number, dpr: number) {
   const lw = w + 2 * mx, lh = h + 2 * my, pw = Math.round(lw * dpr), ph = Math.round(lh * dpr);
   if (tela.width !== pw || tela.height !== ph) {
@@ -201,14 +233,7 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
     c.beginPath();
     for (const l of f.linee) {
       if (fuori(l.box)) continue;
-      const o = l.op as any[];
-      for (let i = 0; i < o.length;) {
-        const k = o[i++];
-        if (k === 'M') { c.moveTo(o[i], o[i + 1]); i += 2; }
-        else if (k === 'L') { c.lineTo(o[i], o[i + 1]); i += 2; }
-        else if (k === 'C') { c.bezierCurveTo(o[i], o[i + 1], o[i + 2], o[i + 3], o[i + 4], o[i + 5]); i += 6; }
-        else c.closePath();
-      }
+      traccia(c, l.op);
     }
     c.strokeStyle = rgba(s.colore); c.lineWidth = Math.max(s.spessore, 0.3 / t.k); c.lineCap = s.punta as CanvasLineCap;
     c.setLineDash(s.tratteggio);
@@ -225,7 +250,7 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
   const tondi = t.k > 0.25 && !!c.roundRect;
   for (const [penna, lista] of perStile) {
     c.beginPath();
-    for (const p of lista) if (tondi) c.roundRect(p.x, p.y, p.w, p.h, p.r); else c.rect(p.x, p.y, p.w, p.h);
+    for (const p of lista) if (p.curva) traccia(c, p.curva.op); else if (tondi) c.roundRect(p.x, p.y, p.w, p.h, p.r); else c.rect(p.x, p.y, p.w, p.h);
     if (penna.fondo) { c.fillStyle = rgba(penna.fondo); c.fill(); }
     if (penna.tratto) { c.strokeStyle = rgba(penna.tratto.colore); c.lineWidth = Math.max(penna.tratto.spessore, 0.35 / t.k); c.setLineDash(penna.tratto.tratteggio); c.stroke(); }
   }
@@ -241,6 +266,16 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
       if (q.destra) { c.textAlign = 'right'; c.fillText(q.t, q.x, q.y); c.textAlign = 'left'; }
       else c.fillText(q.t, q.x, q.y);
     }
+    if (!p.curva) continue;
+    for (const q of p.curva.lettere) {
+      if (q.corpo * t.k < 2.5 || q.t === ' ') continue;
+      const f = `${q.corpo}px alb-${q.carattere}, sans-serif`, co = Math.cos(q.ang) * t.k * dpr, si = Math.sin(q.ang) * t.k * dpr;
+      if (f !== font) c.font = font = f;
+      if (q.colore !== colore) { colore = q.colore; c.fillStyle = rgba(colore); }
+      c.setTransform(co, si, -si, co, dpr * (q.x * t.k + t.x + mx), dpr * (q.y * t.k + t.y + my));
+      c.fillText(q.t, 0, 0);
+    }
+    c.setTransform(dpr * t.k, 0, 0, dpr * t.k, dpr * (t.x + mx), dpr * (t.y + my));
   }
 }
 
@@ -350,7 +385,7 @@ export function useTela(pz: PanZoom, x: Disegnato | null, dipende: unknown[]) {
         if (q < dist) { dist = q; vicino = p.id; }
       }
       if (vicino) return vicino;
-      return s.persone.find((p) => !p.girata && x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h)?.id ?? null;
+      return s.persone.find((p) => !p.girata && x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h && (!p.curva || dentroLaForma(p.curva.op, x, y)))?.id ?? null;
     },
     forme: () => formeDi(stato.current.scena ?? { fasci: [], persone: [], tondo: false }),
   };

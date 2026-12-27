@@ -53,6 +53,20 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, 
   return <a className={cls} href={href ?? link(`p/${p.id}`)}>{corpo}</a>;
 }
 
+/** Chi si tocca nell'albero compare sotto il disegno: se non si vede già tutto, la pagina scorre fino a lui. Torna il riferimento da mettere sul suo riquadro. */
+export function useMostraScelta(scelto: string | null) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scelto ? ref.current : null;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    // in basso c'è la barra del sito, che copre l'ultimo pezzo di schermo
+    if (r.top >= 90 && r.bottom <= window.innerHeight - 90) return;
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  }, [scelto]);
+  return ref;
+}
+
 export function CartaAggiungi({ testo, href, onClick }: { testo: string; href?: string; onClick?: () => void }) {
   const corpo = <><span className="ab-piu" aria-hidden="true">+</span><span>{testo}</span></>;
   if (onClick) return <button type="button" className="ab-carta ab-agg" onClick={onClick}>{corpo}</button>;
@@ -324,13 +338,9 @@ export const ALTO_FORMA = 60;
 export function CambiaForma() {
   const [f, cambia] = useForma();
   return (
-    <div className="ab-forma" role="group" aria-label="Forma dell'albero">
-      <button type="button" className={f === 'rami' ? 'on' : ''} aria-pressed={f === 'rami'} onClick={() => cambia('rami')}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v7M5 20v-9.5h14V20M12 10.5V20" /></svg>Rami
-      </button>
-      <button type="button" className={f === 'cerchio' ? 'on' : ''} aria-pressed={f === 'cerchio'} onClick={() => cambia('cerchio')}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></svg>Cerchio
-      </button>
+    <div className="ab-azioni ab-scelta-vista ab-forma" role="group" aria-label="Forma dell'albero">
+      <button type="button" className={`ab-btn piccolo${f === 'rami' ? ' pieno' : ''}`} aria-pressed={f === 'rami'} onClick={() => cambia('rami')}>Rami</button>
+      <button type="button" className={`ab-btn piccolo${f === 'cerchio' ? ' pieno' : ''}`} aria-pressed={f === 'cerchio'} onClick={() => cambia('cerchio')}>Cerchio</button>
     </div>
   );
 }

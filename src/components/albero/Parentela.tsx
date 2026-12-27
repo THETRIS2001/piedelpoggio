@@ -5,7 +5,7 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { parentela, type Relazione, type Pezzo } from '../../lib/albero/parentela';
 import { useAlbero, vai, link } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, EsportaPdf, TastoCambia } from './ui';
+import { CartaPersona, useMostraScelta, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, EsportaPdf, TastoCambia } from './ui';
 import { cerchioDi } from './cerchio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { pdfDaSvg } from './pdf';
@@ -143,6 +143,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
   const caratteri = useCaratteri();
   const [tutto, setTutto] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const riquadroScelto = useMostraScelta(sel);
   const ramo = useMemo(() => new Set([...r.percorso, ...r.comuni]), [r]);
   const conAlbero = r.comuni.length > 0;
   const S = useMemo(() => {
@@ -243,9 +244,8 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
         <CambiaForma />
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
-      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} ged={() => scaricaGed(g, nodi.map((n) => n.id), `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} />
       {scelta && (
-        <div className="ab-selezione">
+        <div className="ab-selezione" ref={riquadroScelto}>
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
           <div className="ab-azioni">
             <a className="ab-btn pieno" href={link(`p/${scelta.id}`)}>Apri la scheda</a>
@@ -253,6 +253,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
           </div>
         </div>
       )}
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} ged={() => scaricaGed(g, nodi.map((n) => n.id), `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, nomeAlbero, partiNome, anni, figlioDi, generazioniSopra } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
+import { CartaPersona, useMostraScelta, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 
@@ -56,6 +56,7 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
   const maxG = g?.get(id) ? Math.max(1, Math.min(9, generazioniSopra(g, id))) : 1, minG = Math.min(2, maxG);
   const G = gen ? Math.max(minG, Math.min(maxG, gen)) : maxG;
   const [sel, setSel] = useState<string | null>(null);
+  const riquadroScelto = useMostraScelta(sel);
   const dati = useMemo(() => (g ? calcolaVentaglio(g, id, G) : null), [g, id, G]);
   const pz = usePanZoom();
   const centra = () => {
@@ -98,7 +99,7 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
       {scelta && (
-        <div className="ab-selezione">
+        <div className="ab-selezione" ref={riquadroScelto}>
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
           <div className="ab-azioni">
             <a className="ab-btn pieno" href={link(`p/${scelta.id}`)}>Apri la scheda</a>

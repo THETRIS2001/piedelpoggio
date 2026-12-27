@@ -5,7 +5,7 @@
 import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte } from './ui';
+import { CartaPersona, useMostraScelta, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte } from './ui';
 import { pdfDaForme } from './pdf';
 import { scaricaGed } from './ged';
 import { useCaratteri, type Nodo } from './disegno';
@@ -19,6 +19,7 @@ export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, 
 export default function Intero({ id, su, giu, albero, vedi, tutto = false, completo: completoChiesto = false }: { id: string | null; su: number | null; giu: number | null; albero: string | null; vedi?: string | null; tutto?: boolean; completo?: boolean }) {
   const { grafo: g } = useAlbero();
   const [sel, setSel] = useState<string | null>(null);
+  const riquadroScelto = useMostraScelta(sel);
   const p = id ? g?.get(id) : undefined;
   // all'inizio si vede il ramo diretto con tutte le generazioni sopra e sotto; poi si può ridurre o passare a «Tutto l'albero»
   // «Mostra X nell'albero completo»: resta in questa pagina, con gli stessi pulsanti e contatori, ma si vede l'albero di tutto il paese
@@ -113,8 +114,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     // il cerchio si vede tutto intero, se non c'è qualcuno da mostrare
     if (d.tondo && !mostrata) {
       const kt = Math.min(1, (w - 12) / (d.maxX - d.minX), (h - 12) / (d.maxY - d.minY));
-      // con i riquadri (poche persone) si parte da vicino, con i nomi leggibili e la persona nel mezzo
-      const n0 = f && !f.tondo && kt < 0.42 ? f : null, k0 = n0 ? 0.42 : kt;
+      // nell'albero di una persona si parte da vicino, con i nomi leggibili e lei nel mezzo
+      const leggo = f?.tondo ? 0.6 : 0.42, n0 = f && kt < leggo ? f : null, k0 = n0 ? leggo : kt;
       pz.setT({ k: k0, x: w / 2 - (n0 ? n0.x : (d.minX + d.maxX) / 2) * k0, y: meta - (n0 ? n0.y : (d.minY + d.maxY) / 2) * k0 });
       return;
     }
@@ -241,7 +242,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
       {scelta && (
-        <div className="ab-selezione">
+        <div className="ab-selezione" ref={riquadroScelto}>
           <CartaPersona p={scelta} g={g} sotto={figlioDi(g, scelta)} />
           <div className="ab-azioni">
             <a className="ab-btn pieno" href={link(`p/${scelta.id}`)}>Apri la scheda</a>
