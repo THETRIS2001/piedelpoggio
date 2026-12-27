@@ -67,6 +67,30 @@ export function ramoDi(g: Grafo, id: string): Set<string> {
   return s;
 }
 
+/** Il percorso di chi si tocca in un albero: il suo ramo, solo tra le persone disegnate e collegate a lui. */
+export function percorsoDi(g: Grafo, d: DisegnoIntero, id: string): Set<string> {
+  const ramo = ramoDi(g, id), ci = new Set(d.nodi.map((n) => n.id)), out = new Set<string>([id]);
+  for (const x of out) {
+    const p = g.get(x)!;
+    for (const y of [p.padre_id, p.madre_id, ...g.figli(p).map((f) => f.id), ...g.coniugi(p).map((c) => c.coniuge.id)]) if (y && ramo.has(y) && ci.has(y)) out.add(y);
+  }
+  return out;
+}
+
+/** Le linee che uniscono tra loro le persone di `chi`: genitori – figlio (con il colore della coppia) e marito – moglie. */
+export function lineeTra(g: Grafo, d: DisegnoIntero, chi: Set<string>): { d: string; c?: string }[] {
+  const out: { d: string; c?: string }[] = [];
+  for (const x of chi) {
+    const p = g.get(x)!;
+    if (d.lineaFiglio[x] && ((p.padre_id && chi.has(p.padre_id)) || (p.madre_id && chi.has(p.madre_id)))) out.push({ d: d.lineaFiglio[x], c: d.coloreFiglio[x] });
+    for (const { coniuge } of g.coniugi(p)) {
+      const nozze = x < coniuge.id && chi.has(coniuge.id) && d.nozze[[x, coniuge.id].sort().join('|')];
+      if (nozze) out.push({ d: nozze });
+    }
+  }
+  return out;
+}
+
 /** Confronto tra due disposizioni: conta la prima voce (a meno di 1 px); se sono pari, la seconda, e così via. Vero se `a` è meglio di `b`. */
 export function meglioCosto(a: number[], b: number[]): boolean {
   for (let i = 0; i < a.length; i++) {

@@ -281,8 +281,14 @@ export function disponi(g: Grafo, rootId: string, su: number, giu: number, segna
   return { nodi, archi, minX: minX - 20, maxX: maxX + 20, minY: minY - H / 2 - 20, maxY: maxY + H / 2 + 20, troppi };
 }
 
+/** Nell'albero a punti, da dove a dove va la targa di chi è in evidenza (chiara: finisce dove si attaccano le linee dei figli). */
+export function lungoTarga(o: Tondo, scura?: boolean): [number, number] {
+  const m = scura ? 6 : 4;
+  return [Math.min(o.da, -o.r) - m, Math.max(o.a, o.r) + m];
+}
+
 // memo: in un albero di migliaia di persone si rifanno solo quelle che cambiano
-export const NodoSvg = memo(function NodoSvg({ n, g, sel, onClick }: { n: Nodo; g: Grafo; sel?: boolean; onClick?: (n: Nodo) => void }) {
+export const NodoSvg = memo(function NodoSvg({ n, g, onClick }: { n: Nodo; g: Grafo; onClick?: (n: Nodo) => void }) {
   if (n.aggiungi) {
     const c = cellaSegnaposto(n.aggiungi.come);
     const w = n.w ?? c.w, h = n.h ?? c.h;
@@ -295,17 +301,17 @@ export const NodoSvg = memo(function NodoSvg({ n, g, sel, onClick }: { n: Nodo; 
   }
   const p = n.p!;
   if (n.tondo) {
-    const o = n.tondo, stile = { ...(o.c ? { '--c': o.c } : {}), ...(n.colore ? { '--col': n.colore } : {}) } as CSSProperties;
+    const o = n.tondo, [da, a] = lungoTarga(o, n.centro), stile = { ...(o.c ? { '--c': o.c } : {}), ...(n.colore ? { '--col': n.colore } : {}) } as CSSProperties;
     return (
-      <g className={`ab-n tondo${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={stile} data-id={n.id ?? undefined} transform={`translate(${n.x},${n.y}) rotate(${(o.ang * 180) / Math.PI})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
-        <rect className="targa" x={Math.min(o.da, -o.r) - 6} y={-o.alto / 2} width={o.a - o.da + o.r + 12} height={o.alto} rx={2} />
+      <g className={`ab-n tondo${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={stile} data-id={n.id ?? undefined} transform={`translate(${n.x},${n.y}) rotate(${(o.ang * 180) / Math.PI})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
+        <rect className="targa" x={da} y={-o.alto / 2} width={a - da} height={o.alto} rx={2} />
         <circle className="fondo" r={o.r} />
         {o.righe.map((r, i) => <text key={i} x={r.x} y={r.y} className={r.cls} style={{ fontSize: r.corpo }}>{r.t}</text>)}
       </g>
     );
   }
   if (n.curva) return (
-    <g className={`ab-n curvo${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={(n.colore ? { '--col': n.colore } : {}) as CSSProperties} data-id={n.id ?? undefined} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
+    <g className={`ab-n curvo${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={(n.colore ? { '--col': n.colore } : {}) as CSSProperties} data-id={n.id ?? undefined} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
       <path className="fondo" d={n.curva.d} strokeLinejoin="round" />
       {n.curva.lettere.map((l, i) => <text key={i} className={l.cls} transform={`translate(${l.x},${l.y}) rotate(${(l.ang * 180) / Math.PI})`}>{l.t}</text>)}
     </g>
@@ -313,7 +319,7 @@ export const NodoSvg = memo(function NodoSvg({ n, g, sel, onClick }: { n: Nodo; 
   const c = cella(p, g, n.coniuge);
   const w = n.w ?? c.w, h = n.h ?? c.h;
   return (
-    <g className={`ab-n${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={n.colore ? ({ '--col': n.colore } as CSSProperties) : undefined} data-id={n.id ?? undefined} transform={`translate(${n.x - w / 2},${n.y - (n.hr ?? H) / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
+    <g className={`ab-n${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${n.ripetuto ? ' rip' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={n.colore ? ({ '--col': n.colore } as CSSProperties) : undefined} data-id={n.id ?? undefined} transform={`translate(${n.x - w / 2},${n.y - (n.hr ?? H) / 2})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
       <rect className="fondo" width={w} height={h} rx={8} />
       {c.righe.map((r, i) => <text key={i} x={PAD} y={r.y} className={r.cls}>{r.t}</text>)}
       {n.ripetuto && <text x={w - 8} y={16} textAnchor="end" className="rp" aria-label="compare più volte">↺</text>}
@@ -321,11 +327,11 @@ export const NodoSvg = memo(function NodoSvg({ n, g, sel, onClick }: { n: Nodo; 
   );
 });
 
-export function SvgAlbero({ d, g, sel, onNodo }: { d: Disegno; g: Grafo; sel?: string | null; onNodo?: (n: Nodo) => void }) {
+export function SvgAlbero({ d, g, onNodo }: { d: Disegno; g: Grafo; onNodo?: (n: Nodo) => void }) {
   return (
     <>
       <g className="ab-archi">{d.archi.map((a, i) => <path key={i} d={a.d} />)}</g>
-      {d.nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={!!sel && n.id === sel && !n.centro} onClick={onNodo} />)}
+      {d.nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} onClick={onNodo} />)}
     </>
   );
 }

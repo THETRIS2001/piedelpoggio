@@ -10,7 +10,7 @@ import { cerchioDi } from './cerchio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
-import { disponiInteroMemo, scegliPersone } from './intero-disegno';
+import { disponiInteroMemo, scegliPersone, percorsoDi, lineeTra } from './intero-disegno';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
 
 /** I colori delle persone nominate nella frase (le due persone scelte restano scure, come nel disegno). */
@@ -159,11 +159,14 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
   // a cerchio: l'antenato in comune al centro, i suoi discendenti sugli anelli
   const [forma] = useForma();
   const d = useMemo(() => (forma === 'cerchio' ? cerchioDi(g, dRighe) : dRighe), [g, dRighe, forma]);
+  // chi si tocca va nel riquadro scuro con il suo ramo in evidenza, come negli altri alberi; se no si vede la strada tra le due persone
+  const percorso = useMemo(() => (sel ? percorsoDi(g, d, sel) : null), [g, d, sel]);
   const nodi: Nodo[] = useMemo(() => d.nodi.map((n) => {
+    if (percorso) return { ...n, centro: n.id === sel, ramo: n.id !== sel && percorso.has(n.id!), spento: !percorso.has(n.id!) };
     const centro = n.id === aId || n.id === bId;
     const c = n.id ? colori.get(n.id) : undefined;
     return { ...n, centro, ramo: !centro && ramo.has(n.id!), spento: !ramo.has(n.id!) && !c, colore: c && c !== 'scuro' ? c : undefined, acceso: !!n.id && n.id === acceso && !!c };
-  }), [d, ramo, aId, bId, colori, acceso]);
+  }), [d, ramo, aId, bId, colori, acceso, percorso, sel]);
   // col mouse su un riquadro di chi è nella frase, si accende anche il suo nome
   const sopra = (e: { pointerType: string; target: EventTarget }) => {
     if (e.pointerType !== 'mouse') return;
@@ -219,7 +222,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
   return (
     <div className="ab-par-tela">
       <div className="ab-vista-t">
-        <p className="ab-nota">In scuro le due persone, in verde il ramo che le unisce{conAlbero && tutto ? '; più chiari gli altri discendenti degli antenati in comune' : ''}. Chi è nominato nella frase ha lo stesso colore qui. Tocca una persona per vederla.</p>
+        <p className="ab-nota">In scuro le due persone, in verde il ramo che le unisce{conAlbero && tutto ? '; più chiari gli altri discendenti degli antenati in comune' : ''}. Chi è nominato nella frase ha lo stesso colore qui. Tocca una persona: va lei nel riquadro scuro, con il suo ramo in evidenza. Toccala di nuovo per tornare come prima.</p>
         {conAlbero && (
           <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
             <button className={`ab-btn piccolo${!tutto ? ' pieno' : ''}`} aria-pressed={!tutto} onClick={() => setTutto(false)}>Solo il ramo</button>
@@ -236,9 +239,11 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
               {d.coppie.map((a, i) => <path key={'c' + i} d={a} className="coppia" />)}
             </g>
             <g className="ab-archi">
-              {linee.map((l, i) => <path key={'r' + i} d={l} className="ramo" />)}
+              {percorso
+                ? lineeTra(g, d, percorso).map((l, i) => <path key={'p' + i} d={l.d} className={l.c ? 'fam' : 'coppia'} style={l.c ? { stroke: l.c } : undefined} />)
+                : linee.map((l, i) => <path key={'r' + i} d={l} className="ramo" />)}
             </g>
-            {nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={sel === n.id && !n.centro} onClick={clic} />)}
+            {nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} onClick={clic} />)}
           </g>
         </svg>
         <CambiaForma />

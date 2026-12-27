@@ -222,8 +222,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-ragioni li::before { position: absolute; left: 0; font-weight: 900; }
 .ab-ragioni li.si::before { content: "✓"; color: var(--acc); }
 .ab-ragioni li.no::before { content: "✗"; color: var(--rosso); }
-.ab-ia { margin: .8em 0; padding: .1em 0 .1em 14px; border-left: 2px solid var(--riga-forte); }
-.ab-ia p { margin: .35em 0 0; }
 
 /* ---------- avvisi in basso ---------- */
 .ab-avvisi { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1100; display: grid; gap: 8px; width: min(640px, calc(100% - 24px)); pointer-events: none; }
@@ -378,7 +376,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-n .fondo { fill: #fff; stroke: color-mix(in srgb, var(--ink) 28%, transparent); stroke-width: 1; rx: 2px; }
 .ab-n.centro .fondo { fill: var(--ink); stroke: var(--ink); }
 .ab-n.centro text { fill: var(--bg); }
-.ab-n.sel .fondo { stroke: var(--acc); stroke-width: 3.5; }
 .ab-n.rip .fondo { stroke: var(--ink); stroke-dasharray: 5 4; stroke-width: 1.5; }
 .ab-n text { fill: var(--ink); }
 .ab-n .nm { font-family: var(--f-display); font-stretch: 72%; font-weight: 900; font-size: 17px; text-transform: uppercase; }
@@ -391,14 +388,14 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-n.tondo.centro .targa { fill: var(--ink); }
 .ab-n.tondo.centro .fondo { fill: var(--ink); }
 .ab-n.tondo.centro circle.fondo { fill: var(--bg); }
-.ab-n.tondo.ramo .fondo, .ab-n.tondo.sel .fondo { stroke: var(--acc); stroke-width: 3; }
-.ab-n.tondo.sel .targa { stroke: var(--acc); stroke-width: 2.5; }
+.ab-n.tondo.ramo .fondo { stroke: var(--acc); stroke-width: 3; }
 .ab-n.agg .fondo { fill: transparent; stroke: var(--riga-forte); stroke-dasharray: 6 5; stroke-width: 1.5; }
 .ab-n.agg text { font: 800 13px var(--f-display); font-stretch: 80%; text-transform: uppercase; letter-spacing: .05em; fill: var(--acc); }
 
 .ab-vent .sp path { stroke: #fff; stroke-width: 1.5; cursor: pointer; }
 .ab-vent .sp.vuoto path { fill: var(--bg); stroke: color-mix(in srgb, var(--ink) 18%, transparent); }
-.ab-vent .sp.sel path { stroke: var(--ink); stroke-width: 4; }
+.ab-vent .sp.sel path { fill: var(--ink); }
+.ab-vent .sp.spento { opacity: .3; }
 .ab-vent .sp.rip path { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 5 3; }
 .ab-vent .sp text { fill: #fff; font-family: var(--f-text); font-weight: 650; pointer-events: none; }
 .ab-vent .sp .piu { fill: var(--acc); font-size: 20px; font-weight: 700; }

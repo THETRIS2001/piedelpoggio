@@ -9,7 +9,7 @@ import { CartaPersona, useMostraScelta, usePanZoom, ComandiZoom, CambiaForma, us
 import { pdfDaForme, scalaFoglio } from './pdf';
 import { scaricaGed } from './ged';
 import { useCaratteri, type Nodo } from './disegno';
-import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, type DisegnoIntero } from './intero-disegno';
+import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { cerchioDi, strisciaDi } from './cerchio';
 import { usePaese } from './paese';
 import { useTela } from './tela';
@@ -69,25 +69,21 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   const adesso = useMemo(() => ({ d: dOra, vecchio: vecchioOra, vista: chiaveVista }), [dOra, vecchioOra, chiaveVista]);
   const { d, vecchio, vista } = useDeferredValue(adesso);
   // in tutto il paese, la famiglia della persona mostrata (chi si vede nel suo «L'albero di …») resta in evidenza
-  const evid = useMemo(() => {
+  const evidMostrata = useMemo(() => {
     if (!g) return null;
     if (completo && pienoPersona && p) return visibili(g, pienoPersona, p.id, S_, G_);
     return mostrata ? famigliaDi(g, mostrata.id, su, giu, !tutto) : null;
   }, [g, completo, pienoPersona, p?.id, S_, G_, mostrata?.id, su, giu, tutto]);
-  const nodiDi = (q: DisegnoIntero): Nodo[] => q.nodi.map((n) => {
-    if (mostrata && n.id === mostrata.id) return { ...n, centro: true };
-    return evid && n.id ? { ...n, ramo: evid.has(n.id), spento: !evid.has(n.id) } : n;
-  });
-  const evidDi = (q: DisegnoIntero) => {
-    const out: { d: string; c?: string }[] = [];
-    for (const x of evid ?? []) {
-      const px = g!.get(x)!;
-      if (q.lineaFiglio[x] && ((px.padre_id && evid!.has(px.padre_id)) || (px.madre_id && evid!.has(px.madre_id)))) out.push({ d: q.lineaFiglio[x], c: q.coloreFiglio[x] });
-      for (const { coniuge } of g!.coniugi(px)) if (x < coniuge.id && evid!.has(coniuge.id) && q.nozze[[x, coniuge.id].sort().join('|')]) out.push({ d: q.nozze[[x, coniuge.id].sort().join('|')] });
-    }
-    return out;
-  };
-  const nodi = useMemo(() => (d ? nodiDi(d) : []), [d, evid, mostrata?.id]);
+  // chi si tocca, in qualunque albero, si vede allo stesso modo: riquadro scuro, il suo ramo in evidenza, più chiari gli altri
+  const toccato = sel && sel !== mostrata?.id ? sel : null;
+  const evidToccato = useMemo(() => (g && d && toccato ? percorsoDi(g, d, toccato) : null), [g, d, toccato]);
+  const evid = evidToccato ?? evidMostrata, scuro = toccato ?? mostrata?.id;
+  const nodiDi = (q: DisegnoIntero): Nodo[] => (scuro ? q.nodi.map((n) => {
+    if (n.id === scuro) return { ...n, centro: true };
+    return evid && n.id ? { ...n, centro: false, ramo: evid.has(n.id), spento: !evid.has(n.id) } : n;
+  }) : q.nodi);
+  const evidDi = (q: DisegnoIntero) => (g && evid ? lineeTra(g, q, evid) : []);
+  const nodi = useMemo(() => (d ? nodiDi(d) : []), [d, evid, scuro]);
   const lineeEvid = useMemo(() => (d ? evidDi(d) : []), [d, evid, g]);
   const pz = usePanZoom(() => d);
   const centra = () => {
@@ -153,8 +149,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     centra(); setSel(null);
   }, [vista, d, vecchio]);
   // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
-  const sullaTela = (q: DisegnoIntero, chi: Nodo[], linee: { d: string; c?: string }[]) => ({ g: g!, hr: q.hr, nodi: chi, sel, spente: !!evid, archi: [...(q.anelli ?? []).map((a) => ({ d: a, classe: 'anello' })), ...q.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...q.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: linee.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) });
-  const tela = useTela(pz, d && g ? sullaTela(d, nodi, lineeEvid) : null, [d, nodi, lineeEvid, sel, g]);
+  const sullaTela = (q: DisegnoIntero, chi: Nodo[], linee: { d: string; c?: string }[]) => ({ g: g!, hr: q.hr, nodi: chi, spente: !!evid, archi: [...(q.anelli ?? []).map((a) => ({ d: a, classe: 'anello' })), ...q.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...q.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: linee.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) });
+  const tela = useTela(pz, d && g ? sullaTela(d, nodi, lineeEvid) : null, [d, nodi, lineeEvid, g]);
   // il PDF è un foglio solo, da vedere tutto anche sul telefono: se i riquadri verrebbero più piccoli di un terzo
   // (nomi sotto i 5 punti), l'albero a righe si scrive con i nomi in verticale, che occupa molto meno in larghezza
   const formePdf = () => {
@@ -243,7 +239,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
           : gruppi.length > 1
             ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, {generazioni}. </>
             : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Tutte le {d.quante} persone, {generazioni}. </>}
-        Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona per vederla.
+        Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona: va lei nel riquadro scuro, con il suo ramo in evidenza (antenati e discendenti, con mariti e mogli). Toccala di nuovo per tornare come prima.
       </p>
       <div className="ab-tela alta" ref={pz.ref} onClick={tocca} onPointerMove={sopra}>
         <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />

@@ -84,7 +84,7 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
       <p className="ab-nota">
         Conosciuti <b>{dati.trovati}</b> antenati su {totale} possibili in {G} generazioni.
         {dati.ripetuti > 0 && <> <b>{dati.ripetuti}</b> {dati.ripetuti === 1 ? 'compare' : 'compaiono'} più volte (contornati di bianco): vuol dire che dei discendenti si sono sposati tra parenti.</>}
-        {' '}Tocca uno spicchio grigio per aggiungere chi manca.
+        {' '}Tocca una persona per mettere in evidenza il suo ramo; tocca uno spicchio grigio per aggiungere chi manca.
       </p>
       <div className="ab-tela ventaglio" ref={pz.ref}>
         <svg width="100%" height="100%">
@@ -121,6 +121,9 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
 }
 
 export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchio[]; root: Persona; sel?: string | null; onClick?: (s: Spicchio) => void }) {
+  // chi si tocca diventa scuro; restano in evidenza i suoi antenati e chi lo lega alla persona al centro, più chiari gli altri
+  const scelti = sel ? spicchi.filter((s) => s.p?.id === sel) : [];
+  const sulPercorso = (s: Spicchio) => scelti.some((x) => (s.g >= x.g ? s.k >> (s.g - x.g) === x.k : x.k >> (x.g - s.g) === s.k));
   return (
     <g className="ab-vent">
       <path d={arco(0.01, R0 - 4, -Math.PI, 0)} className="radice" />
@@ -141,8 +144,8 @@ export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchi
         const p = s.p;
         const righe = p ? (alto > fs * 3.2 ? [...partiNome(p).map(t), t(anni(p))] : alto > fs * 2.2 ? partiNome(p).map(t) : [t(nomeAlbero(p))]) : [];
         return (
-          <g key={`${s.g}-${s.k}`} className={`sp${p ? '' : ' vuoto'}${sel && p?.id === sel ? ' sel' : ''}${s.ripetuto ? ' rip' : ''}`} onClick={() => onClick?.(s)}>
-            <path d={arco(s.r0, s.r1, s.a0, s.a1)} style={p ? { fill: coloreCognome(p.cognome) } : undefined}>
+          <g key={`${s.g}-${s.k}`} className={`sp${p ? '' : ' vuoto'}${sel && p?.id === sel ? ' sel' : ''}${scelti.length && !sulPercorso(s) ? ' spento' : ''}${s.ripetuto ? ' rip' : ''}`} onClick={() => onClick?.(s)}>
+            <path d={arco(s.r0, s.r1, s.a0, s.a1)} style={p && p.id !== sel ? { fill: coloreCognome(p.cognome) } : undefined}>
               <title>{p ? `${nomeCompleto(p)} ${anni(p)}` : s.figlio ? `${s.come === 'padre' ? 'Padre' : 'Madre'} di ${nomeCompleto(s.figlio)}: non si sa` : ''}</title>
             </path>
             {p && caratteri >= 2 && (

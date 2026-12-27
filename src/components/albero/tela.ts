@@ -6,15 +6,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Grafo } from '../../lib/albero/grafo';
 import type { PanZoom, Vista } from './ui';
-import { PAD, W, H, righeCella, type Nodo } from './disegno';
+import { PAD, W, H, righeCella, lungoTarga, type Nodo } from './disegno';
 import { NOMI_CARATTERI, carattereDi, lettoreColori, percorso, type Carattere, type Colore, type Forma, type Tratto } from './pdf';
 
 export type Linea = { d: string; classe: string; colore?: string };
 type Box = [number, number, number, number]; // x0, y0, x1, y1
 
 type Penna = { fondo: Colore | null; tratto: Tratto | null };
-/** Le linee con lo stesso tratto, da disegnare insieme. */
-type Fascio = { tratto: Tratto; linee: { op: (string | number)[]; box: Box }[] };
+/** Le linee con lo stesso tratto, da disegnare insieme. `forte`: il percorso in evidenza, che si deve vedere anche da lontano. */
+type Fascio = { tratto: Tratto; forte: boolean; linee: { op: (string | number)[]; box: Box }[] };
 type Scritta = { t: string; x: number; y: number; corpo: number; carattere: Carattere; colore: Colore; destra: boolean };
 /** Nell'albero a cerchio: un punto e il nome lungo il raggio. Le scritte sono nelle coordinate girate, con il punto in 0,0. */
 type Girata = { cx: number; cy: number; ang: number; r: number; da: number; a: number; alto: number; punto: Colore; /** il fondo della targa di chi è in evidenza */ targa: Colore | null; bordo: Tratto | null; testi: { t: string; x: number; y: number; corpo: number; largo: number; carattere: Carattere; colore: Colore }[] };
@@ -100,37 +100,37 @@ function linea(d: string) {
   return l;
 }
 
-type Disegnato = { hr: number; archi: Linea[]; evid: Linea[]; spente: boolean; nodi: Nodo[]; sel: string | null; g: Grafo };
+type Disegnato = { hr: number; archi: Linea[]; evid: Linea[]; spente: boolean; nodi: Nodo[]; g: Grafo };
 
 function scenaDi(dentro: Element, x: Disegnato): Scena {
   const stili = campioni(dentro);
   const fasci = new Map<string, Fascio>();
-  const metti = (l: Linea, gruppo: string) => {
+  const metti = (l: Linea, gruppo: string, forte: boolean) => {
     const tratto = stili.linea(l, gruppo);
     if (!tratto) return;
     const c = tratto.colore, chiave = `${gruppo}|${c.r},${c.g},${c.b},${c.a}|${tratto.spessore}|${tratto.tratteggio}`;
     let f = fasci.get(chiave);
-    if (!f) fasci.set(chiave, (f = { tratto, linee: [] }));
+    if (!f) fasci.set(chiave, (f = { tratto, forte, linee: [] }));
     f.linee.push(linea(l.d));
   };
-  for (const l of x.archi) metti(l, `ab-archi${x.spente ? ' spento' : ''}`);
-  for (const l of x.evid) metti(l, 'ab-archi');
+  for (const l of x.archi) metti(l, `ab-archi${x.spente ? ' spento' : ''}`, false);
+  for (const l of x.evid) metti(l, 'ab-archi', true);
   const persone = x.nodi.filter((n) => n.p).map((n): Persona => {
     if (n.tondo) {
-      const o = n.tondo, scelto = x.sel === n.id && !n.centro;
-      const s = stili.persona(`ab-n tondo${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${scelto ? ' sel' : ''}`);
-      const co = Math.cos(o.ang), si = Math.sin(o.ang), da = Math.min(o.da, -o.r) - 6, a = Math.max(o.a, o.r) + 6, m = o.alto / 2 + 2;
+      const o = n.tondo;
+      const s = stili.persona(`ab-n tondo${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}`);
+      const co = Math.cos(o.ang), si = Math.sin(o.ang), [da, a] = lungoTarga(o, n.centro), m = o.alto / 2 + 2;
       const px = [n.x + da * co, n.x + a * co], py = [n.y + da * si, n.y + a * si];
       return {
         id: n.id, x: Math.min(...px) - m, y: Math.min(...py) - m, w: Math.abs(px[1] - px[0]) + 2 * m, h: Math.abs(py[1] - py[0]) + 2 * m, r: 0, penna: s.penna, testi: [],
         girata: {
           cx: n.x, cy: n.y, ang: o.ang, r: o.r, da, a, alto: o.alto,
-          punto: n.centro || !o.c ? { ...s.penna.fondo!, a: s.opaco } : stili.colore(o.c, s.opaco), targa: n.centro ? s.penna.fondo : null, bordo: scelto || n.ramo ? s.penna.tratto : null,
+          punto: n.centro || !o.c ? { ...s.penna.fondo!, a: s.opaco } : stili.colore(o.c, s.opaco), targa: n.centro ? s.penna.fondo : null, bordo: n.ramo ? s.penna.tratto : null,
           testi: o.righe.map((r) => { const t = s.testi[r.cls]; return { t: r.cls === 'nm' ? r.t.toUpperCase() : r.t, x: r.x, y: r.y, corpo: r.corpo, largo: r.w, carattere: t.carattere, colore: t.colore }; }),
         },
       };
     }
-    const classe = `ab-n${n.curva ? ' curvo' : ''}${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${x.sel === n.id && !n.centro ? ' sel' : ''}${n.ripetuto ? ' rip' : ''}`;
+    const classe = `ab-n${n.curva ? ' curvo' : ''}${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${n.ripetuto ? ' rip' : ''}`;
     const s = stili.persona(classe);
     if (n.curva) {
       const l = linea(n.curva.d);
@@ -224,7 +224,7 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
   const fuori = (b: Box) => b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1;
   c.lineJoin = 'round';
   // tutto il paese a cerchio visto da lontano: migliaia di linee sottili coprirebbero le persone, allora si schiariscono
-  if (s.tondo) c.globalAlpha = Math.max(s.persone.length > 2000 ? 0.2 : 0.65, Math.min(1, t.k / 0.3));
+  const chiare = s.tondo ? Math.max(s.persone.length > 2000 ? 0.2 : 0.65, Math.min(1, t.k / 0.3)) : 1;
   // da molto lontano linee e riquadri sarebbero più sottili di un punto dello schermo e sbiadirebbero fino a sparire
   // (ai lati, dove sono pochi): hanno uno spessore minimo
 
@@ -235,7 +235,8 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
       if (fuori(l.box)) continue;
       traccia(c, l.op);
     }
-    c.strokeStyle = rgba(s.colore); c.lineWidth = Math.max(s.spessore, 0.3 / t.k); c.lineCap = s.punta as CanvasLineCap;
+    c.globalAlpha = f.forte ? 1 : chiare;
+    c.strokeStyle = rgba(s.colore); c.lineWidth = Math.max(s.spessore, (f.forte ? 1.3 : 0.3) / t.k); c.lineCap = s.punta as CanvasLineCap;
     c.setLineDash(s.tratteggio);
     c.stroke();
   }
