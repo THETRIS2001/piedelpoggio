@@ -5,11 +5,12 @@
 import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, Contatore, EsportaPdf, Scelte } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte } from './ui';
 import { pdfDaForme } from './pdf';
 import { scaricaGed } from './ged';
 import { useCaratteri, type Nodo } from './disegno';
 import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, type DisegnoIntero } from './intero-disegno';
+import { cerchioDi } from './cerchio';
 import { usePaese } from './paese';
 import { useTela } from './tela';
 
@@ -57,9 +58,13 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   // nella vista «albero completo» si disegna tutto il paese; gli altri pulsanti e i contatori restano quelli della persona
   // Migliaia di persone si mettono nella pagina un po' alla volta (useDeferredValue): intanto la pagina risponde.
   // Disegno, «è di prima» e che cosa si sta guardando viaggiano insieme, così non si ricentra a metà del cambio.
-  const dOra = completo ? paese.d : dPersona;
+  const dRighe = completo ? paese.d : dPersona;
+  // a cerchio: le stesse persone, con le righe chiuse ad anelli; nel solo ramo di una persona al centro sta lei
+  const [forma] = useForma();
+  const alCentro = p && !completo && insiemi && (soloRamo || insiemi.ramo.size >= insiemi.tutti.size) ? p.id : null;
+  const dOra = useMemo(() => (g && dRighe && forma === 'cerchio' ? cerchioDi(g, dRighe, alCentro) : dRighe), [g, dRighe, forma, alCentro]);
   const vecchioOra = (!p || completo) && paese.vecchio;
-  const chiaveVista = [id, completo, S_, G_, gruppo?.[0], mostrata?.id].join('|');
+  const chiaveVista = [id, completo, S_, G_, gruppo?.[0], mostrata?.id, forma].join('|');
   const adesso = useMemo(() => ({ d: dOra, vecchio: vecchioOra, vista: chiaveVista }), [dOra, vecchioOra, chiaveVista]);
   const { d, vecchio, vista } = useDeferredValue(adesso);
   // in tutto il paese, la famiglia della persona mostrata (chi si vede nel suo «L'albero di …») resta in evidenza
@@ -86,7 +91,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   const centra = () => {
     const el = pz.ref.current;
     if (!el || !d) return;
-    const w = el.clientWidth, h = el.clientHeight;
+    // si inquadra nello spazio sotto il pulsante «Rami / Cerchio»
+    const w = el.clientWidth, h = el.clientHeight - ALTO_FORMA, meta = ALTO_FORMA + h / 2;
     const fuoco = p || mostrata;
     const f = fuoco ? d.nodi.find((n) => n.id === fuoco.id) : null;
     // la famiglia evidenziata si vede tutta, se ci sta abbastanza grande da leggere i nomi; se no si parte dalla persona
@@ -95,19 +101,27 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       const x0 = Math.min(...nn.map((n) => n.x - (n.w ?? 0) / 2)), x1 = Math.max(...nn.map((n) => n.x + (n.w ?? 0) / 2));
       const y0 = Math.min(...nn.map((n) => n.y - d.hr / 2)), y1 = Math.max(...nn.map((n) => n.y - d.hr / 2 + (n.h ?? d.hr)));
       const k = Math.min(0.8, (w - 48) / (x1 - x0 || 1), (h - 48) / (y1 - y0 || 1));
-      if (k >= 0.35) { pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k }); return; }
+      if (k >= 0.35) { pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: meta - ((y0 + y1) / 2) * k }); return; }
       // troppo grande: si mostra quanta più famiglia possibile, tenendo la persona dentro lo schermo
       if (f) {
         const k2 = 0.45, mx = (w / 2 - 90) / k2, my = (h / 2 - 50) / k2;
         const cx = Math.max(f.x - mx, Math.min(f.x + mx, (x0 + x1) / 2)), cy = Math.max(f.y - my, Math.min(f.y + my, (y0 + y1) / 2));
-        pz.setT({ k: k2, x: w / 2 - cx * k2, y: h / 2 - cy * k2 });
+        pz.setT({ k: k2, x: w / 2 - cx * k2, y: meta - cy * k2 });
         return;
       }
     }
+    // il cerchio si vede tutto intero, se non c'è qualcuno da mostrare
+    if (d.tondo && !mostrata) {
+      const kt = Math.min(1, (w - 12) / (d.maxX - d.minX), (h - 12) / (d.maxY - d.minY));
+      // con i riquadri (poche persone) si parte da vicino, con i nomi leggibili e la persona nel mezzo
+      const n0 = f && !f.tondo && kt < 0.42 ? f : null, k0 = n0 ? 0.42 : kt;
+      pz.setT({ k: k0, x: w / 2 - (n0 ? n0.x : (d.minX + d.maxX) / 2) * k0, y: meta - (n0 ? n0.y : (d.minY + d.maxY) / 2) * k0 });
+      return;
+    }
     // la persona mostrata in tutto il paese si vede abbastanza grande da leggerne il nome
     const k = mostrata ? 0.8 : Math.max(0.3, Math.min(1, w / (d.maxX - d.minX), h / (d.maxY - d.minY)));
-    if (f) pz.setT({ k, x: w / 2 - f.x * k, y: h / 2 - f.y * k });
-    else pz.setT({ k, x: w / 2 - ((d.minX + d.maxX) / 2) * k, y: 40 - d.minY * k });
+    if (f) pz.setT({ k, x: w / 2 - f.x * k, y: meta - f.y * k });
+    else pz.setT({ k, x: w / 2 - ((d.minX + d.maxX) / 2) * k, y: ALTO_FORMA + 8 - d.minY * k });
   };
   // quando il disegno nuovo prende il posto di quello di prima, chi si stava guardando resta fermo sullo schermo
   const resta = (da: DisegnoIntero, a: DisegnoIntero) => {
@@ -137,7 +151,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     centra(); setSel(null);
   }, [vista, d, vecchio]);
   // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
-  const tela = useTela(pz, d && g ? { g, hr: d.hr, nodi, sel, spente: !!evid, archi: [...d.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...d.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: lineeEvid.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) } : null, [d, nodi, lineeEvid, sel, g]);
+  const tela = useTela(pz, d && g ? { g, hr: d.hr, nodi, sel, spente: !!evid, archi: [...(d.anelli ?? []).map((a) => ({ d: a, classe: 'anello' })), ...d.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...d.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: lineeEvid.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) } : null, [d, nodi, lineeEvid, sel, g]);
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
   const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`, true);
@@ -200,6 +214,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     if (e.pointerType === 'mouse' && !e.buttons) e.currentTarget.style.cursor = tela.personaIn(e.clientX, e.clientY) ? 'pointer' : '';
     else e.currentTarget.style.cursor = '';
   };
+  const generazioni = d.tondo ? 'una generazione per anello, al centro i più vecchi' : 'una generazione per riga';
   const titoloPdf = p && !completo ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio';
   const scelta = sel ? g.get(sel) : null;
   return (
@@ -212,16 +227,17 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       {sceltaAlbero}
       <p className="ab-nota">
         {completo && p
-          ? <>{nomeCompleto(p)} è nel riquadro scuro; con il bordo colorato {soloRamo ? <>il suo ramo (antenati e discendenti, con mariti e mogli)</> : <>tutta la sua famiglia (antenati, fratelli, zii, cugini, figli, nipoti)</>}, più chiari gli altri. Questo è l'albero di tutto il paese in cui sta {nomeCompleto(p)}: {d.quante} persone, una generazione per riga. Con «−» e «+» si cambiano le generazioni evidenziate sopra e sotto. </>
+          ? <>{nomeCompleto(p)} è nel riquadro scuro; con il bordo colorato {soloRamo ? <>il suo ramo (antenati e discendenti, con mariti e mogli)</> : <>tutta la sua famiglia (antenati, fratelli, zii, cugini, figli, nipoti)</>}, più chiari gli altri. Questo è l'albero di tutto il paese in cui sta {nomeCompleto(p)}: {d.quante} persone, {generazioni}. Con «−» e «+» si cambiano le generazioni evidenziate sopra e sotto. </>
           : p
-          ? <>{nomeCompleto(p)} è nel riquadro scuro, {soloRamo ? <>solo con il suo ramo: i suoi antenati e i suoi discendenti, con mariti e mogli; senza fratelli, zii e cugini.</> : <>con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti.</>} {pieno && d.quante < pieno.quante ? <>Generazioni mostrate: {S_} sopra e {G_} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
+          ? <>{nomeCompleto(p)} è nel riquadro scuro, {soloRamo ? <>solo con il suo ramo: i suoi antenati e i suoi discendenti, con mariti e mogli; senza fratelli, zii e cugini.</> : <>con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti.</>} {pieno && d.quante < pieno.quante ? <>Generazioni mostrate: {S_} sopra e {G_} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}{d.tondo && <>{alCentro ? <>Al centro c'è {nomeCompleto(p)}: gli antenati si aprono verso l'alto, i discendenti verso il basso. </> : <>Ogni anello è una generazione: al centro i più vecchi, verso il bordo i più giovani. </>}</>}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
           : gruppi.length > 1
-            ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, una generazione per riga. </>
-            : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Tutte le {d.quante} persone, una generazione per riga. </>}
+            ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, {generazioni}. </>
+            : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Tutte le {d.quante} persone, {generazioni}. </>}
         Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona per vederla.
       </p>
       <div className="ab-tela alta" ref={pz.ref} onClick={tocca} onPointerMove={sopra}>
         <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />
+        <CambiaForma />
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
       {scelta && (

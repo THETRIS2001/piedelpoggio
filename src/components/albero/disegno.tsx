@@ -17,7 +17,7 @@ export let W = 184, H = 72;
 // misure delle scritte con i caratteri veri della pagina (in memoria, una volta per scritta)
 const misure = new Map<string, number>();
 let misuratore: { nm: SVGTextElement; an: SVGTextElement; co: SVGTextElement } | null = null;
-function larghezza(t: string, cls: 'nm' | 'an' | 'co'): number {
+export function larghezza(t: string, cls: 'nm' | 'an' | 'co'): number {
   if (!t) return 0;
   const k = cls + '|' + t;
   const m = misure.get(k);
@@ -164,7 +164,9 @@ export function misuraCelle(celle: Iterable<Cella>) {
   for (const c of celle) { W = Math.max(W, c.w); H = Math.max(H, c.h); }
 }
 
-export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; /** l'altezza della riga con cui è stato disegnato */ hr?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona; ramo?: boolean; spento?: boolean; /** colore di chi è nominato in una frase (parentela) */ colore?: string; acceso?: boolean };
+export type Nodo = { k: string; id: string | null; p?: Persona; x: number; y: number; w?: number; h?: number; /** l'altezza della riga con cui è stato disegnato */ hr?: number; ripetuto?: boolean; aggiungi?: { come: 'padre' | 'madre'; di: string }; centro?: boolean; coniuge?: Persona; ramo?: boolean; spento?: boolean; /** colore di chi è nominato in una frase (parentela) */ colore?: string; acceso?: boolean; /** nell'albero a cerchio: un punto con il nome lungo il raggio */ tondo?: Tondo };
+/** La scritta di una persona nell'albero a cerchio, girata di `ang` radianti attorno al suo punto (raggio `r`, colore `c` della famiglia): occupa da `da` a `a`. */
+export type Tondo = { ang: number; da: number; a: number; alto: number; r: number; c: string | null; righe: { t: string; cls: 'nm' | 'an'; corpo: number; x: number; y: number; w: number }[] };
 export type Arco = { d: string };
 export type Disegno = { nodi: Nodo[]; archi: Arco[]; minX: number; maxX: number; minY: number; maxY: number; troppi: boolean };
 
@@ -290,6 +292,16 @@ export const NodoSvg = memo(function NodoSvg({ n, g, sel, onClick }: { n: Nodo; 
     );
   }
   const p = n.p!;
+  if (n.tondo) {
+    const o = n.tondo, stile = { ...(o.c ? { '--c': o.c } : {}), ...(n.colore ? { '--col': n.colore } : {}) } as CSSProperties;
+    return (
+      <g className={`ab-n tondo${n.centro ? ' centro' : ''}${n.ramo ? ' ramo' : ''}${n.spento ? ' spento' : ''}${sel ? ' sel' : ''}${n.colore ? ' col' : ''}${n.acceso ? ' acceso' : ''}`} style={stile} data-id={n.id ?? undefined} transform={`translate(${n.x},${n.y}) rotate(${(o.ang * 180) / Math.PI})`} onClick={() => onClick?.(n)} role="button" tabIndex={0} aria-label={nomeCompleto(p)}>
+        <rect className="targa" x={Math.min(o.da, -o.r) - 6} y={-o.alto / 2} width={o.a - o.da + o.r + 12} height={o.alto} rx={2} />
+        <circle className="fondo" r={o.r} />
+        {o.righe.map((r, i) => <text key={i} x={r.x} y={r.y} className={r.cls} style={{ fontSize: r.corpo }}>{r.t}</text>)}
+      </g>
+    );
+  }
   const c = cella(p, g, n.coniuge);
   const w = n.w ?? c.w, h = n.h ?? c.h;
   return (

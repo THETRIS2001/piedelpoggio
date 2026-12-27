@@ -1,6 +1,6 @@
 // Pezzi d'interfaccia comuni: grandi, chiari, con parole al posto delle icone (pensati anche per i più anziani).
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { anni, figlioDi, nomeCompleto, type Grafo } from '../../lib/albero/grafo';
 import { iniziali } from '../../lib/albero/nomi';
@@ -172,7 +172,7 @@ export function quandoBreve(iso: string): string {
 }
 
 export type Vista = { x: number; y: number; k: number };
-type Riquadro = { minX: number; maxX: number; minY: number; maxY: number };
+type Riquadro = { minX: number; maxX: number; minY: number; maxY: number; /** l'albero a cerchio: al minimo ci sta tutto anche in altezza */ tondo?: boolean };
 export type PanZoom = ReturnType<typeof usePanZoom>;
 
 /** Spostamento e zoom con dito, mouse e rotellina; più i pulsanti + e − per chi non sa fare il "pizzico".
@@ -215,7 +215,7 @@ export function usePanZoom(riquadro?: () => Riquadro | null) {
       if (b?.width) r = { minX: b.x, maxX: b.x + b.width, minY: b.y, maxY: b.y + b.height };
     }
     const w = el?.clientWidth || 600, h = el?.clientHeight || 400;
-    const tutto = r ? (w - 8) / (r.maxX - r.minX || 1) : 1;
+    const tutto = r ? Math.min((w - 8) / (r.maxX - r.minX || 1), r.tondo ? (h - 8) / (r.maxY - r.minY || 1) : Infinity) : 1;
     k = Math.min(3, Math.max(Math.min(0.15, tutto), k));
     // al minimo il disegno si vede tutto: si mette al centro dello schermo
     if (r && tutto < 0.15 && k <= tutto * 1.001) return { k, x: w / 2 - ((r.minX + r.maxX) / 2) * k, y: h / 2 - ((r.minY + r.maxY) / 2) * k };
@@ -303,6 +303,36 @@ export function usePanZoom(riquadro?: () => Riquadro | null) {
   };
   // `t` si legge sempre aggiornato, anche se la pagina non si è ridisegnata
   return { ref, get t() { return tRef.current; }, setT, zoom, mosso, ascolta };
+}
+
+// ---------------------------------------------------------------- a rami o a cerchio
+
+export type Forma = 'rami' | 'cerchio';
+const VOCE_FORMA = 'albero-pdp-forma';
+const ascoltaForma = new Set<() => void>();
+let forma: Forma | null = null;
+const leggiForma = (): Forma => (forma ??= (() => { try { return localStorage.getItem(VOCE_FORMA) === 'cerchio' ? 'cerchio' : 'rami'; } catch { return 'rami'; } })());
+/** Come si guardano gli alberi, a rami o a cerchio: una scelta sola per tutte le pagine, ricordata sul dispositivo. */
+export function useForma(): [Forma, (f: Forma) => void] {
+  const f = useSyncExternalStore((x) => { ascoltaForma.add(x); return () => { ascoltaForma.delete(x); }; }, leggiForma, () => 'rami' as Forma);
+  return [f, (n) => { forma = n; try { localStorage.setItem(VOCE_FORMA, n); } catch {} ascoltaForma.forEach((x) => x()); }];
+}
+
+/** Quanto spazio prende in alto quel pulsante: il disegno si inquadra sotto. */
+export const ALTO_FORMA = 60;
+/** Il pulsante sopra ogni albero per passare dai rami al cerchio e viceversa. */
+export function CambiaForma() {
+  const [f, cambia] = useForma();
+  return (
+    <div className="ab-forma" role="group" aria-label="Forma dell'albero">
+      <button type="button" className={f === 'rami' ? 'on' : ''} aria-pressed={f === 'rami'} onClick={() => cambia('rami')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v7M5 20v-9.5h14V20M12 10.5V20" /></svg>Rami
+      </button>
+      <button type="button" className={f === 'cerchio' ? 'on' : ''} aria-pressed={f === 'cerchio'} onClick={() => cambia('cerchio')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></svg>Cerchio
+      </button>
+    </div>
+  );
 }
 
 export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centra: () => void }) {

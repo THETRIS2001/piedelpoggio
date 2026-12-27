@@ -5,7 +5,8 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { parentela, type Relazione, type Pezzo } from '../../lib/albero/parentela';
 import { useAlbero, vai, link } from './negozio';
-import { CartaPersona, usePanZoom, ComandiZoom, EsportaPdf, TastoCambia } from './ui';
+import { CartaPersona, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, EsportaPdf, TastoCambia } from './ui';
+import { cerchioDi } from './cerchio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
@@ -152,8 +153,11 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
     return s;
   }, [g, ramo, tutto, conAlbero, r.comuni]);
   // solo il ramo: tutto nell'ordine della strada, da sinistra (prima persona) a destra (seconda)
-  const d = useMemo(() => disponiInteroMemo(g, S, aId, undefined, tutto && conAlbero ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto, conAlbero]);
-  useMemo(() => misuraNodi(d.nodi, g), [d, g]);
+  const dRighe = useMemo(() => disponiInteroMemo(g, S, aId, undefined, tutto && conAlbero ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto, conAlbero]);
+  useMemo(() => misuraNodi(dRighe.nodi, g), [dRighe, g]);
+  // a cerchio: l'antenato in comune al centro, i suoi discendenti sugli anelli
+  const [forma] = useForma();
+  const d = useMemo(() => (forma === 'cerchio' ? cerchioDi(g, dRighe) : dRighe), [g, dRighe, forma]);
   const nodi: Nodo[] = useMemo(() => d.nodi.map((n) => {
     const centro = n.id === aId || n.id === bId;
     const c = n.id ? colori.get(n.id) : undefined;
@@ -184,18 +188,29 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
     if (r.comuni.length === 2) out.push(d.nozze[[...r.comuni].sort().join('|')]);
     return out.filter(Boolean);
   }, [d, r, g]);
-  const pz = usePanZoom();
+  const pz = usePanZoom(() => (d.tondo ? d : null));
   // si inquadra il ramo intero, non tutto l'albero
   const centra = () => {
     const el = pz.ref.current;
     if (!el) return;
     const nn = nodi.filter((n) => ramo.has(n.id!));
     if (!nn.length) return;
+    if (d.tondo) {
+      const inquadra = (w: number) => {
+        const k = Math.min(1, (w - 12) / (d.maxX - d.minX), (el.clientHeight - ALTO_FORMA - 8) / (d.maxY - d.minY));
+        return { k, x: w / 2 - ((d.minX + d.maxX) / 2) * k, y: (el.clientHeight + ALTO_FORMA) / 2 - ((d.minY + d.maxY) / 2) * k };
+      };
+      // se qualcuno del ramo finisse sotto i pulsanti dello zoom, il disegno si stringe per lasciarli liberi
+      const v = inquadra(el.clientWidth);
+      const coperto = nn.some((n) => (n.x + (n.w ?? 0) / 2) * v.k + v.x > el.clientWidth - 64 && (n.y - (n.h ?? d.hr) / 2) * v.k + v.y < 190);
+      pz.setT(coperto ? inquadra(el.clientWidth - 64) : v);
+      return;
+    }
     const x0 = Math.min(...nn.map((n) => n.x - (n.w ?? 0) / 2)), x1 = Math.max(...nn.map((n) => n.x + (n.w ?? 0) / 2));
     const y0 = Math.min(...nn.map((n) => n.y - d.hr / 2)), y1 = Math.max(...nn.map((n) => n.y - d.hr / 2 + (n.h ?? d.hr)));
-    const w = el.clientWidth, h = el.clientHeight;
+    const w = el.clientWidth, h = el.clientHeight - ALTO_FORMA;
     const k = Math.max(0.2, Math.min(1, (w - 48) / (x1 - x0 || 1), (h - 48) / (y1 - y0 || 1)));
-    pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k });
+    pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: ALTO_FORMA + h / 2 - ((y0 + y1) / 2) * k });
   };
   useEffect(() => { centra(); setSel(null); }, [d]);
   const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
@@ -214,6 +229,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
       <div className="ab-tela" ref={pz.ref} onPointerOver={sopra} onPointerLeave={() => accendi(null)}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
+            {d.anelli && <g className="ab-archi">{d.anelli.map((a, i) => <path key={i} d={a} className="anello" />)}</g>}
             <g className="ab-archi spento">
               {d.archi.map((a, i) => <path key={'a' + i} d={a.d} className="fam" style={{ stroke: a.c }} />)}
               {d.coppie.map((a, i) => <path key={'c' + i} d={a} className="coppia" />)}
@@ -224,6 +240,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
             {nodi.map((n) => <NodoSvg key={n.k} n={n} g={g} sel={sel === n.id && !n.centro} onClick={clic} />)}
           </g>
         </svg>
+        <CambiaForma />
         <ComandiZoom zoom={pz.zoom} centra={centra} />
       </div>
       <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} ged={() => scaricaGed(g, nodi.map((n) => n.id), `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} />

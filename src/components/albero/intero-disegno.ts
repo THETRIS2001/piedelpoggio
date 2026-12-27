@@ -27,6 +27,10 @@ export type DisegnoIntero = {
   riga: Record<string, number>; righeCoppie: number[];
   /** quanto è larga la disposizione scelta e quanto sono lunghe le sue linee: serve a scegliere tra i modi provati in lavori separati */
   costo?: number[];
+  /** disegno a cerchio (cerchio.ts): si inquadra sempre per intero */
+  tondo?: boolean;
+  /** nel cerchio: gli anelli leggeri delle generazioni, sotto a tutto */
+  anelli?: string[];
 };
 
 /** La riga di ognuno rispetto alla persona scelta (0 = la sua, −1 = genitori, +1 = figli): gli antenati fino a `su`
