@@ -3,9 +3,10 @@
 // resta nitido a qualsiasi ingrandimento e anche l'albero di tutto il paese si prepara in pochi secondi.
 // La libreria si carica solo quando si preme "Scarica PDF".
 
-// lato massimo del foglio: 2,8 metri. Molti lettori di PDF non riescono a rimpicciolire abbastanza i fogli più grandi
-// e li mostrano tagliati ai lati; essendo vettoriale si può comunque ingrandire fino a leggere i nomi
-const MAX_MM = 2800;
+// misure massime del foglio. Il lettore di PDF dell'iPhone non rimpicciolisce sotto il 10%: un foglio più largo di così
+// (3600 punti, che al 10% fanno 360, lo schermo di un telefono) si vedrebbe tagliato ai lati. Essendo vettoriale si può
+// comunque ingrandire fino a leggere i nomi, e stampare più in grande senza perdere niente
+const MAX_LARGO = 1270, MAX_ALTO = 2200;
 const MARG = 4; // il disegno ha già il suo margine
 const PT_MM = 72 / 25.4;
 
@@ -308,7 +309,7 @@ export async function scriviPdf(forme: Forma[], titolo: string, vx: number, vy: 
   const spazio = parti > 1 ? vh * 0.07 : 0; // tra una parte e l'altra: la riga con il suo numero
   const altezza = (vh + spazio) * parti;
   let k = 0.3; // mm per unità del disegno
-  k = Math.min(k, (MAX_MM - 2 * MARG) / largaParte, (MAX_MM - 2 * MARG) / altezza);
+  k = Math.min(k, (MAX_LARGO - 2 * MARG) / largaParte, (MAX_ALTO - 2 * MARG) / altezza);
   const pw = largaParte * k + 2 * MARG, ph = altezza * k + 2 * MARG;
   const doc = new jsPDF({ unit: 'mm', format: [pw, ph], orientation: pw >= ph ? 'landscape' : 'portrait', compress: true, floatPrecision: 2 });
   doc.setProperties({ title: titolo });
