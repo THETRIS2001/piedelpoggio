@@ -1,5 +1,5 @@
 // Il grafo delle parentele, costruito dai dati: chi è figlio di chi, chi è sposato con chi.
-// Usato nel browser per tutte le viste e sul server per il contesto da dare all'IA.
+// Usato nel browser per tutte le viste e sul server per il riepilogo.
 
 import type { Persona, Unione, Media, Tag, Decisione, Dataset } from './tipi';
 import { anno, ANNO_OGGI } from './date';

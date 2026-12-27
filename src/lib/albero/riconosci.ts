@@ -37,10 +37,8 @@ export type Esito = {
 
 const LIVELLO = (s: number): Esito['livello'] => (s >= 75 ? 'alta' : s >= 55 ? 'media' : 'bassa');
 
-/** Soglie: sotto MINIMO non si mostra; tra DUBBIO_DA e DUBBIO_A conviene chiedere all'IA. */
+/** Sotto questo punteggio la somiglianza non si mostra. */
 export const MINIMO = 45;
-export const DUBBIO_DA = 45;
-export const DUBBIO_A = 82;
 
 function chi(p: Persona | null | undefined): string {
   return p ? nomeCompleto(p) : '';
@@ -307,22 +305,4 @@ export function tuttiIDoppioni(g: Grafo, soglia = MINIMO): Coppia[] {
   }
   out.sort((x, y) => y.esito.punteggio - x.esito.punteggio);
   return out;
-}
-
-/** Testo che descrive una persona e i suoi parenti stretti: lo legge l'IA. */
-export function descriviPerIA(g: Grafo, p: Persona): string {
-  const r: string[] = [];
-  const d = (x: Persona) => `${nomeCompleto(x)}${x.sesso ? ` (${x.sesso})` : ''}${x.nascita ? `, nato/a ${x.nascita_q ? x.nascita_q + ' ' : ''}${x.nascita}` : ''}${x.nascita_luogo ? ` a ${x.nascita_luogo}` : ''}${x.morte ? `, morto/a ${x.morte_q ? x.morte_q + ' ' : ''}${x.morte}` : ''}${x.morte_luogo ? ` a ${x.morte_luogo}` : ''}${x.mestiere ? `, ${x.mestiere}` : ''}`;
-  r.push(`Persona: ${d(p)}`);
-  if (p.note) r.push(`Note: ${p.note.slice(0, 400)}`);
-  if (p.fonti) r.push(`Fonti: ${p.fonti.slice(0, 300)}`);
-  const pa = g.padre(p), ma = g.madre(p);
-  if (pa) r.push(`Padre: ${d(pa)}${g.padre(pa) ? ` (figlio di ${nomeCompleto(g.padre(pa))})` : ''}`);
-  if (ma) r.push(`Madre: ${d(ma)}`);
-  for (const { coniuge, unione } of g.coniugi(p)) r.push(`Coniuge: ${d(coniuge)}${unione.data ? `, sposati ${unione.data}` : ''}`);
-  const f = g.figli(p);
-  if (f.length) r.push(`Figli: ${f.map(d).join('; ')}`);
-  const fr = g.fratelli(p);
-  if (fr.pieni.length || fr.mezzi.length) r.push(`Fratelli/sorelle: ${[...fr.pieni, ...fr.mezzi].map(d).join('; ')}`);
-  return r.join('\n');
 }

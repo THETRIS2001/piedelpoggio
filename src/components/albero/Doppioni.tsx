@@ -5,21 +5,9 @@ import type { Persona } from '../../lib/albero/tipi';
 import { CAMPI_PERSONA_MODIFICABILI, ETICHETTE_CAMPI } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, anni, type Grafo } from '../../lib/albero/grafo';
 import { scriviData } from '../../lib/albero/date';
-import { tuttiIDoppioni, confronta, ipotesiDa, DUBBIO_A, type Coppia } from '../../lib/albero/riconosci';
-import { useAlbero, azione, link, vai, chiediIA, erroreAvviso } from './negozio';
+import { tuttiIDoppioni, confronta, ipotesiDa, type Coppia } from '../../lib/albero/riconosci';
+import { useAlbero, azione, link, vai, erroreAvviso } from './negozio';
 import { CartaPersona, Barra, Modale } from './ui';
-
-type IA = { verdetto: string; probabilita: number; spiegazione: string; da_verificare: string };
-
-function ParereIA({ ia }: { ia: IA }) {
-  return (
-    <div className={`ab-ia ${ia.verdetto}`}>
-      <b>Parere dell'intelligenza artificiale: {ia.verdetto === 'stessa' ? 'probabilmente la stessa persona' : ia.verdetto === 'diverse' ? 'probabilmente persone diverse' : 'non si può dire'} ({ia.probabilita}%)</b>
-      <p>{ia.spiegazione}</p>
-      {ia.da_verificare && <p className="ab-nota">Da verificare: {ia.da_verificare}</p>}
-    </div>
-  );
-}
 
 /** Quanti possibili doppioni ci sono (per mostrare la voce nel menu solo se servono). */
 export function useNumeroDoppioni(): number {
@@ -50,7 +38,6 @@ export function Doppioni() {
 }
 
 function CoppiaCarta({ c, g }: { c: Coppia; g: Grafo }) {
-  const [ia, setIa] = useState<IA | 'attesa' | null>(null);
   return (
     <div className="ab-coppia">
       <div className="ab-coppia-p">
@@ -62,12 +49,9 @@ function CoppiaCarta({ c, g }: { c: Coppia; g: Grafo }) {
         {c.esito.pro.map((r) => <li key={r} className="si">{r}</li>)}
         {c.esito.contro.map((r) => <li key={r} className="no">{r}</li>)}
       </ul>
-      {ia && ia !== 'attesa' && <ParereIA ia={ia} />}
       <div className="ab-azioni">
         <a className="ab-btn pieno" href={link(`unisci/${c.a.id}/${c.b.id}`)}>Confronta e unisci</a>
         <button className="ab-btn" onClick={() => azione({ tipo: 'decisione.diverse', a: c.a.id, b: c.b.id }).catch(erroreAvviso)}>Sono persone diverse</button>
-        {c.esito.punteggio <= DUBBIO_A && ia === null && <button className="ab-btn" onClick={async () => { setIa('attesa'); try { setIa(await chiediIA(c.a.id, c.b.id)); } catch (e) { setIa(null); erroreAvviso(e); } }}>Chiedi all'IA</button>}
-        {ia === 'attesa' && <span className="ab-nota">L'IA sta ragionando…</span>}
       </div>
     </div>
   );
@@ -87,7 +71,6 @@ export function Unisci({ a, b }: { a: string; b: string }) {
   const { grafo: g } = useAlbero();
   const [scambia, setScambia] = useState(false);
   const [scelte, setScelte] = useState<Record<string, 'tieni' | 'togli'>>({});
-  const [ia, setIa] = useState<IA | 'attesa' | null>(null);
   const [fatto, setFatto] = useState<{ tieni: string; lista: { a: string; b: string; perche: string }[] } | null>(null);
   const [salvo, setSalvo] = useState(false);
   useEffect(() => { setScelte({}); }, [a, b, scambia]);
@@ -136,9 +119,6 @@ export function Unisci({ a, b }: { a: string; b: string }) {
           {esito.contro.map((r) => <li key={r} className="no">{r}</li>)}
         </ul>
       )}
-      {ia && ia !== 'attesa' && <ParereIA ia={ia} />}
-      {ia === null && <button className="ab-btn" onClick={async () => { setIa('attesa'); try { setIa(await chiediIA(tieni.id, togli.id)); } catch (e) { setIa(null); erroreAvviso(e); } }}>Chiedi il parere dell'intelligenza artificiale</button>}
-      {ia === 'attesa' && <p className="ab-nota">L'IA sta ragionando…</p>}
 
       <div className="ab-confronto">
         {[tieni, togli].map((p, i) => (

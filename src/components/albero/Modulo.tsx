@@ -4,8 +4,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Come, Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, anni } from '../../lib/albero/grafo';
-import { candidati, DUBBIO_A, type Ipotesi } from '../../lib/albero/riconosci';
-import { useAlbero, azione, vai, link, erroreAvviso, chiediIA } from './negozio';
+import { candidati, type Ipotesi } from '../../lib/albero/riconosci';
+import { useAlbero, azione, vai, link, erroreAvviso } from './negozio';
 import { CartaPersona, CampoData, Scelte, Barra, Modale, ScegliPersona } from './ui';
 
 const RUOLI: Record<Come, string> = { padre: 'il padre', madre: 'la madre', figlio: 'un figlio o una figlia', coniuge: 'il marito o la moglie', fratello: 'un fratello o una sorella' };
@@ -159,7 +159,7 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
               <h3 className="ab-h3">{esistente ? 'Forse è un doppione di…' : 'Attenzione: forse è già nell\'albero'}</h3>
               <p className="ab-nota">{posto ? 'Se è una di queste persone, collegala invece di crearne una nuova.' : 'Controlla prima di salvare.'}</p>
               {sugg.map(({ persona: x, esito }) => (
-                <Suggerimento key={x.id} x={x} esito={esito} esistenteId={esistente?.id} ipotesi={esistente ? undefined : { ipotesi: d, posto }}
+                <Suggerimento key={x.id} x={x} esito={esito} esistenteId={esistente?.id}
                   onCollega={posto ? () => collegaEsistente(x) : undefined}
                   onNo={() => setIgnorati([...ignorati, x.id])} />
               ))}
@@ -234,9 +234,8 @@ function SceltaEsistente({ rif, come, coniugiRif, altroGen, setAltroGen, onColle
   );
 }
 
-function Suggerimento({ x, esito, esistenteId, ipotesi, onCollega, onNo }: { x: Persona; esito: { punteggio: number; pro: string[]; contro: string[] }; esistenteId?: string; ipotesi?: { ipotesi: any; posto: any }; onCollega?: () => void; onNo: () => void }) {
+function Suggerimento({ x, esito, esistenteId, onCollega, onNo }: { x: Persona; esito: { punteggio: number; pro: string[]; contro: string[] }; esistenteId?: string; onCollega?: () => void; onNo: () => void }) {
   const { grafo: g } = useAlbero();
-  const [ia, setIa] = useState<null | 'attesa' | { verdetto: string; probabilita: number; spiegazione: string; da_verificare: string }>(null);
   if (!g) return null;
   const F = x.sesso === 'F';
   return (
@@ -247,21 +246,10 @@ function Suggerimento({ x, esito, esistenteId, ipotesi, onCollega, onNo }: { x: 
         {esito.pro.map((r) => <li key={r} className="si">{r}</li>)}
         {esito.contro.map((r) => <li key={r} className="no">{r}</li>)}
       </ul>
-      {ia && ia !== 'attesa' && (
-        <div className={`ab-ia ${ia.verdetto}`}>
-          <b>Parere dell'intelligenza artificiale: {ia.verdetto === 'stessa' ? 'probabilmente la stessa persona' : ia.verdetto === 'diverse' ? 'probabilmente persone diverse' : 'non si può dire'} ({ia.probabilita}%)</b>
-          <p>{ia.spiegazione}</p>
-          {ia.da_verificare && <p className="ab-nota">Da verificare: {ia.da_verificare}</p>}
-        </div>
-      )}
       <div className="ab-azioni">
         {onCollega && <button type="button" className="ab-btn pieno" onClick={onCollega}>Sì, è {F ? 'lei' : 'lui'}: collega</button>}
         {!onCollega && esistenteId && <a className="ab-btn pieno" href={link(`unisci/${esistenteId}/${x.id}`)}>Confronta e unisci</a>}
         {!onCollega && !esistenteId && <a className="ab-btn" href={link(`p/${x.id}`)}>Apri la scheda</a>}
-        {(esistenteId || ipotesi) && esito.punteggio <= DUBBIO_A && ia === null && (
-          <button type="button" className="ab-btn" onClick={async () => { setIa('attesa'); try { setIa(await chiediIA(esistenteId || ipotesi!, x.id)); } catch (e) { setIa(null); erroreAvviso(e); } }}>Chiedi all'IA</button>
-        )}
-        {ia === 'attesa' && <span className="ab-nota">L'IA sta ragionando…</span>}
         <button type="button" className="ab-btn" onClick={onNo}>No, è un'altra persona</button>
       </div>
     </div>

@@ -198,13 +198,6 @@ export async function scaricaBackup() {
   setTimeout(() => URL.revokeObjectURL(u), 5000);
 }
 
-/** a = id di una scheda esistente, oppure i dati di una persona non ancora salvata (con il posto dove andrebbe). */
-export async function chiediIA(a: string | { ipotesi: any; posto: any }, b: string) {
-  const corpo = typeof a === 'string' ? { a, b } : { ...a, b };
-  const r = await fetch('/api/albero/ia', { method: 'POST', headers: intestazioni({ 'Content-Type': 'application/json' }), body: JSON.stringify(corpo) });
-  return leggiRisposta(r) as Promise<{ verdetto: 'stessa' | 'diverse' | 'incerto'; probabilita: number; spiegazione: string; da_verificare: string }>;
-}
-
 export function urlFile(m: Media, mini = false): string {
   const k = mini && m.miniatura ? m.miniatura : m.chiave;
   return `/api/albero/file/${k.split('/').pop()}`;

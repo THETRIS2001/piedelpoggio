@@ -119,11 +119,3 @@ CREATE TABLE IF NOT EXISTS albero_modifiche (
 );
 CREATE INDEX IF NOT EXISTS albero_modifiche_pacchetto ON albero_modifiche(pacchetto);
 CREATE INDEX IF NOT EXISTS albero_modifiche_riga ON albero_modifiche(tabella, riga);
-
--- risposte dell'IA sui casi dubbi (per non pagare due volte la stessa domanda)
-CREATE TABLE IF NOT EXISTS albero_ia (
-  coppia TEXT PRIMARY KEY,
-  firma TEXT NOT NULL,
-  risposta TEXT NOT NULL,
-  quando TEXT NOT NULL
-);
