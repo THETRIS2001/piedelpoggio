@@ -6,7 +6,7 @@ import type { Persona, Unione } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { scriviData, leggiData, MESI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
-import { useAlbero, link, vai, azione, erroreAvviso } from './negozio';
+import { useAlbero, link, vai, chiudi, azione, erroreAvviso } from './negozio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice, TestoConLink } from './ui';
 import { FotoPersona } from './Foto';
@@ -153,7 +153,7 @@ export default function Scheda({ id }: { id: string }) {
           <p>La scheda di <b>{nomeCompleto(p)}</b> sparirà dall'albero. Se è un doppione, è meglio <b>unirla</b> all'altra (così figli e foto non si perdono).</p>
           <p className="ab-nota">Subito dopo compare «Annulla»; e l'amministratore può sempre rimetterla.</p>
           <div className="ab-azioni">
-            <button className="ab-btn rosso pieno" onClick={async () => { try { await azione({ tipo: 'persona.elimina', id: p.id }); setMenu(''); vai(''); } catch (e) { erroreAvviso(e); } }}>Sì, elimina</button>
+            <button className="ab-btn rosso pieno" onClick={async () => { try { await azione({ tipo: 'persona.elimina', id: p.id }); setMenu(''); chiudi(''); } catch (e) { erroreAvviso(e); } }}>Sì, elimina</button>
             <button className="ab-btn" onClick={() => setMenu('unisci')}>È un doppione: uniscila</button>
             <button className="ab-btn" onClick={() => setMenu('')}>No</button>
           </div>

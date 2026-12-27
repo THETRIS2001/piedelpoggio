@@ -5,7 +5,7 @@ import type { Persona } from '../../lib/albero/tipi';
 import { anni, figlioDi, nomeCompleto, type Grafo } from '../../lib/albero/grafo';
 import { iniziali } from '../../lib/albero/nomi';
 import { MESI, leggiData, componiData } from '../../lib/albero/date';
-import { link, urlFile, useAlbero, erroreAvviso } from './negozio';
+import { link, urlFile, useAlbero, erroreAvviso, ripreso, staTornando, useMettiDaParte } from './negozio';
 import { preparaPdf, type PdfPronto } from './pdf';
 
 /** Colore stabile per un cognome (stessa famiglia = stesso colore in tutte le viste). */
@@ -58,7 +58,7 @@ export function useMostraScelta(scelto: string | null) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scelto ? ref.current : null;
-    if (!el) return;
+    if (!el || staTornando()) return;
     const r = el.getBoundingClientRect();
     // in basso c'è la barra del sito, che copre l'ultimo pezzo di schermo
     if (r.top >= 90 && r.bottom <= window.innerHeight - 90) return;
@@ -317,6 +317,20 @@ export function usePanZoom(riquadro?: () => Riquadro | null) {
   };
   // `t` si legge sempre aggiornato, anche se la pagina non si è ridisegnata
   return { ref, get t() { return tRef.current; }, setT, zoom, mosso, ascolta };
+}
+
+/** Tornando a un albero già visto lo si ritrova com'era: stesso punto, stesso ingrandimento, stessa persona scelta. */
+export function useAlberoLasciato(pz: ReturnType<typeof usePanZoom>, vista: string, forma: Forma | null, sel: string | null, setSel: (id: string | null) => void) {
+  useMettiDaParte('tela', () => ({ vista, forma, sel, t: { ...pz.t }, w: pz.ref.current?.clientWidth }));
+  /** Al posto dell'inquadratura di partenza; false se non c'è niente da riprendere. */
+  return (centra: (chi: string | null) => void): boolean => {
+    const r = ripreso<{ vista: string; forma: Forma | null; sel: string | null; t: Vista; w?: number }>('tela', (x) => x.vista === vista);
+    if (!r) return false;
+    // se intanto lo schermo è girato, o si è passati da rami a cerchio, il punto non è più quello: resta la persona scelta
+    if (r.w === pz.ref.current?.clientWidth && r.forma === forma) pz.setT(r.t); else centra(r.sel);
+    setSel(r.sel);
+    return true;
+  };
 }
 
 // ---------------------------------------------------------------- a rami o a cerchio

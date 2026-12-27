@@ -1,8 +1,8 @@
 // L'albero genealogico di Piedelpoggio: app dentro la pagina /info/albero.
 // Indirizzi con il cancelletto (#/p/ID, #/albero/ID, ...) così ogni scheda si può mandare su WhatsApp.
 
-import React, { useEffect, useRef, useState } from 'react';
-import { useAlbero, useAggiornamentoPeriodico, useRotta, useAvvisi, togliAvviso, registraRichiestaNome, autore, impostaAutore, annulla, avvisa, erroreAvviso, link, vai } from './negozio';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAlbero, useAggiornamentoPeriodico, useRotta, useAvvisi, togliAvviso, registraRichiestaNome, autore, impostaAutore, annulla, avvisa, erroreAvviso, link, vai, indietro, leggiPercorso, haFinitoDiTornare } from './negozio';
 import { Modale } from './ui';
 import Home from './Home';
 import Scheda from './Scheda';
@@ -15,8 +15,29 @@ import Intero from './Intero';
 import { preparaInSottofondo } from './paese';
 import Mappa from './Mappa';
 import { nomeCompleto, type Grafo } from '../../lib/albero/grafo';
+import { chiaveCognome } from '../../lib/albero/nomi';
 
-/** Il livello sopra la pagina in cui si è, per l'unico link «←»: dalla famiglia alle famiglie, da una vista della persona alla sua scheda… */
+/** Come si chiama una pagina già vista, per l'unico link «←», che riporta sempre a quella da cui si è arrivati. */
+function nomePagina(g: Grafo, percorso: string): string {
+  const { parti: [p0, p1, p2], q } = leggiPercorso(percorso);
+  const nome = (id?: string | null) => { const p = id ? g.get(id) : undefined; return p ? nomeCompleto(p) : ''; };
+  const con = (prima: string, id?: string | null, senza = 'Indietro') => (nome(id) ? prima + nome(id) : senza);
+  if (!p0) return "Inizio dell'albero";
+  if (p0 === 'p') return con('', p1);
+  if (p0 === 'intero' || p0 === 'albero' || p0 === 'stampa') return !p1 ? 'Tutto il paese' : q.get('completo') === '1' && nome(p1) ? `${nome(p1)} nell'albero completo` : con(q.get('tutto') === '1' ? "Tutto l'albero di " : "L'albero di ", p1);
+  if (p0 === 'ventaglio') return con('Antenati di ', p1);
+  if (p0 === 'famiglie') return 'Le famiglie';
+  if (p0 === 'famiglia') { const p = [...g.persone.values()].find((x) => chiaveCognome(x.cognome) === p1); return p ? `Famiglia ${p.cognome}` : 'La famiglia'; }
+  if (p0 === 'mappa') return 'Come si sono unite le famiglie';
+  if (p0 === 'parentela') return nome(p1) && nome(p2) ? `${nome(p1)} e ${nome(p2)}` : 'Come siamo parenti?';
+  if (p0 === 'doppioni') return 'I doppioni';
+  if (p0 === 'unisci') return 'Il confronto';
+  if (p0 === 'nuova') return 'Aggiungi una persona';
+  if (p0 === 'modifica') return con('Correggi ', p1);
+  return 'Indietro';
+}
+
+/** Il livello sopra la pagina in cui si è: serve a «←» quando si è entrati da fuori (un link mandato a qualcuno) e una pagina prima non c'è. */
 function livelloSopra(g: Grafo, parti: string[], q: URLSearchParams): [string, string] {
   const [p0, p1, p2] = parti;
   const inizio: [string, string] = ['', "Inizio dell'albero"];
@@ -29,6 +50,14 @@ function livelloSopra(g: Grafo, parti: string[], q: URLSearchParams): [string, s
   const vedi = p0 === 'intero' ? g.get(q.get('vedi') || '') : undefined;
   if (vedi) return [`intero/${vedi.id}`, `L'albero di ${nomeCompleto(vedi)}`];
   return inizio;
+}
+
+/** Il link si sta aprendo in un'altra scheda del browser. */
+const altraScheda = (e: React.MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0;
+/** Un link alla pagina in cui si è già non fa niente (il browser cancellerebbe da dove si è arrivati). */
+function fermaSeGiaQui(e: React.MouseEvent) {
+  const a = (e.target as Element).closest('a');
+  if (a && !altraScheda(e) && !a.classList.contains('ab-torna') && a.getAttribute('href')?.startsWith('#') && a.hash === location.hash) e.preventDefault();
 }
 
 export default function App() {
@@ -52,17 +81,35 @@ export default function App() {
     if (a === 'tempo' && b) vai(b === 'f' && c ? `famiglia/${c}` : `p/${b}`, true);
   }, [rotta.parti.join('/')]);
 
-  // cambiando vista si torna all'inizio dell'app (non della pagina, che ha la testata grande)
+  // cambiando pagina si parte dall'inizio dell'app (non della pagina, che ha la testata grande); tornando a una già vista,
+  // da dove la si era lasciata: si riprova finché la pagina non è di nuovo alta com'era, o finché non la si muove
   const chiave = rotta.parti.join('/');
-  useEffect(() => {
+  const chiavePrima = useRef(chiave);
+  useLayoutEffect(() => {
     const el = radice.current;
     if (!el) return;
-    const iniziale = primo.current;
+    const iniziale = primo.current, stessa = chiavePrima.current === chiave;
     primo.current = false;
-    if (iniziale && !rotta.parti.length) return;
+    chiavePrima.current = chiave;
+    const y = rotta.y;
+    if (y != null) {
+      const inizio = performance.now(), gesti = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+      let giro = 0, giusta = 0;
+      const ferma = () => { cancelAnimationFrame(giro); gesti.forEach((e) => window.removeEventListener(e, basta, true)); };
+      const basta = () => { ferma(); haFinitoDiTornare(); };
+      const prova = () => {
+        const ora = performance.now();
+        if (Math.abs(window.scrollY - y) > 1) { giusta = 0; window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }); } else giusta ||= ora;
+        if ((giusta && ora - giusta > 500) || ora - inizio > 5000) basta(); else giro = requestAnimationFrame(prova);
+      };
+      gesti.forEach((e) => window.addEventListener(e, basta, true));
+      prova();
+      return ferma;
+    }
+    if ((iniziale && !rotta.parti.length) || (!iniziale && stessa)) return;
     const top = el.getBoundingClientRect().top + window.scrollY - 70;
     window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
-  }, [chiave]);
+  }, [rotta.n, chiave]);
 
   const [p0, p1, p2] = rotta.parti;
   let vista: React.ReactElement;
@@ -99,8 +146,11 @@ export default function App() {
   }, [principale]);
 
   return (
-    <div className="alb" ref={radice}>
-      {g && vista.type !== Home && (() => { const [h, t] = livelloSopra(g, rotta.parti, rotta.q); return <a className="ab-torna" href={link(h)}>← {t}</a>; })()}
+    <div className="alb" ref={radice} onClickCapture={fermaSeGiaQui}>
+      {g && vista.type !== Home && (() => {
+        const [sopra, nomeSopra] = livelloSopra(g, rotta.parti, rotta.q);
+        return <a className="ab-torna" href={link(rotta.da ?? sopra)} onClick={(e) => { if (altraScheda(e)) return; e.preventDefault(); indietro(sopra); }}>← {rotta.da != null ? nomePagina(g, rotta.da) : nomeSopra}</a>;
+      })()}
       <div className="ab-corpo">{vista}</div>
       <Avvisi />
       {chiediNome && <ChiediNome onFine={(n) => { chiediNome.risolvi(n); setChiediNome(null); }} />}

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { figlioDi, filtriAttivi, nomeCompleto, testoUtile, type FiltriRicerca, type Grafo } from '../../lib/albero/grafo';
 import { annoBreve } from '../../lib/albero/date';
-import { useAlbero } from './negozio';
+import { useAlbero, useStatoPagina } from './negozio';
 import { CartaPersona } from './ui';
 
 /** Quante persone si mostrano per volta: il numero trovato è sempre quello esatto, le altre si aprono con «Mostra altre». */
@@ -16,10 +16,12 @@ const PARENTI = [['padre', 'Padre'], ['madre', 'Madre'], ['coniuge', 'Coniuge']]
 
 /** Lo stato dei filtri: gli anni come scritti nelle caselle (contano solo se di 3 o 4 cifre), padre, madre e coniuge (id) e,
  *  per ognuno, quello che è scritto anche senza aver scelto nessun suggerimento (filtra lo stesso). */
-export function useFiltriAvanzati() {
-  const [fl, setFl] = useState(FILTRI_VUOTI);
-  const [testi, setTesti] = useState(TESTI_VUOTI);
-  const [aperta, setAperta] = useState(false);
+export function useFiltriAvanzati(pagina?: string) {
+  // con il nome della pagina, tornando indietro si ritrovano i filtri messi
+  const con = (x: string) => (pagina ? `${pagina}-${x}` : null);
+  const [fl, setFl] = useStatoPagina(con('filtri'), FILTRI_VUOTI);
+  const [testi, setTesti] = useStatoPagina(con('testi'), TESTI_VUOTI);
+  const [aperta, setAperta] = useStatoPagina(con('aperta'), false);
   const filtri = useMemo<FiltriRicerca>(() => {
     const n = (s: string) => (/^\d{3,4}$/.test(s.trim()) ? Number(s) : null);
     return { nascitaDa: n(fl.nascitaDa), nascitaA: n(fl.nascitaA), morteDa: n(fl.morteDa), morteA: n(fl.morteA), padre: fl.padre || null, madre: fl.madre || null, coniuge: fl.coniuge || null,

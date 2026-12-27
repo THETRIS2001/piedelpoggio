@@ -6,7 +6,7 @@ import { CAMPI_PERSONA_MODIFICABILI, ETICHETTE_CAMPI } from '../../lib/albero/ti
 import { nomeCompleto, figlioDi, anni, type Grafo } from '../../lib/albero/grafo';
 import { scriviData } from '../../lib/albero/date';
 import { tuttiIDoppioni, confronta, ipotesiDa, type Coppia } from '../../lib/albero/riconosci';
-import { useAlbero, azione, link, vai, erroreAvviso } from './negozio';
+import { useAlbero, azione, link, vai, erroreAvviso, chiudi, useStatoPagina } from './negozio';
 import { CartaPersona, Barra, Modale } from './ui';
 
 /** Quanti possibili doppioni ci sono (per mostrare la voce nel menu solo se servono). */
@@ -17,8 +17,8 @@ export function useNumeroDoppioni(): number {
 
 export function Doppioni() {
   const { grafo: g } = useAlbero();
-  const [quanti, setQuanti] = useState(25);
-  const [soloForti, setSoloForti] = useState(false);
+  const [quanti, setQuanti] = useStatoPagina('quanti', 25);
+  const [soloForti, setSoloForti] = useStatoPagina('solo-forti', false);
   const tutti = useMemo(() => (g ? tuttiIDoppioni(g) : []), [g]);
   if (!g) return null;
   const lista = soloForti ? tutti.filter((c) => c.esito.punteggio >= 75) : tutti;
@@ -76,13 +76,13 @@ export function Unisci({ a, b }: { a: string; b: string }) {
   useEffect(() => { setScelte({}); }, [a, b, scambia]);
   if (!g) return null;
   if (fatto) {
-    const fine = () => { setFatto(null); vai(`p/${fatto.tieni}`); };
+    const fine = () => { setFatto(null); chiudi(`p/${fatto.tieni}`); };
     return (
       <Modale titolo="Unite! Controlla anche questo" onChiudi={fine}>
         {fatto.lista.map((s) => (
           <div key={s.a + s.b} className="ab-campo">
             <p>{s.perche}</p>
-            <a className="ab-btn pieno" href={link(`unisci/${s.a}/${s.b}`)} onClick={() => setFatto(null)}>Confronta anche loro</a>
+            <a className="ab-btn pieno" href={link(`unisci/${s.a}/${s.b}`)} onClick={(e) => { e.preventDefault(); setFatto(null); vai(`unisci/${s.a}/${s.b}`, true); }}>Confronta anche loro</a>
           </div>
         ))}
         <button className="ab-btn" onClick={fine}>Non ora</button>
@@ -104,7 +104,7 @@ export function Unisci({ a, b }: { a: string; b: string }) {
     try {
       const r = await azione({ tipo: 'persone.unisci', tieni: tieni.id, togli: togli.id, scelte });
       if (r.suggerisci?.length) setFatto({ tieni: tieni.id, lista: r.suggerisci });
-      else vai(`p/${tieni.id}`);
+      else chiudi(`p/${tieni.id}`);
     } catch (e) { erroreAvviso(e); } finally { setSalvo(false); }
   };
   const figliDopo = new Set([...g.figli(tieni), ...g.figli(togli)].map((x) => x.id)).size;
@@ -156,7 +156,7 @@ export function Unisci({ a, b }: { a: string; b: string }) {
       <p className="ab-nota">Unendo: i dati mancanti in una scheda vengono presi dall'altra; figli ({figliDopo}), matrimoni e foto passano tutti alla scheda che resta. Si può annullare in qualsiasi momento.</p>
       <div className="ab-azioni">
         <button className="ab-btn pieno grande" disabled={salvo || !!impossibile} onClick={unisci}>{salvo ? 'Unisco…' : 'Sì, sono la stessa persona: unisci'}</button>
-        <button className="ab-btn grande" onClick={async () => { try { await azione({ tipo: 'decisione.diverse', a: tieni.id, b: togli.id }); vai('doppioni'); } catch (e) { erroreAvviso(e); } }}>No, sono persone diverse</button>
+        <button className="ab-btn grande" onClick={async () => { try { await azione({ tipo: 'decisione.diverse', a: tieni.id, b: togli.id }); chiudi('doppioni'); } catch (e) { erroreAvviso(e); } }}>No, sono persone diverse</button>
       </div>
     </div>
   );

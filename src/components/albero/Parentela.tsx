@@ -4,8 +4,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { parentela, type Relazione, type Pezzo } from '../../lib/albero/parentela';
-import { useAlbero, vai, link } from './negozio';
-import { CartaPersona, useMostraScelta, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, EsportaPdf, TastoCambia } from './ui';
+import { useAlbero, vai, link, chiudi, useStatoPagina, useQuandoCambia } from './negozio';
+import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, EsportaPdf, TastoCambia } from './ui';
 import { cerchioDi } from './cerchio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { pdfDaSvg } from './pdf';
@@ -65,8 +65,8 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
   const A = a ? g?.get(a) : undefined, B = b ? g?.get(b) : undefined;
   const rel = useMemo(() => (g && A && B ? parentela(g, A.id, B.id) : null), [g, A?.id, B?.id]);
   // la strada mostrata (la scritta grande, l'albero, il passo per passo): la più breve, o quella scelta tra le altre
-  const [strada, setStrada] = useState(0);
-  useEffect(() => setStrada(0), [A?.id, B?.id]);
+  const [strada, setStrada] = useStatoPagina('strada', 0);
+  useQuandoCambia(() => setStrada(0), [a, b]);
   const alto = useRef<HTMLDivElement>(null);
   const mostra = (i: number) => { setStrada(i); alto.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // la persona accesa col mouse (nella frase o nel disegno)
@@ -75,7 +75,9 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
   const colori = useMemo(() => (cur && A && B ? coloriDi(cur, A.id, B.id) : new Map() as Colori), [cur, A?.id, B?.id]);
   const F = (r: Relazione, breve = false) => <Frase pezzi={breve ? r.pezziBreve : r.pezzi} testo={breve ? r.breve! : r.frase} colori={colori} acceso={acceso} accendi={accendi} />;
   if (!g) return null;
-  const scegli = (lato: 'a' | 'b', p: Persona) => vai(`parentela/${lato === 'a' ? p.id : a || '_'}/${lato === 'b' ? p.id : b || ''}`.replace(/\/$/, ''), true);
+  const scegli = (lato: 'a' | 'b', p: Persona) => chiudi(`parentela/${lato === 'a' ? p.id : a || '_'}/${lato === 'b' ? p.id : b || ''}`.replace(/\/$/, ''));
+  // cambiando una persona di una coppia, quella coppia resta la pagina di prima
+  const cambia = (h: string) => vai(h, !(A && B));
   return (
     <div>
       <h2 className="ab-h2">Come siamo parenti?</h2>
@@ -83,7 +85,7 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
       <div className={`ab-due parentela${A && B ? ' con-scambia' : ''}`}>
         <div className="ab-campo">
           <span className="ab-lab">Prima persona</span>
-          {A ? <CartaPersona p={A} g={g} statica nomeHref={link(`p/${A.id}`)} accantoNome={<TastoCambia etichetta="Cambia la prima persona" onClick={() => vai(`parentela/_/${b || ''}`, true)} />} />
+          {A ? <CartaPersona p={A} g={g} statica nomeHref={link(`p/${A.id}`)} accantoNome={<TastoCambia etichetta="Cambia la prima persona" onClick={() => cambia(`parentela/_/${b || ''}`)} />} />
             : <ScegliPersonaAvanzata onScegli={(p) => scegli('a', p)} escludi={B ? [B.id] : []} />}
         </div>
         {/* scambia le due persone: al centro, tra i due nomi */}
@@ -94,7 +96,7 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
         )}
         <div className="ab-campo">
           <span className="ab-lab">Seconda persona</span>
-          {B ? <CartaPersona p={B} g={g} statica nomeHref={link(`p/${B.id}`)} accantoNome={<TastoCambia etichetta="Cambia la seconda persona" onClick={() => vai(`parentela/${a || '_'}`, true)} />} />
+          {B ? <CartaPersona p={B} g={g} statica nomeHref={link(`p/${B.id}`)} accantoNome={<TastoCambia etichetta="Cambia la seconda persona" onClick={() => cambia(`parentela/${a || '_'}`)} />} />
             : <ScegliPersonaAvanzata onScegli={(p) => scegli('b', p)} escludi={A ? [A.id] : []} />}
         </div>
       </div>
@@ -141,7 +143,7 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
  */
 function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r: Relazione; aId: string; bId: string; colori: Colori; acceso: string | null; accendi: (id: string | null) => void }) {
   const caratteri = useCaratteri();
-  const [tutto, setTutto] = useState(false);
+  const [tutto, setTutto] = useStatoPagina('parentela-tutto', false);
   const [sel, setSel] = useState<string | null>(null);
   const riquadroScelto = useMostraScelta(sel);
   const ramo = useMemo(() => new Set([...r.percorso, ...r.comuni]), [r]);
@@ -194,10 +196,10 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
   }, [d, r, g]);
   const pz = usePanZoom(() => (d.tondo ? d : null));
   // si inquadra il ramo intero, non tutto l'albero
-  const centra = () => {
+  const centra = (chi: string | null = sel) => {
     const el = pz.ref.current;
     if (!el) return;
-    const nn = nodi.filter((n) => ramo.has(n.id!));
+    const nn = nodi.filter((n) => ramo.has(n.id!) || n.id === chi);
     if (!nn.length) return;
     if (d.tondo) {
       const inquadra = (w: number) => {
@@ -216,7 +218,14 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
     const k = Math.max(0.2, Math.min(1, (w - 48) / (x1 - x0 || 1), (h - 48) / (y1 - y0 || 1)));
     pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: ALTO_FORMA + h / 2 - ((y0 + y1) / 2) * k });
   };
-  useEffect(() => { centra(); setSel(null); }, [d]);
+  const vista = [aId, bId, r.frase, tutto].join('|'), vistaPrima = useRef('');
+  const riprendi = useAlberoLasciato(pz, vista, forma, sel, setSel);
+  useEffect(() => {
+    // da rami a cerchio (e viceversa) chi si è scelto resta scelto
+    const resta = vistaPrima.current === vista && d.nodi.some((n) => n.id === sel) ? sel : null;
+    vistaPrima.current = vista;
+    if (!riprendi(centra)) { centra(resta); setSel(resta); }
+  }, [d]);
   const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
   const scelta = sel ? g.get(sel) : null;
   return (
@@ -246,7 +255,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
           </g>
         </svg>
         <CambiaForma />
-        <ComandiZoom zoom={pz.zoom} centra={centra} />
+        <ComandiZoom zoom={pz.zoom} centra={() => centra()} />
       </div>
       {scelta && (
         <div className="ab-selezione" ref={riquadroScelto}>

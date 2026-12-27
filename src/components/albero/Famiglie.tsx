@@ -1,10 +1,10 @@
 // Le famiglie del paese, per cognome (le grafie diverse dello stesso cognome stanno insieme).
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { figlioDi, perNascita } from '../../lib/albero/grafo';
 import { chiaveCognome } from '../../lib/albero/nomi';
-import { useAlbero, link } from './negozio';
+import { useAlbero, link, useStatoPagina } from './negozio';
 import { CartaPersona, coloreCognome } from './ui';
 
 type Fam = { chiave: string; nome: string; varianti: string[]; persone: Persona[]; dal: number | null; al: number | null };
@@ -32,7 +32,7 @@ export function useFamiglie(): Fam[] {
 
 export function Famiglie() {
   const fam = useFamiglie();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useStatoPagina('cognome', '');
   const lista = q.trim() ? fam.filter((f) => [f.nome, ...f.varianti].some((n) => n.toLowerCase().includes(q.trim().toLowerCase()))) : fam;
   return (
     <div>

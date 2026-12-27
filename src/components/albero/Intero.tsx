@@ -4,11 +4,11 @@
 
 import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
-import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, useMostraScelta, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte } from './ui';
+import { useAlbero, link, vai, cambiaVista } from './negozio';
+import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte } from './ui';
 import { pdfDaForme, scalaFoglio } from './pdf';
 import { scaricaGed } from './ged';
-import { useCaratteri, type Nodo } from './disegno';
+import { useCaratteri, lungoTarga, type Nodo } from './disegno';
 import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { cerchioDi, strisciaDi } from './cerchio';
 import { usePaese } from './paese';
@@ -65,9 +65,9 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   const alCentro = p && !completo && insiemi && (soloRamo || insiemi.ramo.size >= insiemi.tutti.size) ? p.id : null;
   const dOra = useMemo(() => (g && dRighe && forma === 'cerchio' ? cerchioDi(g, dRighe, alCentro) : dRighe), [g, dRighe, forma, alCentro]);
   const vecchioOra = (!p || completo) && paese.vecchio;
-  const chiaveVista = [id, completo, S_, G_, gruppo?.[0], mostrata?.id, forma].join('|');
-  const adesso = useMemo(() => ({ d: dOra, vecchio: vecchioOra, vista: chiaveVista }), [dOra, vecchioOra, chiaveVista]);
-  const { d, vecchio, vista } = useDeferredValue(adesso);
+  const chiaveChi = [id, completo, S_, G_, gruppo?.[0], mostrata?.id].join('|'), chiaveVista = `${chiaveChi}|${forma}`;
+  const adesso = useMemo(() => ({ d: dOra, vecchio: vecchioOra, vista: chiaveVista, chi: chiaveChi, disegnata: forma }), [dOra, vecchioOra, chiaveVista]);
+  const { d, vecchio, vista, chi, disegnata } = useDeferredValue(adesso);
   // in tutto il paese, la famiglia della persona mostrata (chi si vede nel suo «L'albero di …») resta in evidenza
   const evidMostrata = useMemo(() => {
     if (!g) return null;
@@ -92,7 +92,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     if (!el || !d) return;
     // si inquadra nello spazio sotto il pulsante «Rami / Cerchio»
     const w = el.clientWidth, h = el.clientHeight - ALTO_FORMA, meta = ALTO_FORMA + h / 2;
-    const fuoco = (scelto && g?.get(scelto)) || p || mostrata, inEvidenza = scelto ? evidToccato : evidMostrata;
+    const fuoco = (scelto && g?.get(scelto)) || p || mostrata, inEvidenza = !scelto ? evidMostrata : scelto === toccato ? evidToccato : g && percorsoDi(g, d, scelto);
     const f = fuoco ? d.nodi.find((n) => n.id === fuoco.id) : null;
     // la famiglia evidenziata si vede tutta, se ci sta abbastanza grande da leggere i nomi; se no si parte dalla persona
     const nn = inEvidenza ? d.nodi.filter((n) => n.id && inEvidenza.has(n.id)) : [];
@@ -103,9 +103,13 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       if (k >= 0.35) { pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: meta - ((y0 + y1) / 2) * k }); return; }
       // troppo grande: si mostra quanta più famiglia possibile, tenendo la persona dentro lo schermo
       if (f) {
-        const k2 = 0.45, mx = (w / 2 - 90) / k2, my = (h / 2 - 50) / k2;
-        const cx = Math.max(f.x - mx, Math.min(f.x + mx, (x0 + x1) / 2)), cy = Math.max(f.y - my, Math.min(f.y + my, (y0 + y1) / 2));
-        pz.setT({ k: k2, x: w / 2 - cx * k2, y: meta - cy * k2 });
+        // (il suo riquadro o la sua targa intera, lontano dai bordi e dai pulsanti)
+        const k2 = 0.45, o = f.tondo, [da, a] = o ? lungoTarga(o, true) : [0, 0];
+        const co = o ? Math.cos(o.ang) : 0, si = o ? Math.sin(o.ang) : 0, mw = o ? o.alto / 2 : (f.w ?? 0) / 2, mh = o ? o.alto / 2 : (f.h ?? d.hr) / 2;
+        const tra = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+        const x = tra(w / 2 - ((x0 + x1) / 2) * k2, 48 - (f.x + Math.min(co * da, co * a) - mw) * k2, w - 76 - (f.x + Math.max(co * da, co * a) + mw) * k2);
+        const y = tra(meta - ((y0 + y1) / 2) * k2, ALTO_FORMA + 24 - (f.y + Math.min(si * da, si * a) - mh) * k2, el.clientHeight - 36 - (f.y + Math.max(si * da, si * a) + mh) * k2);
+        pz.setT({ k: k2, x, y });
         return;
       }
     }
@@ -139,15 +143,18 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     pz.setT({ k, x: x + (vicino.x - ora.x) * k, y: y + (vicino.y - ora.y) * k });
     return true;
   };
-  const inVista = useRef<{ vista: string; d: DisegnoIntero; vecchio: boolean } | null>(null);
+  const riprendi = useAlberoLasciato(pz, chi, disegnata, sel, setSel);
+  const inVista = useRef<{ vista: string; chi: string; d: DisegnoIntero; vecchio: boolean } | null>(null);
   useLayoutEffect(() => {
     const prima = inVista.current;
-    inVista.current = d ? { vista, d, vecchio } : null;
-    if (!d) return;
+    inVista.current = d ? { vista, chi, d, vecchio } : null;
+    if (!d || riprendi(centra)) return;
     if (prima && prima.vista === vista) {
       if ((prima.vecchio || vecchio) && resta(prima.d, d)) return;
       if (prima.d.nodi.length === d.nodi.length) return;
     }
+    // da rami a cerchio (e viceversa) chi si è scelto resta scelto, e lo si inquadra nel nuovo disegno
+    if (prima && prima.vista !== vista && prima.chi === chi && sel && d.nodi.some((n) => n.id === sel)) { centra(sel); return; }
     centra(null); setSel(null);
   }, [vista, d, vecchio]);
   // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
@@ -162,7 +169,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   };
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
-  const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`, true);
+  // un'altra vista (ramo, famiglia, albero completo) resta nella cronologia, le generazioni cambiano sul posto
+  const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => (t !== tutto || c !== completo ? cambiaVista : (h: string) => vai(h, true))(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`);
   // pulsanti sopra l'albero: solo il ramo, tutta la famiglia, e la persona nell'albero di tutto il paese.
   // Se il ramo è uguale a tutta la famiglia i primi due sarebbero uguali: c'è un solo pulsante «L'albero di …», così dall'albero completo si torna sempre indietro.
   const nomeBreve = p ? (p.nome || nomeCompleto(p)) : '';
@@ -187,10 +195,10 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   // tutto il paese non ancora pronto: si vede già la scelta degli alberi, e un avviso al posto del disegno
   const sceltaAlbero = !p && gruppi.length > 1 && gruppo && (
     gruppi.length <= 5
-      ? <Scelte etichetta="Quale albero" valore={gruppo[0]} opzioni={gruppi.map((x) => [x[0], nomeAlbero(g, x)] as [string, string])} onChange={(v) => vai(`intero?albero=${v}`, true)} />
+      ? <Scelte etichetta="Quale albero" valore={gruppo[0]} opzioni={gruppi.map((x) => [x[0], nomeAlbero(g, x)] as [string, string])} onChange={(v) => cambiaVista(`intero?albero=${v}`)} />
       : (
         <label className="ab-campo"><span className="ab-lab">Quale albero</span>
-          <select className="ab-input" value={gruppo[0]} onChange={(e) => vai(`intero?albero=${e.target.value}`, true)}>
+          <select className="ab-input" value={gruppo[0]} onChange={(e) => cambiaVista(`intero?albero=${e.target.value}`)}>
             {gruppi.map((x) => <option key={x[0]} value={x[0]}>{nomeAlbero(g, x)}</option>)}
           </select>
         </label>

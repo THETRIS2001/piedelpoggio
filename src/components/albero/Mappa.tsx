@@ -1,9 +1,9 @@
 // Mappa delle famiglie: i cognomi del paese in colonna, uno per riga; gli archi a destra sono i matrimoni
 // tra due famiglie (più spessi se sono più d'uno). Un cognome per riga: le scritte non si accavallano mai.
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { chiaveCognome } from '../../lib/albero/nomi';
-import { useAlbero, link } from './negozio';
+import { useAlbero, link, useStatoPagina } from './negozio';
 import { coloreCognome, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
@@ -17,7 +17,7 @@ const SU = 18;    // margine sopra
 export default function Mappa() {
   const { grafo: g } = useAlbero();
   const fam = useFamiglie();
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useStatoPagina<string | null>('cognome-scelto', null);
   const tela = useRef<HTMLDivElement>(null);
   const dati = useMemo(() => {
     if (!g) return null;

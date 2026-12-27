@@ -6,7 +6,7 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, nomeAlbero, partiNome, anni, figlioDi, generazioniSopra } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
-import { CartaPersona, useMostraScelta, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
+import { CartaPersona, useMostraScelta, useAlberoLasciato, coloreCognome, usePanZoom, ComandiZoom, Contatore, Indice, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 
@@ -66,7 +66,8 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
     const k = Math.min(w / (2 * dati.R + 20), (h - 20) / (dati.R + 30), 1.2);
     pz.setT({ k, x: w / 2, y: h - 18 - 10 * k });
   };
-  useEffect(() => { centra(); setSel(null); }, [id, G]);
+  const riprendi = useAlberoLasciato(pz, `${id}|${G}`, null, sel, setSel);
+  useEffect(() => { if (!riprendi(centra)) { centra(); setSel(null); } }, [id, G]);
   if (!g) return null;
   const root = g.get(id);
   if (!root || !dati) return <p className="ab-vuoto">Persona non trovata.</p>;

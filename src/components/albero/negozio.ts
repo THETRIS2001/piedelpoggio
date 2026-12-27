@@ -1,6 +1,6 @@
 // Stato condiviso dell'app dell'albero nel browser: dati, chiamate al server, navigazione, avvisi.
 
-import { useSyncExternalStore, useEffect, useState } from 'react';
+import { useSyncExternalStore, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Grafo } from '../../lib/albero/grafo';
 import { daArray, type Dataset, type Media } from '../../lib/albero/tipi';
 
@@ -228,25 +228,133 @@ export function erroreAvviso(e: any) {
 
 // ------------------------------------------------------------------ navigazione (#/p/ID, #/albero/ID?su=3...)
 
-export type Rotta = { parti: string[]; q: URLSearchParams };
-function leggiRotta(): Rotta {
-  const h = (typeof location !== 'undefined' ? location.hash : '').replace(/^#\/?/, '');
-  const [percorso, query] = h.split('?');
+export type Rotta = {
+  parti: string[]; q: URLSearchParams;
+  /** la voce della cronologia, la pagina da cui ci si è arrivati (null: da fuori) e, tornando, il punto in cui la si era lasciata */
+  n: string; da: string | null; y: number | null;
+};
+const pulito = (h: string) => h.replace(/^#?\/*/, '').replace(/\?$/, '');
+export function leggiPercorso(h: string): Pick<Rotta, 'parti' | 'q'> {
+  const [percorso, query] = pulito(h).split('?');
   return { parti: percorso.split('/').filter(Boolean).map(decodeURIComponent), q: new URLSearchParams(query || '') };
 }
+
+// Ogni pagina aperta è una voce della cronologia del browser. Di ognuna si segna da quale pagina ci si è arrivati (per «←»)
+// e com'era quando la si è lasciata: ricerca scritta, punto della pagina, zoom e persona scelta. Così «indietro», dal link
+// o dal telefono, riporta sempre alla pagina che si stava guardando, e la si ritrova uguale.
+type Voce = { n: string; da: string | null };
+type Ricordo = { y: number; [nome: string]: unknown };
+const PAGINE = 'albero-pdp-pagine', QUANTE_PAGINE = 40;
+const inPagina = typeof window !== 'undefined' && typeof history !== 'undefined';
+const segnata = (): Voce | undefined => (history.state as { albero?: Voce } | null)?.albero;
+const nuovaVoce = (da: string | null): Voce => ({ n: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), da });
+const ricordi = new Map<string, Ricordo>((() => { try { return JSON.parse(sessionStorage.getItem(PAGINE) || '[]'); } catch { return []; } })());
+const salvatori = new Map<string, () => unknown>();
+let voce: Voce = (inPagina && segnata()) || nuovaVoce(null);
+let qui = inPagina ? pulito(location.hash) : '';
+let ripresa: Ricordo | null = ricordi.get(voce.n) ?? null;
+let tornando = !!ripresa;
+let salgo = false;
+const segna = () => history.replaceState({ ...(history.state || {}), albero: voce }, '');
+function ricorda() {
+  const r: Ricordo = { y: window.scrollY };
+  for (const [nome, valore] of salvatori) r[nome] = valore();
+  ricordi.delete(voce.n);
+  ricordi.set(voce.n, r);
+  for (const n of ricordi.keys()) { if (ricordi.size <= QUANTE_PAGINE) break; ricordi.delete(n); }
+}
+/** L'indirizzo è cambiato: si mette da parte la pagina che si lascia e si riprende quella in cui si torna. */
+function cambiaPagina() {
+  const s = segnata();
+  if (s?.n === voce.n) ripresa = null;   // stessa voce, cambiata sul posto (vai con sostituisci)
+  else {
+    ricorda();
+    voce = s ?? nuovaVoce(salgo ? null : qui);
+    if (!s) segna();
+    ripresa = s ? ricordi.get(s.n) ?? null : null;
+    tornando = !!ripresa;
+  }
+  salgo = false;
+  qui = pulito(location.hash);
+}
+if (inPagina) {
+  // il punto della pagina lo rimette l'app: il browser lo farebbe prima che la pagina di prima sia ridisegnata
+  history.scrollRestoration = 'manual';
+  segna();
+  window.addEventListener('pagehide', () => {
+    ricorda();
+    try { sessionStorage.setItem(PAGINE, JSON.stringify([...ricordi])); } catch { /* memoria piena o vietata: si perde solo il ricordo */ }
+  });
+}
+/** Si sta tornando a una pagina già vista: niente scorrimenti da soli, la si rimette com'era. */
+export const staTornando = () => tornando;
+export const haFinitoDiTornare = () => { tornando = false; };
+/** Quello che la pagina aveva messo da parte con questo nome, se ci si sta tornando (`vale`: solo se va ancora bene, e una volta sola). */
+export function ripreso<T>(nome: string, vale?: (x: T) => boolean): T | undefined {
+  const x = ripresa?.[nome] as T | undefined;
+  if (x === undefined || (vale && !vale(x))) return undefined;
+  if (vale) delete ripresa![nome];
+  return x;
+}
+/** Mette da parte un valore quando si lascia la pagina. */
+export function useMettiDaParte(nome: string | null, valore: () => unknown) {
+  const ultimo = useRef(valore);
+  ultimo.current = valore;
+  useEffect(() => {
+    if (!nome) return;
+    const f = () => ultimo.current();
+    salvatori.set(nome, f);
+    return () => { if (salvatori.get(nome) === f) salvatori.delete(nome); };
+  }, [nome]);
+}
+/** Come useState, ma tornando a questa pagina si ritrova il valore lasciato (senza nome: useState e basta). */
+export function useStatoPagina<T>(nome: string | null, iniziale: T): [T, Dispatch<SetStateAction<T>>] {
+  const stato = useState<T>(() => (nome ? ripreso<T>(nome) : undefined) ?? iniziale);
+  useMettiDaParte(nome, () => stato[0]);
+  return stato;
+}
+/** Come useEffect, ma solo quando qualcosa cambia davvero: non appena si apre la pagina. */
+export function useQuandoCambia(f: () => void, cose: unknown[]) {
+  const primo = useRef(true);
+  useEffect(() => { if (primo.current) primo.current = false; else f(); }, cose);
+}
+
+const leggiRotta = (): Rotta => ({ ...leggiPercorso(inPagina ? location.hash : ''), n: voce.n, da: voce.da, y: ripresa?.y ?? null });
 export function useRotta(): Rotta {
   const [r, setR] = useState<Rotta>(leggiRotta);
   useEffect(() => {
-    const f = () => setR(leggiRotta());
+    const f = () => { cambiaPagina(); setR(leggiRotta()); };
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
   return r;
 }
 export function vai(percorso: string, sostituisci = false) {
-  const h = '#/' + percorso.replace(/^\/+/, '');
-  if (sostituisci) history.replaceState(null, '', h);
-  else location.hash = h;
-  if (sostituisci) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  const h = '#/' + pulito(percorso);
+  if (sostituisci) {
+    history.replaceState(history.state, '', h);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  } else location.hash = h;
+}
+/** «←»: la pagina da cui si è arrivati; se si è entrati qui da fuori, il livello sopra. */
+export function indietro(sopra: string) {
+  if (voce.da != null) { history.back(); return; }
+  salgo = pulito(location.hash) !== pulito(sopra);
+  vai(sopra);
+}
+/** La pagina ha finito il suo compito (salvato, unito, scelto): si passa a `percorso` senza lasciarla nella cronologia. */
+export function chiudi(percorso: string) {
+  if (voce.da === pulito(percorso)) history.back();
+  else vai(percorso, true);
+}
+/** Si rinuncia: di nuovo alla pagina di prima, o a `altrimenti` se si è entrati da fuori. */
+export function annullaPagina(altrimenti: string) {
+  if (voce.da != null) history.back();
+  else vai(altrimenti, true);
+}
+/** Un'altra vista della stessa cosa: resta nella cronologia, ma ripassare a quella di prima è tornare indietro. */
+export function cambiaVista(percorso: string) {
+  if (voce.da === pulito(percorso)) history.back();
+  else vai(percorso);
 }
 export const link = (percorso: string) => '#/' + percorso.replace(/^\/+/, '');

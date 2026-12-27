@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Come, Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, anni } from '../../lib/albero/grafo';
 import { candidati, type Ipotesi } from '../../lib/albero/riconosci';
-import { useAlbero, azione, vai, link, erroreAvviso } from './negozio';
+import { useAlbero, azione, link, erroreAvviso, chiudi, annullaPagina, useStatoPagina, useQuandoCambia } from './negozio';
 import { CartaPersona, CampoData, Scelte, Barra, Modale, ScegliPersona } from './ui';
 
 const RUOLI: Record<Come, string> = { padre: 'il padre', madre: 'la madre', figlio: 'un figlio o una figlia', coniuge: 'il marito o la moglie', fratello: 'un fratello o una sorella' };
@@ -43,7 +43,8 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
     return d;
   }, [esistente?.id, rif?.id, come]);
 
-  const [d, setD] = useState<Dati>(iniziali);
+  // guardando la scheda di un suggerimento e tornando indietro si ritrova quello che si era scritto
+  const [d, setD] = useStatoPagina<Dati>(id ? null : 'modulo', iniziali);
   const [okNasc, setOkNasc] = useState(true);
   const [okMorte, setOkMorte] = useState(true);
   const [altroGen, setAltroGen] = useState<string>(altro || '');
@@ -51,7 +52,7 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
   const [conferma, setConferma] = useState(false);
   const [ignorati, setIgnorati] = useState<string[]>([]);
   const [modo, setModo] = useState<'nuova' | 'esistente'>('nuova');
-  useEffect(() => setD(iniziali), [iniziali]);
+  useQuandoCambia(() => setD(iniziali), [iniziali]);
 
   const set = <K extends keyof Dati>(k: K, v: Dati[K]) => setD((o) => ({ ...o, [k]: v }));
 
@@ -78,10 +79,10 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
       if (dati.vivo !== 'no') { dati.morte = ''; dati.morte_q = ''; dati.morte_luogo = ''; }
       if (esistente) {
         await azione({ tipo: 'persona.modifica', id: esistente.id, dati });
-        vai(`p/${esistente.id}`);
+        chiudi(`p/${esistente.id}`);
       } else {
         const r = await azione({ tipo: 'persona.nuova', dati, collega: posto ? { come: posto.come, di: posto.di, altro: altroGen || null } : undefined });
-        vai(`p/${posto ? posto.di : r.id}`);
+        chiudi(`p/${posto ? posto.di : r.id}`);
       }
     } catch (e) {
       erroreAvviso(e);
@@ -94,7 +95,7 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
     if (!posto) return;
     try {
       await azione({ tipo: 'persona.collega', id: x.id, come: posto.come, di: posto.di, altro: altroGen || null });
-      vai(`p/${posto.di}`);
+      chiudi(`p/${posto.di}`);
     } catch (e) { erroreAvviso(e); }
   };
 
@@ -149,7 +150,7 @@ export default function Modulo({ id, come, di, altro }: { id?: string; come?: Co
 
           <div className="ab-azioni">
             <button className="ab-btn pieno grande" disabled={salvando}>{salvando ? 'Salvo…' : 'Salva'}</button>
-            <a className="ab-btn grande" href={link(esistente ? `p/${esistente.id}` : rif ? `p/${rif.id}` : '')}>Annulla</a>
+            <button type="button" className="ab-btn grande" onClick={() => annullaPagina(esistente ? `p/${esistente.id}` : rif ? `p/${rif.id}` : '')}>Annulla</button>
           </div>
         </form>
 
@@ -226,7 +227,7 @@ function SceltaEsistente({ rif, come, coniugiRif, altroGen, setAltroGen, onColle
             <button type="button" className="ab-btn pieno grande" disabled={salvo} onClick={async () => { setSalvo(true); try { await onCollega(scelto); } finally { setSalvo(false); } }}>
               {salvo ? 'Collego…' : `Collega come ${PAROLA[come](F)} di ${rif.nome}`}
             </button>
-            <a className="ab-btn grande" href={link(`p/${rif.id}`)}>Annulla</a>
+            <button type="button" className="ab-btn grande" onClick={() => annullaPagina(`p/${rif.id}`)}>Annulla</button>
           </div>
         </>
       )}

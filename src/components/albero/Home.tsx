@@ -1,7 +1,7 @@
 // Pagina iniziale: una grande casella "cerca una persona", e sotto le strade principali.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAlbero, link } from './negozio';
+import { useEffect, useMemo, useRef } from 'react';
+import { useAlbero, link, useStatoPagina, useQuandoCambia } from './negozio';
 import { CartaPersona, Indice } from './ui';
 import { useNumeroDoppioni } from './Doppioni';
 import { PER_VOLTA, PannelloFiltri, useFiltriAvanzati } from './filtri';
@@ -12,15 +12,15 @@ import { chiaveCognome } from '../../lib/albero/nomi';
 export default function Home() {
   const { grafo: g } = useAlbero();
   const nDoppioni = useNumeroDoppioni();
-  const [q, setQ] = useState('');
+  const [q, setQ] = useStatoPagina('cerca', '');
   // la ricerca avanzata (anni, padre, madre, coniuge): la stessa di «Come siamo parenti?»
-  const fa = useFiltriAvanzati();
+  const fa = useFiltriAvanzati('cerca');
   const { filtri, conFiltri } = fa;
   const nome = q.trim().length >= 2 ? q : '';
   const cerco = !!nome || conFiltri;
   const ris = useMemo(() => (g && cerco ? g.trova(nome, filtri) : []), [g, nome, filtri, cerco]);
-  const [mostrate, setMostrate] = useState(PER_VOLTA);
-  useEffect(() => setMostrate(PER_VOLTA), [nome, filtri]);
+  const [mostrate, setMostrate] = useStatoPagina('mostrate', PER_VOLTA);
+  useQuandoCambia(() => setMostrate(PER_VOLTA), [nome, filtri]);
   const stat = useMemo(() => {
     if (!g) return null;
     const anni = [...g.persone.values()].map((p) => anno(p.nascita)).filter((x): x is number => x != null);
