@@ -10,6 +10,9 @@ const MAX_LARGO = 1270, MAX_ALTO = 2200;
 const MARG = 4; // il disegno ha già il suo margine
 const PT_MM = 72 / 25.4;
 
+/** Quanti mm del foglio vale un'unità del disegno: 0,3 (nomi da 14 punti), o meno se il disegno non ci sta. */
+export const scalaFoglio = (vw: number, vh: number) => Math.min(0.3, (MAX_LARGO - 2 * MARG) / vw, (MAX_ALTO - 2 * MARG) / vh);
+
 /** Il PDF pronto da scaricare. */
 export type PdfPronto = { nome: string; pdf: Blob };
 
@@ -236,88 +239,18 @@ function leggiForme(radice: SVGGraphicsElement) {
 
 // ------------------------------------------------------------------ il PDF
 
-/** Il rettangolo che occupa una forma nel disegno. */
-function ingombro(f: Forma): [number, number, number, number] {
-  if (f.t === 'riquadro') return [f.x, f.y, f.x + f.w, f.y + f.h];
-  if (f.t === 'cerchio') return [f.x - f.r, f.y - f.r, f.x + f.r, f.y + f.r];
-  if (f.t === 'testo') { const w = f.largo || f.testo.length * f.corpo * 0.6; return f.destra ? [f.x - w, f.y - f.corpo, f.x, f.y] : [f.x, f.y - f.corpo, f.x + w, f.y]; }
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (let i = 0; i < f.op.length; i++) {
-    if (typeof f.op[i] !== 'number') continue;
-    const x = f.op[i] as number, y = f.op[++i] as number;
-    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-  }
-  return [x0, y0, x1, y1];
-}
-
-/** Di una linea, solo i tratti che passano tra `a` e `b`: se no ogni parte del foglio la riscriverebbe tutta. */
-function pezzo(op: (string | number)[], a: number, b: number): (string | number)[] {
-  const out: (string | number)[] = [];
-  let x = 0, y = 0, x0 = 0, y0 = 0, staccato = true;
-  for (let i = 0; i < op.length;) {
-    const c = op[i++] as string;
-    if (c === 'M') { x = x0 = op[i++] as number; y = y0 = op[i++] as number; staccato = true; continue; }
-    const punti = c === 'C' ? (op.slice(i, i += 6) as number[]) : c === 'L' ? (op.slice(i, i += 2) as number[]) : [x0, y0];
-    const xs = [x, ...punti.filter((_, j) => j % 2 === 0)];
-    const nx = punti[punti.length - 2], ny = punti[punti.length - 1];
-    if (Math.max(...xs) < a || Math.min(...xs) > b) staccato = true;
-    else {
-      if (staccato) { out.push('M', x, y); staccato = false; }
-      out.push(c === 'C' ? 'C' : 'L', ...punti);
-    }
-    x = nx; y = ny;
-  }
-  return out;
-}
-
-/**
- * Un disegno molto più largo che alto (tutto il paese è largo 20 volte la sua altezza) sul foglio diventerebbe una
- * striscia che i lettori di PDF mostrano tagliata: si divide in parti messe una sotto l'altra, sempre su un foglio solo.
- * I tagli cadono dove non ci sono riquadri. Torna i confini delle parti (da sinistra a destra).
- */
-function tagli(forme: Forma[], vx: number, vw: number, vh: number): number[] {
-  const n = vw / vh > 5 ? Math.round(Math.sqrt(vw / vh / 1.414)) : 1;
-  if (n < 2) return [vx, vx + vw];
-  const occupati: [number, number][] = [];
-  for (const f of forme) if (f.t !== 'percorso') { const b = ingombro(f); occupati.push([b[0] - 2, b[2] + 2]); }
-  occupati.sort((a, b) => a[0] - b[0]);
-  // gli spazi liberi da riquadri e scritte
-  const liberi: [number, number][] = [];
-  let fine = vx;
-  for (const [a, b] of occupati) { if (a > fine) liberi.push([fine, a]); fine = Math.max(fine, b); }
-  const out = [vx];
-  for (let i = 1; i < n; i++) {
-    const meta = vx + (vw * i) / n;
-    let scelto = meta, dist = vw / n / 5;
-    for (const [a, b] of liberi) {
-      const x = Math.min(b, Math.max(a, meta));
-      if (Math.abs(x - meta) < dist) { dist = Math.abs(x - meta); scelto = x === meta ? x : (a + b) / 2; }
-    }
-    out.push(scelto);
-  }
-  out.push(vx + vw);
-  return out;
-}
-
 /** Le forme di un disegno (nel rettangolo vx, vy, vw, vh) su un foglio PDF. */
 export async function scriviPdf(forme: Forma[], titolo: string, vx: number, vy: number, vw: number, vh: number): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const usati = [...new Set(forme.flatMap((f) => (f.t === 'testo' ? [f.carattere] : [])))];
   const dati = await Promise.all(usati.map(datiCarattere));
-  const confini = tagli(forme, vx, vw, vh), parti = confini.length - 1;
-  const largaParte = Math.max(...confini.slice(1).map((x, i) => x - confini[i]));
-  const spazio = parti > 1 ? vh * 0.07 : 0; // tra una parte e l'altra: la riga con il suo numero
-  const altezza = (vh + spazio) * parti;
-  let k = 0.3; // mm per unità del disegno
-  k = Math.min(k, (MAX_LARGO - 2 * MARG) / largaParte, (MAX_ALTO - 2 * MARG) / altezza);
-  const pw = largaParte * k + 2 * MARG, ph = altezza * k + 2 * MARG;
+  const k = scalaFoglio(vw, vh);
+  const pw = vw * k + 2 * MARG, ph = vh * k + 2 * MARG;
   const doc = new jsPDF({ unit: 'mm', format: [pw, ph], orientation: pw >= ph ? 'landscape' : 'portrait', compress: true, floatPrecision: 2 });
   doc.setProperties({ title: titolo });
   usati.forEach((nome, i) => { doc.addFileToVFS(`${nome}.ttf`, dati[i]); doc.addFont(`${nome}.ttf`, nome, 'normal'); });
   const d = doc as any;
-  // spostamento della parte che si sta scrivendo
-  let dx = 0, dy = 0;
-  const X = (x: number) => MARG + (x - dx) * k, Y = (y: number) => MARG + (y - vy + dy) * k;
+  const X = (x: number) => MARG + (x - vx) * k, Y = (y: number) => MARG + (y - vy) * k;
 
   // gli stati del PDF (colori, spessori, trasparenze) si scrivono solo quando cambiano
   let ora: Record<string, string> = {};
@@ -392,52 +325,8 @@ export async function scriviPdf(forme: Forma[], titolo: string, vx: number, vy: 
     }
   };
 
-  if (parti === 1) {
-    dx = vx;
-    for (const f of forme) scrivi(f);
-    chiudi();
-    return doc.output('blob');
-  }
-  const ingombri = forme.map(ingombro);
-  for (let p = 0; p < parti; p++) {
-    const a = confini[p], b = confini[p + 1];
-    dx = a;
-    dy = p * (vh + spazio) + spazio;
-    // il numero della parte
-    d.saveGraphicsState();
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(spazio * 0.45 * k * PT_MM);
-    doc.setTextColor(120, 130, 124);
-    doc.text(`Parte ${p + 1} di ${parti}`, MARG + 12 * k, Y(vy - spazio * 0.3));
-    if (p) { doc.setDrawColor(190, 196, 192); doc.setLineWidth(3 * k); d.line(MARG, Y(vy - spazio * 0.9), pw - MARG, Y(vy - spazio * 0.9)); }
-    d.restoreGraphicsState();
-    ora = {};
-    // le linee si fermano al bordo della parte (e continuano nella successiva); riquadri e scritte stanno interi nella loro
-    let ritaglio = false;
-    const fine = () => { chiudi(); if (ritaglio) { d.restoreGraphicsState(); ritaglio = false; ora = {}; } };
-    for (let i = 0; i < forme.length; i++) {
-      const f = forme[i], g = ingombri[i];
-      if (f.t === 'percorso') {
-        if (g[2] < a || g[0] > b) continue;
-        if (!ritaglio) {
-          chiudi();
-          d.saveGraphicsState();
-          d.rect(X(a), Y(vy), (b - a) * k, vh * k, null);
-          d.clip();
-          d.discardPath();
-          ritaglio = true;
-          ora = {};
-        }
-        scrivi({ ...f, op: pezzo(f.op, a, b) });
-      } else {
-        const m = (g[0] + g[2]) / 2;
-        if (m < a || (m >= b && p < parti - 1)) continue;
-        if (ritaglio) fine();
-        scrivi(f);
-      }
-    }
-    fine();
-  }
+  for (const f of forme) scrivi(f);
+  chiudi();
   return doc.output('blob');
 }
 

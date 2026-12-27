@@ -6,11 +6,11 @@ import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 're
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
 import { useAlbero, link, vai } from './negozio';
 import { CartaPersona, useMostraScelta, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte } from './ui';
-import { pdfDaForme } from './pdf';
+import { pdfDaForme, scalaFoglio } from './pdf';
 import { scaricaGed } from './ged';
 import { useCaratteri, type Nodo } from './disegno';
 import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, type DisegnoIntero } from './intero-disegno';
-import { cerchioDi } from './cerchio';
+import { cerchioDi, strisciaDi } from './cerchio';
 import { usePaese } from './paese';
 import { useTela } from './tela';
 
@@ -74,20 +74,21 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     if (completo && pienoPersona && p) return visibili(g, pienoPersona, p.id, S_, G_);
     return mostrata ? famigliaDi(g, mostrata.id, su, giu, !tutto) : null;
   }, [g, completo, pienoPersona, p?.id, S_, G_, mostrata?.id, su, giu, tutto]);
-  const nodi = useMemo(() => (d ? d.nodi.map((n) => {
+  const nodiDi = (q: DisegnoIntero): Nodo[] => q.nodi.map((n) => {
     if (mostrata && n.id === mostrata.id) return { ...n, centro: true };
     return evid && n.id ? { ...n, ramo: evid.has(n.id), spento: !evid.has(n.id) } : n;
-  }) : []), [d, evid, mostrata?.id]);
-  const lineeEvid = useMemo(() => {
-    if (!d || !evid) return [];
+  });
+  const evidDi = (q: DisegnoIntero) => {
     const out: { d: string; c?: string }[] = [];
-    for (const x of evid) {
+    for (const x of evid ?? []) {
       const px = g!.get(x)!;
-      if (d.lineaFiglio[x] && ((px.padre_id && evid.has(px.padre_id)) || (px.madre_id && evid.has(px.madre_id)))) out.push({ d: d.lineaFiglio[x], c: d.coloreFiglio[x] });
-      for (const { coniuge } of g!.coniugi(px)) if (x < coniuge.id && evid.has(coniuge.id) && d.nozze[[x, coniuge.id].sort().join('|')]) out.push({ d: d.nozze[[x, coniuge.id].sort().join('|')] });
+      if (q.lineaFiglio[x] && ((px.padre_id && evid!.has(px.padre_id)) || (px.madre_id && evid!.has(px.madre_id)))) out.push({ d: q.lineaFiglio[x], c: q.coloreFiglio[x] });
+      for (const { coniuge } of g!.coniugi(px)) if (x < coniuge.id && evid!.has(coniuge.id) && q.nozze[[x, coniuge.id].sort().join('|')]) out.push({ d: q.nozze[[x, coniuge.id].sort().join('|')] });
     }
     return out;
-  }, [d, evid, g]);
+  };
+  const nodi = useMemo(() => (d ? nodiDi(d) : []), [d, evid, mostrata?.id]);
+  const lineeEvid = useMemo(() => (d ? evidDi(d) : []), [d, evid, g]);
   const pz = usePanZoom(() => d);
   const centra = () => {
     const el = pz.ref.current;
@@ -152,7 +153,15 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     centra(); setSel(null);
   }, [vista, d, vecchio]);
   // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
-  const tela = useTela(pz, d && g ? { g, hr: d.hr, nodi, sel, spente: !!evid, archi: [...(d.anelli ?? []).map((a) => ({ d: a, classe: 'anello' })), ...d.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...d.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: lineeEvid.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) } : null, [d, nodi, lineeEvid, sel, g]);
+  const sullaTela = (q: DisegnoIntero, chi: Nodo[], linee: { d: string; c?: string }[]) => ({ g: g!, hr: q.hr, nodi: chi, sel, spente: !!evid, archi: [...(q.anelli ?? []).map((a) => ({ d: a, classe: 'anello' })), ...q.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...q.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: linee.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) });
+  const tela = useTela(pz, d && g ? sullaTela(d, nodi, lineeEvid) : null, [d, nodi, lineeEvid, sel, g]);
+  // il PDF è un foglio solo, da vedere tutto anche sul telefono: se i riquadri verrebbero più piccoli di un terzo
+  // (nomi sotto i 5 punti), l'albero a righe si scrive con i nomi in verticale, che occupa molto meno in larghezza
+  const formePdf = () => {
+    if (!d || !g || d.tondo || scalaFoglio(d.maxX - d.minX, d.maxY - d.minY) >= 0.1) return tela.forme();
+    const q = strisciaDi(g, d);
+    return tela.forme(sullaTela(q, nodiDi(q), evidDi(q)));
+  };
   if (!g) return null;
   if (id && !p) return <p className="ab-vuoto">Persona non trovata.</p>;
   const vaiA = (s: number | null, gg: number | null, t: boolean = tutto, c: boolean = completo) => vai(`intero/${p!.id}?${[s != null ? `su=${s}` : '', gg != null ? `giu=${gg}` : '', t ? 'tutto=1' : '', c ? 'completo=1' : ''].filter(Boolean).join('&')}`, true);
@@ -250,7 +259,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
           </div>
         </div>
       )}
-      <EsportaPdf scarica={() => { const f = tela.forme(); return pdfDaForme(f.forme, titoloPdf, f.vx, f.vy, f.vw, f.vh); }} ged={() => scaricaGed(g!, nodi.map((n) => n.id), titoloPdf)} />
+      <EsportaPdf scarica={() => { const f = formePdf(); return pdfDaForme(f.forme, titoloPdf, f.vx, f.vy, f.vw, f.vh); }} ged={() => scaricaGed(g!, nodi.map((n) => n.id), titoloPdf)} />
     </div>
   );
 }

@@ -387,6 +387,7 @@ export function useTela(pz: PanZoom, x: Disegnato | null, dipende: unknown[]) {
       if (vicino) return vicino;
       return s.persone.find((p) => !p.girata && x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h && (!p.curva || dentroLaForma(p.curva.op, x, y)))?.id ?? null;
     },
-    forme: () => formeDi(stato.current.scena ?? { fasci: [], persone: [], tondo: false }),
+    /** Le forme per il PDF: del disegno mostrato, o di un altro disegno delle stesse persone. */
+    forme: (altro?: Disegnato) => formeDi((altro && pz.ref.current ? scenaDi(pz.ref.current, altro) : stato.current.scena) ?? { fasci: [], persone: [], tondo: false }),
   };
 }
