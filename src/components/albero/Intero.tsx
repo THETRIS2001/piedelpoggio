@@ -222,7 +222,6 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     if (e.pointerType === 'mouse' && !e.buttons) e.currentTarget.style.cursor = tela.personaIn(e.clientX, e.clientY) ? 'pointer' : '';
     else e.currentTarget.style.cursor = '';
   };
-  const generazioni = d.tondo ? 'una generazione per anello, al centro i più vecchi' : 'una generazione per riga';
   const titoloPdf = p && !completo ? `L'albero di ${nomeCompleto(p)}` : 'Le famiglie di Piedelpoggio';
   const scelta = sel ? g.get(sel) : null;
   return (
@@ -233,16 +232,6 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
         {contatori}
       </div>
       {sceltaAlbero}
-      <p className="ab-nota">
-        {completo && p
-          ? <>{nomeCompleto(p)} è nel riquadro scuro; con il bordo colorato {soloRamo ? <>il suo ramo (antenati e discendenti, con mariti e mogli)</> : <>tutta la sua famiglia (antenati, fratelli, zii, cugini, figli, nipoti)</>}, più chiari gli altri. Questo è l'albero di tutto il paese in cui sta {nomeCompleto(p)}: {d.quante} persone, {generazioni}. Con «−» e «+» si cambiano le generazioni evidenziate sopra e sotto. </>
-          : p
-          ? <>{nomeCompleto(p)} è nel riquadro scuro, {soloRamo ? <>solo con il suo ramo: i suoi antenati e i suoi discendenti, con mariti e mogli; senza fratelli, zii e cugini.</> : <>con tutta la sua famiglia: antenati, genitori, fratelli, zii, cugini, figli, nipoti.</>} {pieno && d.quante < pieno.quante ? <>Generazioni mostrate: {S_} sopra e {G_} sotto, solo chi è collegato a {nomeCompleto(p)} da una linea. </> : null}{d.tondo && <>{alCentro ? <>Al centro c'è {nomeCompleto(p)}: gli antenati si aprono verso l'alto, i discendenti verso il basso. </> : <>Ogni anello è una generazione: al centro i più vecchi, verso il bordo i più giovani. </>}</>}Con «−» e «+» si tolgono o si aggiungono generazioni sopra e sotto, una scelta non cambia l'altra. </>
-          : gruppi.length > 1
-            ? <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Nell'albero ci sono {gruppi.length} famiglie che non hanno ancora nessun legame tra loro: ognuna ha il suo albero. Questo ha {d.quante} persone, {generazioni}. </>
-            : <>{mostrata && <>{nomeCompleto(mostrata)} è nel riquadro scuro{evid && evid.size > 1 ? <>; con il bordo colorato chi si vede nel suo albero, più chiari gli altri</> : null}. </>}Tutte le {d.quante} persone, {generazioni}. </>}
-        Ogni coppia raccoglie i suoi figli con una linea del suo colore; chi si è sposato in un'altra famiglia sta accanto al coniuge, collegato ai suoi genitori. Tocca una persona: va lei nel riquadro scuro, con il suo ramo in evidenza (antenati e discendenti, con mariti e mogli). Toccala di nuovo per tornare come prima.
-      </p>
       <div className="ab-tela alta" ref={pz.ref} onClick={tocca} onPointerMove={sopra}>
         <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />
         <CambiaForma />

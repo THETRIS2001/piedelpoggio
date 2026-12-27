@@ -221,15 +221,14 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
   const scelta = sel ? g.get(sel) : null;
   return (
     <div className="ab-par-tela">
-      <div className="ab-vista-t">
-        <p className="ab-nota">In scuro le due persone, in verde il ramo che le unisce{conAlbero && tutto ? '; più chiari gli altri discendenti degli antenati in comune' : ''}. Chi è nominato nella frase ha lo stesso colore qui. Tocca una persona: va lei nel riquadro scuro, con il suo ramo in evidenza. Toccala di nuovo per tornare come prima.</p>
-        {conAlbero && (
+      {conAlbero && (
+        <div className="ab-vista-t">
           <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
             <button className={`ab-btn piccolo${!tutto ? ' pieno' : ''}`} aria-pressed={!tutto} onClick={() => setTutto(false)}>Solo il ramo</button>
             <button className={`ab-btn piccolo${tutto ? ' pieno' : ''}`} aria-pressed={tutto} onClick={() => setTutto(true)}>Tutto l'albero</button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
       <div className="ab-tela" ref={pz.ref} onPointerOver={sopra} onPointerLeave={() => accendi(null)}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>

@@ -477,7 +477,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-altra-strada { margin: .4em 0 .8em; }
 .ab-tipo-par { margin: 0 0 .5em; font: 700 13px/1.3 var(--f-text); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
 .ab-par-tela .ab-vista-t { align-items: center; }
-.ab-par-tela .ab-vista-t .ab-nota { margin: 0; flex: 1 1 100%; }
 .ab-scelta-vista { display: inline-flex; flex-wrap: wrap; gap: 0; margin: 0; padding: 4px; background: color-mix(in srgb, var(--acc) 13%, var(--bg)); }
 .ab-scelta-vista .ab-btn:not(.pieno) { background: none; }
 .ab-scelta-vista .ab-btn:not(.pieno):hover { background: color-mix(in srgb, var(--acc) 24%, var(--bg)); }

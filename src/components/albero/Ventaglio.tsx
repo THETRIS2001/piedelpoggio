@@ -82,9 +82,7 @@ export default function Ventaglio({ id, gen }: { id: string; gen: number }) {
         </div>
       </div>
       <p className="ab-nota">
-        Conosciuti <b>{dati.trovati}</b> antenati su {totale} possibili in {G} generazioni.
-        {dati.ripetuti > 0 && <> <b>{dati.ripetuti}</b> {dati.ripetuti === 1 ? 'compare' : 'compaiono'} più volte (contornati di bianco): vuol dire che dei discendenti si sono sposati tra parenti.</>}
-        {' '}Tocca una persona per mettere in evidenza il suo ramo; tocca uno spicchio grigio per aggiungere chi manca.
+        Conosciuti <b>{dati.trovati}</b> antenati su {totale} possibili in {G} generazioni{dati.ripetuti > 0 && <>; <b>{dati.ripetuti}</b> {dati.ripetuti === 1 ? 'compare' : 'compaiono'} più volte, contornati di bianco</>}.
       </p>
       <div className="ab-tela ventaglio" ref={pz.ref}>
         <svg width="100%" height="100%">
