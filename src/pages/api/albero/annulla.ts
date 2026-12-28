@@ -17,7 +17,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!b.conferma) return json({ anteprima: true, pacchetti: elenco, conflitti: piano.conflitti.length, righe: piano.stato.dopo.size });
     if (b.forza && !admin) throw new ErroreUtente('Solo l\'amministratore può forzare un annullamento.', 403);
     const r = await eseguiAnnulla(ctx.db, piano, ctx.meta, !!b.forza);
-    if (r) dopoScrittura(locals);
+    if (r) dopoScrittura(locals, request, r.uid);
     return json({ ok: true, uid: r?.uid ?? null, annullati: elenco.length, v: await versione(ctx.db) });
   } catch (e) {
     return errore(e);

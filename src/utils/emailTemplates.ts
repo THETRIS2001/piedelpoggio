@@ -389,3 +389,28 @@ export function buildMediaUploadEmail(data: {
 
   return wrapEmail(content, ' ');
 }
+
+// ═══════════════════════════════════════════════
+//  Modifica all'albero genealogico
+// ═══════════════════════════════════════════════
+export function buildAlberoEmail(data: {
+  autore: string;
+  quando: string;
+  riassunto: string;
+  dispositivo?: string;
+}): string {
+  const { autore, quando, riassunto, dispositivo } = data;
+  const content = [
+    heroSection('Albero genealogico modificato', `Modifica fatta da ${autore}`, colors.primary, colors.primaryDark, ''),
+    card(`
+      ${infoRow('Chi', escapeHtml(autore), colors.primary)}
+      ${infoRow('Quando', escapeHtml(quando), colors.accent)}
+      ${dispositivo ? infoRow('Dispositivo', escapeHtml(dispositivo), colors.amber) : ''}
+      ${textBlock('Cosa è cambiato', escapeHtml(riassunto), colors.primary)}
+    `),
+    card(`
+      <tr><td align="center" style="padding:8px 0;"><a href="https://piedelpoggio.org/info/albero" style="color:${colors.primary};font-size:14px;font-weight:700;">Apri l'albero</a></td></tr>
+    `, colors.borderLight),
+  ].join('');
+  return wrapEmail(content, ' ');
+}

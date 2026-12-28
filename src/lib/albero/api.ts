@@ -2,6 +2,7 @@
 
 import { dbDi, json, impronta, ErroreUtente, bucketDi, attendi, copiaGiornaliera } from './server';
 import { richiediAdmin } from '../admin';
+import { avvisaModifica } from './avviso';
 
 export function dispositivo(req: Request): string {
   const ua = req.headers.get('user-agent') || '';
@@ -39,9 +40,11 @@ export function errore(e: any): Response {
   return json({ error: 'Errore del server: riprova tra poco.' }, 500);
 }
 
-export function dopoScrittura(locals: any) {
+export function dopoScrittura(locals: any, req: Request, uid: string | null | undefined) {
   const db = dbDi(locals);
-  if (db) attendi(locals, copiaGiornaliera(db, bucketDi(locals)));
+  if (!db) return;
+  attendi(locals, copiaGiornaliera(db, bucketDi(locals)));
+  if (uid) attendi(locals, avvisaModifica(db, locals, req, uid));
 }
 
 export async function corpo(req: Request): Promise<any> {

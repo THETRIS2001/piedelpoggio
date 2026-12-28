@@ -12,7 +12,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const ctx = await contesto(request, locals, b.autore);
     if (!(await èAdmin(request, locals))) await limita(ctx.db, ctx.meta.ip);
     const r = await esegui(ctx, b);
-    if (r.uid) dopoScrittura(locals);
+    if (r.uid) dopoScrittura(locals, request, r.uid);
     return json({ ok: true, ...r, v: await versione(ctx.db) });
   } catch (e) {
     return errore(e);

@@ -22,7 +22,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (b.azione === 'ripristina') {
       const ctx = await contesto(request, locals, b.autore || 'Amministratore');
       const r = await eseguiRipristino(db, seq, ctx.meta);
-      if (r) dopoScrittura(locals);
+      if (r) dopoScrittura(locals, request, r.uid);
       return json({ ok: true, uid: r?.uid ?? null, v: await versione(db) });
     }
     throw new ErroreUtente('Azione sconosciuta.');

@@ -55,7 +55,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const chi = persone.map((pid) => { const p = st.get('persone', pid)!; return `${p.nome} ${p.cognome}`.trim(); });
     const riassunto = `Caricat${tipo === 'foto' ? 'a una foto' : 'o un documento'}${titolo ? ` «${titolo}»` : ''}${chi.length ? ` di ${chi.slice(0, 4).join(', ')}${chi.length > 4 ? ` e altri ${chi.length - 4}` : ''}` : ''}`;
     const r = await registra(ctx.db, { ...ctx.meta, azione: 'caricamento', riassunto }, st);
-    dopoScrittura(locals);
+    dopoScrittura(locals, request, r?.uid);
     return json({ ok: true, id, uid: r?.uid ?? null, riassunto, v: await versione(ctx.db) });
   } catch (e) {
     return errore(e);
