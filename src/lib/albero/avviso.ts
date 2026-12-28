@@ -27,7 +27,7 @@ export async function avvisaModifica(db: D1Database, locals: any, req: Request, 
       from: 'Albero genealogico <onboarding@resend.dev>',
       to: ['pro.piedelpoggio@gmail.com'],
       subject: `Albero: ${p.autore} · ${p.riassunto}`.replace(/\s+/g, ' ').slice(0, 150),
-      html: buildAlberoEmail(p),
+      html: buildAlberoEmail({ ...p, quando }),
     }),
   });
   if (!r.ok) console.error('Email albero', r.status, await r.text());
