@@ -3,7 +3,7 @@
 # disegni, con le cifre tutte larghe uguali come sulla pagina. Da rifare solo se cambiano caratteri o pesi:
 #   python scripts/caratteri-pdf.py      (richiede fonttools e brotli)
 # Scrive anche scripts/larghezze-caratteri.json: le larghezze delle lettere (con le coppie avvicinate) per misurare le
-# scritte senza browser, nel disegno preparato mentre si pubblica il sito (scripts/disegno-paese.mjs).
+# scritte senza browser, nelle prove di disposizione fatte sul PC.
 import json
 import pathlib
 from fontTools.ttLib import TTFont

@@ -11,7 +11,7 @@ import { scaricaGed } from './ged';
 import { useCaratteri, lungoTarga, type Nodo } from './disegno';
 import { scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { cerchioDi, strisciaDi } from './cerchio';
-import { usePaese, useDisegno, useControlloDisegno } from './paese';import { useTela } from './tela';
+import { usePaese, useDisegno } from './paese';import { useTela } from './tela';
 
 export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 
@@ -60,18 +60,13 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   // Disegno, «è di prima» e che cosa si sta guardando viaggiano insieme, così non si ricentra a metà del cambio.
   const dRighe = completo ? paese.d : dPersona;
   const diPaese = !p || completo;
-  useControlloDisegno(g, 'albero di tutto il paese', diPaese ? gruppo : null, diPaese ? paese.d : null);
-  useControlloDisegno(g, `albero di ${p ? nomeCompleto(p) : ''}`, diPaese ? null : ridotto ?? daFare, diPaese ? null : dPersona);
-  // chi si è chiesto di vedere nel paese può non esserci ancora nel disegno, che si rifà ogni tanto
-  const manca = mostrata && paese.d && !paese.d.nodi.some((n) => n.id === mostrata.id) ? mostrata : null;
   // a cerchio: le stesse persone, con le righe chiuse ad anelli; nel solo ramo di una persona al centro sta lei
   const [forma] = useForma();
   const alCentro = p && !completo && insiemi && (soloRamo || insiemi.ramo.size >= insiemi.tutti.size) ? p.id : null;
   const dOra = useMemo(() => (g && dRighe && forma === 'cerchio' ? cerchioDi(g, dRighe, alCentro) : dRighe), [g, dRighe, forma, alCentro]);
-  const vecchioOra = (!p || completo) && paese.vecchio;
   const chiaveChi = [id, completo, S_, G_, gruppo?.[0], mostrata?.id].join('|'), chiaveVista = `${chiaveChi}|${forma}`;
-  const adesso = useMemo(() => ({ d: dOra, vecchio: vecchioOra, vista: chiaveVista, chi: chiaveChi, disegnata: forma }), [dOra, vecchioOra, chiaveVista]);
-  const { d, vecchio, vista, chi, disegnata } = useDeferredValue(adesso);
+  const adesso = useMemo(() => ({ d: dOra, vista: chiaveVista, chi: chiaveChi, disegnata: forma }), [dOra, chiaveVista]);
+  const { d, vista, chi, disegnata } = useDeferredValue(adesso);
   // in tutto il paese, la famiglia della persona mostrata (chi si vede nel suo «L'albero di …») resta in evidenza
   const evidMostrata = useMemo(() => {
     if (!g) return null;
@@ -148,21 +143,21 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     return true;
   };
   const riprendi = useAlberoLasciato(pz, chi, disegnata, sel, setSel);
-  const inVista = useRef<{ vista: string; chi: string; d: DisegnoIntero; vecchio: boolean } | null>(null);
+  const inVista = useRef<{ vista: string; chi: string; d: DisegnoIntero } | null>(null);
   useLayoutEffect(() => {
     const prima = inVista.current;
-    inVista.current = d ? { vista, chi, d, vecchio } : null;
+    // mentre si ricalcola (d assente) si ricorda il disegno di prima: a calcolo finito si resta dove si guardava
+    if (d) inVista.current = { vista, chi, d };
     if (!d || riprendi(centra)) return;
     if (prima && prima.vista === vista) {
-      if ((prima.vecchio || vecchio) && resta(prima.d, d)) return;
-      if (prima.d.nodi.length === d.nodi.length) return;
+      if (prima.d === d || resta(prima.d, d) || prima.d.nodi.length === d.nodi.length) return;
     }
     // da rami a cerchio a ventaglio (e viceversa) chi si è scelto resta scelto, e lo si inquadra nel nuovo disegno
     if ((!prima || (prima.vista !== vista && prima.chi === chi)) && sel && d.nodi.some((n) => n.id === sel)) { centra(sel); return; }
     // all'apertura si vede tutto l'albero, per intero; solo se si è chiesto di mostrare qualcuno nel paese si va da lui
     if (mostrata) centra(null); else pz.tutto();
     setSel(null);
-  }, [vista, d, vecchio]);
+  }, [vista, d]);
   // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
   const sullaTela = (q: DisegnoIntero, chi: Nodo[], linee: { d: string; c?: string }[]) => ({ g: g!, hr: q.hr, nodi: chi, spente: !!evid, archi: [...(q.anelli ?? []).map((a) => ({ d: a, classe: 'anello' })), ...q.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...q.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: linee.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) });
   const tela = useTela(pz, d && g ? sullaTela(d, nodi, lineeEvid) : null, [d, nodi, lineeEvid, g]);
@@ -210,18 +205,6 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
         </label>
       )
   );
-  if (manca && diPaese) return (
-    <div className="ab-vista">
-      <div className="ab-vista-t">
-        <h2 className="ab-h2">{p ? <>L'albero di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Tutto il paese'}</h2>
-        {sceltaRamo}
-      </div>
-      <div className="ab-vuoto">
-        <p><b>{nomeCompleto(manca)}</b> non è ancora nel disegno di tutto il paese, che viene aggiornato ogni tanto.</p>
-        <a className="ab-btn pieno" href={link(`intero/${manca.id}`)}>Apri l'albero di {nomeCompleto(manca)}</a>
-      </div>
-    </div>
-  );
   if (!d && inCalcolo) return (
     <div className="ab-vista">
       <div className="ab-vista-t">
@@ -240,9 +223,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
         {contatori}
       </div>
       {sceltaAlbero}
-      {paese.avanza > 0
-        ? <Calcolo testo={`Sto disegnando l'albero di ${gruppo.length} persone`} avanza={paese.avanza} />
-        : <p className="ab-carica">Sto scaricando l'albero di {gruppo.length} persone…</p>}
+      <Calcolo testo={`Sto disegnando l'albero di ${gruppo.length} persone`} avanza={paese.avanza} />
     </div>
   );
   if (!d) return <p className="ab-vuoto">Nell'albero non c'è ancora nessuno.</p>;

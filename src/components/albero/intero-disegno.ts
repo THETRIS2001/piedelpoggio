@@ -13,6 +13,8 @@ const SOPRA = 24;  // dal fondo dei genitori alla prima linea dei figli
 const SOTTO = 28;  // dall'ultima linea alla cima dei figli
 const CORSIA = 18; // famiglie le cui linee si sovrapporrebbero vanno ad altezze diverse
 const SALTO = 5;   // raggio del salto di una linea orizzontale sopra una verticale che incrocia
+const PRESTO = 400; // oltre queste persone l'ordine dei rami si sceglie in modo veloce, non provando ogni posto
+const VOLTE = 120;  // quante volte si riordina, nel modo veloce
 /** Inchiostri delle linee: ogni coppia ha il suo colore, due famiglie vicine non hanno mai lo stesso. */
 export const INCHIOSTRI = ['#2f6b4f', '#b0472c', '#2d5a8c', '#97701b', '#7a3d6e', '#1f7a7a', '#5c4a8a', '#8a3b3b'];
 
@@ -554,10 +556,35 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
     // Per fare presto: dopo r si mettono i rami seguenti finché il bordo destro di ogni riga torna uguale a quello della disposizione
     // senza r: da lì in poi tutto è identico (stesse posizioni, stessa larghezza), quindi non si rifà il conto.
     let ord = rami.map((_, i) => i), migliore = accostaRami(ord, Infinity)!;
+    // Negli alberi grandi provare ogni ramo in ogni posto costa troppo (con migliaia di persone più di un'ora):
+    // ogni ramo va invece, tutti insieme, verso la media di chi gli è legato, per un numero fisso di volte, e si tiene
+    // l'ordine venuto meglio contando insieme larghezza e linee. Ci mette pochi secondi.
+    const presto = S.size > PRESTO;
+    if (presto && R > 1 && !passo) {
+      const peso = (0.5 * migliore[0]) / (migliore[1] || 1), voto = (c: number[]) => c[0] + c[1] * peso;
+      let scelto = ord, costoScelto = migliore;
+      const somma = new Float64Array(R), quanti = new Float64Array(R), meta = new Float64Array(R);
+      for (let it = 0; it < VOLTE; it++) {
+        sub(0.04 + 0.95 * (it / VOLTE));
+        somma.fill(0); quanti.fill(0);
+        for (let q = 0; q < legami.length; q += 4) {
+          const i = legami[q], x = legami[q + 1], j = legami[q + 2], y = legami[q + 3];
+          somma[i] += off[j] + y - x; quanti[i]++;
+          somma[j] += off[i] + x - y; quanti[j]++;
+        }
+        // verso la fine i passi si dimezzano, se no l'ordine continua a oscillare
+        const passoVerso = it < (VOLTE * 2) / 3 ? 1 : 0.5;
+        for (let i = 0; i < R; i++) meta[i] = quanti[i] ? off[i] + passoVerso * (somma[i] / quanti[i] - off[i]) : off[i];
+        ord = [...ord].sort((i, j) => meta[i] - meta[j]);
+        const c = accostaRami(ord, Infinity)!;
+        if (voto(c) < voto(costoScelto)) { costoScelto = c; scelto = ord; }
+      }
+      ord = scelto; migliore = costoScelto;
+    }
     const rifFr = new Float64Array((R + 1) * NG), rifOff = new Float64Array(R), rifMin = new Float64Array(R + 1), rifMax = new Float64Array(R + 1);
     const diverso = new Uint8Array(NG);
     let xGiri = 0;
-    for (let giro = 0; giro < 30 && R > 1 && !passo; giro++) {
+    for (let giro = 0; !presto && giro < 30 && R > 1 && !passo; giro++) {
       let cambiato = false;
       for (let i = 0; i < R; i++) {
         // di quanto si è fatto: una scala che tende a 1 man mano che i giri si ripetono (quanti ne servano non si sa prima)
