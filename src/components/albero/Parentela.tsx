@@ -234,7 +234,8 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
     const resta = vistaPrima.current === vista && d.nodi.some((n) => n.id === sel) ? sel : null;
     vistaPrima.current = vista;
     if (d === VUOTO) return;
-    if (!riprendi(centra)) { centra(resta); setSel(resta); }
+    // all'apertura si vede per intero; chi era scelto (cambiando forma) resta inquadrato
+    if (!riprendi(centra)) { if (resta) centra(resta); else pz.tutto(); setSel(resta); }
   }, [d]);
   const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
   const scelta = sel ? g.get(sel) : null;

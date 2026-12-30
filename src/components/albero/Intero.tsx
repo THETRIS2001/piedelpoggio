@@ -154,7 +154,9 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     }
     // da rami a cerchio a ventaglio (e viceversa) chi si è scelto resta scelto, e lo si inquadra nel nuovo disegno
     if ((!prima || (prima.vista !== vista && prima.chi === chi)) && sel && d.nodi.some((n) => n.id === sel)) { centra(sel); return; }
-    centra(null); setSel(null);
+    // all'apertura si vede tutto l'albero, per intero; solo se si è chiesto di mostrare qualcuno nel paese si va da lui
+    if (mostrata) centra(null); else pz.tutto();
+    setSel(null);
   }, [vista, d, vecchio]);
   // il disegno è su una tela (tela.ts): da vicino e da lontano scorre allo stesso modo
   const sullaTela = (q: DisegnoIntero, chi: Nodo[], linee: { d: string; c?: string }[]) => ({ g: g!, hr: q.hr, nodi: chi, spente: !!evid, archi: [...(q.anelli ?? []).map((a) => ({ d: a, classe: 'anello' })), ...q.archi.map((a) => ({ d: a.d, classe: 'fam', colore: a.c })), ...q.coppie.map((c) => ({ d: c, classe: 'coppia' }))], evid: linee.map((l) => ({ d: l.d, classe: l.c ? 'fam' : 'coppia', colore: l.c })) });
@@ -250,7 +252,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       <div className="ab-tela alta" ref={pz.ref} onClick={tocca} onPointerMove={sopra}>
         <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />
         <CambiaForma apriVentaglio={p && apriVentaglio} />
-        <ComandiZoom zoom={pz.zoom} centra={() => centra()} tutto={pz.tutto} />
+        {/* in tutto il paese, senza nessuno scelto, centrare e vedere tutto sarebbero la stessa cosa: resta un pulsante solo */}
+        <ComandiZoom zoom={pz.zoom} centra={p || mostrata || toccato ? () => centra() : undefined} tutto={pz.tutto} />
       </div>
       {scelta && (
         <div className="ab-selezione" ref={riquadroScelto}>

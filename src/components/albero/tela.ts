@@ -256,11 +256,13 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
     if (penna.tratto) { c.strokeStyle = rgba(penna.tratto.colore); c.lineWidth = Math.max(penna.tratto.spessore, 0.35 / t.k); c.setLineDash(penna.tratto.tratteggio); c.stroke(); }
   }
   c.setLineDash([]);
-  // le scritte, solo quando sono grandi abbastanza da leggersi
+  // le scritte, solo quando sono grandi abbastanza da leggersi; negli alberi piccoli anche minuscole, se no i
+  // riquadri visti per intero sul telefono sembrano vuoti
+  const minimo = s.persone.length > 300 ? 2.5 : 0.8;
   let font = '', colore: Colore | null = null;
   for (const p of visibili) {
     for (const q of p.testi) {
-      if (q.corpo * t.k < 2.5) continue;
+      if (q.corpo * t.k < minimo) continue;
       const f = `${q.corpo}px alb-${q.carattere}, sans-serif`;
       if (f !== font) c.font = font = f;
       if (q.colore !== colore) { colore = q.colore; c.fillStyle = rgba(colore); }
@@ -269,7 +271,7 @@ function dipingi(tela: HTMLCanvasElement, s: Scena, t: Vista, w: number, h: numb
     }
     if (!p.curva) continue;
     for (const q of p.curva.lettere) {
-      if (q.corpo * t.k < 2.5 || q.t === ' ') continue;
+      if (q.corpo * t.k < minimo || q.t === ' ') continue;
       const f = `${q.corpo}px alb-${q.carattere}, sans-serif`, co = Math.cos(q.ang) * t.k * dpr, si = Math.sin(q.ang) * t.k * dpr;
       if (f !== font) c.font = font = f;
       if (q.colore !== colore) { colore = q.colore; c.fillStyle = rgba(colore); }
