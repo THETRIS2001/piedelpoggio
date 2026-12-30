@@ -14,9 +14,9 @@ const NX = 146;   // dove finisce il cognome
 const CX = 166;   // centro dei cerchi, da qui partono gli archi
 const SU = 18;    // margine sopra
 
-/** Più archi ci sono, più sono fini e chiari, altrimenti si coprono in una macchia: 2 fittissimi, 1 tanti, 0 pochi. */
-const fitto = (n: number) => (n > 500 ? 2 : n > 80 ? 1 : 0);
-const SPESSORI = [(w: number) => Math.min(10, 1.6 + w * 2), (w: number) => Math.min(5, 0.6 + w * 0.8), (w: number) => Math.min(3, 0.3 + w * 0.35)];
+/** Più archi partono insieme, più sono fini e chiari, altrimenti si coprono in una macchia: 3 tutta la mappa, 0 pochi. */
+const fitto = (n: number) => (n > 500 ? 3 : n > 30 ? 2 : n > 12 ? 1 : 0);
+const SPESSORI = [(w: number) => Math.min(10, 1.6 + w * 2), (w: number) => Math.min(6, 1 + w * 1.1), (w: number) => Math.min(3.5, 0.6 + w * 0.5), (w: number) => Math.min(3, 0.3 + w * 0.35)];
 
 function Arco({ l, acceso, f }: { l: { a: { nome: string }; b: { nome: string }; w: number; d: string }; acceso?: boolean; f: number }) {
   return (

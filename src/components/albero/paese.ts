@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { alberiSeparati, type Grafo } from '../../lib/albero/grafo';
 import { cella, misuraPersone, misureNote, firmaCaratteri } from './disegno';
-import { disponiIntero, disponiInteroMemo, meglioCosto, TUTTI_I_MODI, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
+import { disponiIntero, disponiInteroMemo, chiaveDisegno, disegnoFatto, tieniDisegno, meglioCosto, TUTTI_I_MODI, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 import { testoDati, grafo as grafoAttuale } from './negozio';
 
 /** Da quante persone in su il disegno si prepara in sottofondo. */
@@ -192,10 +192,10 @@ function nuovoLavoratore(): Lavoratore | null {
 }
 
 /** Un lavoro su un worker libero: disegna `gruppo` provando solo i `modi` dati. */
-function lavora(l: Lavoratore, g: Grafo, testo: string, gruppo: string[], modi: ModoFratelli[], avanza: (f: number) => void): { n: number; promessa: Promise<DisegnoIntero> } {
+function lavora(l: Lavoratore, g: Grafo, testo: string, gruppo: string[], modi: ModoFratelli[], avanza: (f: number) => void, chi?: Chi): { n: number; promessa: Promise<DisegnoIntero> } {
   const n = ++numero;
   l.libero = false;
-  l.w.postMessage({ n, v: g.v, testo: g.v !== l.v ? testo : null, gruppo, modi, misure: misureNote() });
+  l.w.postMessage({ n, v: g.v, testo: g.v !== l.v ? testo : null, gruppo, modi, misure: misureNote(), ...chi });
   l.v = g.v;
   return { n, promessa: new Promise((ok, ko) => attese.set(n, { ok, ko, avanza, l })) };
 }
@@ -203,7 +203,10 @@ function lavora(l: Lavoratore, g: Grafo, testo: string, gruppo: string[], modi: 
 /** Un disegno in lavorazione nei worker, che si può annullare (i worker che ci stanno lavorando si fermano). */
 type Lavoro = { promessa: Promise<DisegnoIntero>; annulla: () => void };
 
-function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Lavoro {
+/** Per l'albero di una persona o di una parentela: chi sta in evidenza e la strada da mettere in fila. */
+type Chi = { fuoco: string | null; strada?: string[] };
+
+function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void, chi?: Chi): Lavoro {
   const no = (m: string): Lavoro => ({ promessa: Promise.reject(new Error(m)), annulla: () => {} });
   if (senzaWorker || typeof Worker === 'undefined') return no('niente worker');
   const testo = testoDati();
@@ -217,13 +220,13 @@ function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Lav
   misuraPersone(gruppo.map((id) => g.get(id)!).filter(Boolean), g);
   firmaCaratteri();
   // un solo worker: tutti i modi di fila; se no, un modo a testa
-  const compiti: ModoFratelli[][] = lavoratori.length > 1 ? TUTTI_I_MODI.map((m) => [m]) : [TUTTI_I_MODI];
+  const compiti: ModoFratelli[][] = lavoratori.length > 1 && !chi?.strada ? TUTTI_I_MODI.map((m) => [m]) : [TUTTI_I_MODI];
   const fatto = compiti.map(() => 0);
   const miei: Compito[] = [], mieiN: number[] = [];
   const risultati = compiti.map((modi, i) => new Promise<DisegnoIntero>((ok, ko) => {
     const c: Compito = {
       avvia: (l) => {
-        const { n, promessa } = lavora(l, g, testo, gruppo, modi, (f) => { fatto[i] = f; avanza(fatto.reduce((x, y) => x + y, 0) / fatto.length); });
+        const { n, promessa } = lavora(l, g, testo, gruppo, modi, (f) => { fatto[i] = f; avanza(fatto.reduce((x, y) => x + y, 0) / fatto.length); }, chi);
         mieiN.push(n);
         promessa.then(ok, ko);
       },
@@ -260,6 +263,29 @@ function nelWorker(g: Grafo, gruppo: string[], avanza: (f: number) => void): Lav
 /** Senza worker si disegna sulla pagina, dopo aver lasciato il tempo di mostrare «Sto preparando…». */
 const sulPosto = (g: Grafo, gruppo: string[]) =>
   new Promise<DisegnoIntero>((ok) => setTimeout(() => ok(disponiIntero(g, new Set(gruppo), null)), 50));
+
+/** Fino a tante persone il disegno è immediato e si fa sul posto; oltre, in sottofondo con la barra. */
+const SUBITO = 400;
+
+/** Il disegno di un albero di una persona o di una parentela: `d` è null finché si calcola, `avanza` va da 0 a 1. */
+export function useDisegno(g: Grafo | null, S: Set<string> | null, fuoco: string | null, caratteri: number, strada?: string[]): { d: DisegnoIntero | null; avanza: number } {
+  const k = useMemo(() => (g && S?.size ? chiaveDisegno(g, S, fuoco, undefined, strada) : ''), [g, S, fuoco, strada, caratteri]);
+  const subito = !k || S!.size <= SUBITO || senzaWorker || typeof Worker === 'undefined';
+  const d = !k ? null : subito ? disponiInteroMemo(g!, S!, fuoco, undefined, strada) : disegnoFatto(k) ?? null;
+  const [stato, setStato] = useState({ k: '', avanza: 0 });
+  useEffect(() => {
+    if (!k || d) return;
+    let vivo = true, ultimo = -1;
+    const lavoro = nelWorker(g!, [...S!], (f) => { const n = Math.round(f * 100); if (vivo && n !== ultimo) { ultimo = n; setStato({ k, avanza: f }); } }, { fuoco, strada });
+    lavoro.promessa
+      // senza worker si calcola sulla pagina, dopo aver lasciato il tempo di mostrare la barra
+      .catch((e: Error) => (e?.message === 'annullato' ? Promise.reject(e) : new Promise<DisegnoIntero>((ok) => setTimeout(() => ok(disponiIntero(g!, S!, fuoco, undefined, strada)), 80))))
+      .then((r) => { tieniDisegno(k, r); if (vivo) setStato({ k, avanza: 1 }); })
+      .catch(() => {});
+    return () => { vivo = false; lavoro.annulla(); };
+  }, [k, !d]);
+  return { d, avanza: stato.k === k ? stato.avanza : 0 };
+}
 
 /** C'è un disegno (anche di una versione di prima) da far vedere mentre si prepara quello nuovo. */
 const daMostrare = (gruppo: string[]) => ultimo.has(gruppo[0]) || !!salvatoDi(gruppo);

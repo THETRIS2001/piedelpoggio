@@ -901,13 +901,21 @@ export function famigliaDi(g: Grafo, id: string, su: number | null, giu: number 
 
 /** I disegni già fatti (gli ultimi 24): tornando su un albero già visto non si ricalcola niente. */
 const memo = new Map<string, DisegnoIntero>();
-/** Come disponiIntero, ma se lo stesso disegno è già stato fatto (stessi dati, stesse persone, stessi caratteri) lo riusa. */
-export function disponiInteroMemo(g: Grafo, S: Set<string>, fuoco: string | null, modi?: ModoFratelli[], strada?: string[]): DisegnoIntero {
-  const k = [g.v, firmaCaratteri(), fuoco, modi?.join(',') ?? '', strada?.join(',') ?? '', [...S].sort().join(',')].join('|');
-  let d = memo.get(k);
-  if (d) { memo.delete(k); memo.set(k, d); return d; }
-  d = disponiIntero(g, S, fuoco, modi, strada);
+export const chiaveDisegno = (g: Grafo, S: Set<string>, fuoco: string | null, modi?: ModoFratelli[], strada?: string[]) =>
+  [g.v, firmaCaratteri(), fuoco, modi?.join(',') ?? '', strada?.join(',') ?? '', [...S].sort().join(',')].join('|');
+export function disegnoFatto(k: string): DisegnoIntero | undefined {
+  const d = memo.get(k);
+  if (d) { memo.delete(k); memo.set(k, d); }
+  return d;
+}
+export function tieniDisegno(k: string, d: DisegnoIntero) {
   memo.set(k, d);
   if (memo.size > 24) memo.delete(memo.keys().next().value!);
+}
+/** Come disponiIntero, ma se lo stesso disegno è già stato fatto (stessi dati, stesse persone, stessi caratteri) lo riusa. */
+export function disponiInteroMemo(g: Grafo, S: Set<string>, fuoco: string | null, modi?: ModoFratelli[], strada?: string[]): DisegnoIntero {
+  const k = chiaveDisegno(g, S, fuoco, modi, strada);
+  let d = disegnoFatto(k);
+  if (!d) tieniDisegno(k, (d = disponiIntero(g, S, fuoco, modi, strada)));
   return d;
 }

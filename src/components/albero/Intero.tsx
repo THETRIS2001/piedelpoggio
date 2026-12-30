@@ -5,13 +5,13 @@
 import { useDeferredValue, useLayoutEffect, useMemo, useRef } from 'react';
 import { nomeCompleto, figlioDi, generazioniSopra, alberiSeparati } from '../../lib/albero/grafo';
 import { useAlbero, link, vai, cambiaVista, indirizzoAlbero } from './negozio';
-import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte } from './ui';
+import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte, Calcolo } from './ui';
 import { pdfDaForme, scalaFoglio } from './pdf';
 import { scaricaGed } from './ged';
 import { useCaratteri, lungoTarga, type Nodo } from './disegno';
-import { disponiInteroMemo, scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
+import { scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { cerchioDi, strisciaDi } from './cerchio';
-import { usePaese } from './paese';import { useTela } from './tela';
+import { usePaese, useDisegno } from './paese';import { useTela } from './tela';
 
 export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 
@@ -34,11 +34,9 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   // «Solo il ramo» (la vista di partenza): solo antenati e discendenti diretti; «Tutto l'albero» (?tutto=1): antenati e tutti i loro discendenti (fratelli, zii, cugini…)
   const insiemi = useMemo(() => (g && p ? { tutti: scegliPersone(g, p.id, generazioniSopra(g, p.id), 99), ramo: ramoDi(g, p.id) } : null), [g, p?.id]);
   const soloRamo = !tutto && !!insiemi && insiemi.ramo.size < insiemi.tutti.size;
-  const pienoPersona = useMemo(() => {
-    if (!g || !p || !insiemi) return null;
-    const S = soloRamo ? insiemi.ramo : insiemi.tutti;
-    return S.size ? disponiInteroMemo(g, S, p.id) : null;
-  }, [g, p?.id, insiemi, soloRamo, caratteri]);
+  // gli alberi grandi si calcolano in sottofondo (useDisegno): intanto si vede la barra
+  const daFare = p && insiemi ? (soloRamo ? insiemi.ramo : insiemi.tutti) : null;
+  const primo = useDisegno(g, daFare, p?.id ?? null, caratteri), pienoPersona = primo.d;
   const pieno = p ? pienoPersona : paese.d;
   // Ogni contatore arriva fin dove c'è ancora qualcuno collegato alla persona: quante generazioni sotto si possono
   // vedere dipende da quante se ne vedono sopra (senza i genitori, i nipoti dei fratelli non sono collegati) e viceversa.
@@ -49,11 +47,14 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   }, [g, pieno, p?.id, su, giu]);
   const { S: S_, G: G_, maxSu, maxGiu } = fascia;
   // con meno generazioni si ridisegna solo chi resta collegato: l'albero si stringe attorno alla persona
-  const dPersona = useMemo(() => {
-    if (!g || !pieno || !p) return pieno;
+  const ridotto = useMemo(() => {
+    if (!g || !pieno || !p) return null;
     const vis = visibili(g, pieno, p.id, S_, G_);
-    return vis.size === pieno.quante ? pieno : disponiInteroMemo(g, vis, p.id);
+    return vis.size === pieno.quante ? null : vis;
   }, [pieno, p?.id, S_, G_]);
+  const secondo = useDisegno(g, ridotto, p?.id ?? null, caratteri);
+  const dPersona = ridotto ? secondo.d : pieno;
+  const inCalcolo = p && !completo && !dPersona ? (ridotto ?? daFare)?.size ?? 0 : 0;
   // nella vista «albero completo» si disegna tutto il paese; gli altri pulsanti e i contatori restano quelli della persona
   // Migliaia di persone si mettono nella pagina un po' alla volta (useDeferredValue): intanto la pagina risponde.
   // Disegno, «è di prima» e che cosa si sta guardando viaggiano insieme, così non si ricentra a metà del cambio.
@@ -202,6 +203,16 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
         </label>
       )
   );
+  if (!d && inCalcolo) return (
+    <div className="ab-vista">
+      <div className="ab-vista-t">
+        <h2 className="ab-h2">L'albero di <a href={link(`p/${p!.id}`)}>{nomeCompleto(p!)}</a></h2>
+        {sceltaRamo}
+        {contatori}
+      </div>
+      <Calcolo testo={`Sto calcolando l'albero di ${inCalcolo} persone`} avanza={ridotto ? secondo.avanza : primo.avanza} />
+    </div>
+  );
   if (!d && gruppo && (!p || completo)) return (
     <div className="ab-vista">
       <div className="ab-vista-t">
@@ -210,11 +221,9 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
         {contatori}
       </div>
       {sceltaAlbero}
-      <p className="ab-carica">Sto disegnando l'albero di {gruppo.length} persone…</p>
-      <div className="ab-barra" role="progressbar" aria-label="Avanzamento del disegno" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(paese.avanza * 100)}>
-        <div className="ab-barra-p" style={{ width: `${Math.round(paese.avanza * 100)}%` }} />
-      </div>
-      <p className="ab-nota">{Math.round(paese.avanza * 100)}%</p>
+      {paese.avanza > 0
+        ? <Calcolo testo={`Sto disegnando l'albero di ${gruppo.length} persone`} avanza={paese.avanza} />
+        : <p className="ab-carica">Sto scaricando l'albero di {gruppo.length} persone…</p>}
     </div>
   );
   if (!d) return <p className="ab-vuoto">Nell'albero non c'è ancora nessuno.</p>;

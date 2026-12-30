@@ -5,12 +5,13 @@ import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { parentela, type Relazione, type Pezzo } from '../../lib/albero/parentela';
 import { useAlbero, vai, link, chiudi, useStatoPagina, useQuandoCambia } from './negozio';
-import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, EsportaPdf, TastoCambia } from './ui';
+import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, EsportaPdf, TastoCambia, Calcolo } from './ui';
 import { cerchioDi } from './cerchio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
-import { disponiInteroMemo, scegliPersone, percorsoDi, lineeTra } from './intero-disegno';
+import { scegliPersone, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
+import { useDisegno } from './paese';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
 
 /** I colori delle persone nominate nella frase (le due persone scelte restano scure, come nel disegno). */
@@ -137,6 +138,8 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
   );
 }
 
+const VUOTO: DisegnoIntero = { hr: 0, nodi: [], archi: [], coppie: [], minX: 0, maxX: 1, minY: 0, maxY: 1, quante: 0, lineaFiglio: {}, nozze: {}, coloreFiglio: {}, riga: {}, righeCoppie: {} } as unknown as DisegnoIntero;
+
 /**
  * L'albero della parentela: tutti i discendenti dell'antenato in comune (o solo il ramo), con le due persone
  * in scuro, il ramo che le unisce in colore e il resto più chiaro.
@@ -160,11 +163,13 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
   const daScegliere = conAlbero && diTutti.size > delRamo.size, tutto = daScegliere && chiesto;
   const S = tutto ? diTutti : delRamo;
   // solo il ramo: tutto nell'ordine della strada, da sinistra (prima persona) a destra (seconda)
-  const dRighe = useMemo(() => disponiInteroMemo(g, S, aId, undefined, tutto ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto]);
+  const calcolo = useDisegno(g, S, aId, caratteri, tutto ? undefined : r.percorso);
+  // mentre si calcola in sottofondo il disegno è vuoto: al suo posto si vede la barra
+  const dRighe = calcolo.d ?? VUOTO;
   useMemo(() => misuraNodi(dRighe.nodi, g), [dRighe, g]);
   // a cerchio: l'antenato in comune al centro, i suoi discendenti sugli anelli
   const [forma] = useForma();
-  const d = useMemo(() => (forma === 'cerchio' ? cerchioDi(g, dRighe) : dRighe), [g, dRighe, forma]);
+  const d = useMemo(() => (forma === 'cerchio' && dRighe !== VUOTO ? cerchioDi(g, dRighe) : dRighe), [g, dRighe, forma]);
   // chi si tocca va nel riquadro scuro con il suo ramo in evidenza, come negli altri alberi; se no si vede la strada tra le due persone
   const percorso = useMemo(() => (sel ? percorsoDi(g, d, sel) : null), [g, d, sel]);
   const nodi: Nodo[] = useMemo(() => d.nodi.map((n) => {
@@ -228,6 +233,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
     // da rami a cerchio (e viceversa) chi si è scelto resta scelto
     const resta = vistaPrima.current === vista && d.nodi.some((n) => n.id === sel) ? sel : null;
     vistaPrima.current = vista;
+    if (d === VUOTO) return;
     if (!riprendi(centra)) { centra(resta); setSel(resta); }
   }, [d]);
   const clic = (n: Nodo) => { if (!pz.mosso.current && n.id) setSel(n.id === sel ? null : n.id); };
@@ -242,7 +248,8 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
           </div>
         </div>
       )}
-      <div className="ab-tela" ref={pz.ref} onPointerOver={sopra} onPointerLeave={() => accendi(null)}>
+      {!calcolo.d && <Calcolo testo={`Sto calcolando l'albero di ${S.size} persone`} avanza={calcolo.avanza} />}
+      <div className="ab-tela" hidden={!calcolo.d} ref={pz.ref} onPointerOver={sopra} onPointerLeave={() => accendi(null)}>
         <svg width="100%" height="100%">
           <g transform={`translate(${pz.t.x},${pz.t.y}) scale(${pz.t.k})`}>
             {d.anelli && <g className="ab-archi">{d.anelli.map((a, i) => <path key={i} d={a} className="anello" />)}</g>}

@@ -55,6 +55,13 @@ html.ab-bloccato { overflow: hidden; }
 .ab-carica { color: var(--tenue); font-style: italic; }
 .ab-barra { height: 10px; max-width: 420px; margin: .6em 0 .3em; border-radius: 5px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; }
 .ab-barra-p { height: 100%; background: var(--acc); border-radius: 5px; transition: width .25s linear; }
+/* mentre calcola, le righe scorrono: si vede che la pagina non è ferma anche se il numero resta uguale un momento */
+.ab-calcolo { margin: 1.4em 0; }
+.ab-calcolo .ab-barra { height: 16px; border-radius: 8px; }
+.ab-calcolo .ab-barra-p { border-radius: 8px; background: repeating-linear-gradient(45deg, rgb(255 255 255 / .35) 0 8px, transparent 8px 16px) 0 0 / 22.63px 22.63px var(--acc); animation: ab-scorre .7s linear infinite; }
+.ab-calcolo .ab-perc { font: 800 34px/1.1 var(--f-display); margin: .2em 0; }
+@keyframes ab-scorre { to { background-position: 22.63px 0; } }
+@media (prefers-reduced-motion: reduce) { .ab-calcolo .ab-barra-p { animation: none; } }
 .ab-sez { margin: 2.6em 0 0; }
 .ab-sez.prima { margin-top: 1.4em; }
 .ab-ruolo { font-style: italic; font-size: .9em; color: var(--tenue); }
@@ -439,10 +446,9 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-mappa svg { width: min(100%, 480px); height: auto; overflow: visible; }
 .ab-mappa .legame { fill: none; stroke: color-mix(in srgb, var(--ink) 38%, transparent); stroke-linecap: round; }
 .ab-mappa .legame.acceso { stroke: var(--acc); }
-.ab-mappa .legame.f1 { stroke: color-mix(in srgb, var(--ink) 24%, transparent); }
-.ab-mappa .legame.f2 { stroke: color-mix(in srgb, var(--ink) 12%, transparent); }
-.ab-mappa .legame.acceso.f1 { stroke: color-mix(in srgb, var(--acc) 62%, transparent); }
-.ab-mappa .legame.acceso.f2 { stroke: color-mix(in srgb, var(--acc) 40%, transparent); }
+.ab-mappa .legame.f3 { stroke: color-mix(in srgb, var(--ink) 12%, transparent); }
+.ab-mappa .legame.acceso.f1 { stroke: color-mix(in srgb, var(--acc) 72%, transparent); }
+.ab-mappa .legame.acceso.f2 { stroke: color-mix(in srgb, var(--acc) 55%, transparent); }
 .ab-mappa .fam { cursor: pointer; outline: none; }
 .ab-mappa .fam .zona { fill: transparent; }
 .ab-mappa .fam:hover .zona, .ab-mappa .fam:focus-visible .zona { fill: color-mix(in srgb, var(--ink) 6%, transparent); }

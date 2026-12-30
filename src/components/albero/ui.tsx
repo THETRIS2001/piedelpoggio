@@ -376,6 +376,21 @@ export function CambiaForma({ ventaglio = false, apriVentaglio }: { ventaglio?: 
   );
 }
 
+/** Il posto del disegno mentre si calcola: percentuale grande e barra in movimento. */
+export function Calcolo({ testo, avanza }: { testo: string; avanza: number }) {
+  const n = Math.round(avanza * 100);
+  return (
+    <div className="ab-calcolo" role="status">
+      <p className="ab-carica">{testo}…</p>
+      <p className="ab-perc">{n}%</p>
+      <div className="ab-barra" role="progressbar" aria-label="Avanzamento del calcolo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={n}>
+        <div className="ab-barra-p" style={{ width: `${Math.max(6, n)}%` }} />
+      </div>
+      <p className="ab-nota">Sta calcolando: su un telefono può volerci anche un minuto.</p>
+    </div>
+  );
+}
+
 export function ComandiZoom({ zoom, centra, tutto }: { zoom: (f: number) => void; centra: () => void; tutto: () => void }) {
   return (
     <div className="ab-zoom" role="group" aria-label="Ingrandimento">
