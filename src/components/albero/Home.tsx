@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useAlbero, link, useStatoPagina, useQuandoCambia } from './negozio';
 import { CartaPersona, Indice } from './ui';
-import { useNumeroDoppioni } from './Doppioni';
 import { PER_VOLTA, PannelloFiltri, useFiltriAvanzati } from './filtri';
 import { figlioDi } from '../../lib/albero/grafo';
 import { anno } from '../../lib/albero/date';
@@ -11,7 +10,6 @@ import { chiaveCognome } from '../../lib/albero/nomi';
 
 export default function Home() {
   const { grafo: g } = useAlbero();
-  const nDoppioni = useNumeroDoppioni();
   const [q, setQ] = useStatoPagina('cerca', '');
   // la ricerca avanzata (anni, padre, madre, coniuge): la stessa di «Come siamo parenti?»
   const fa = useFiltriAvanzati('cerca');
@@ -78,7 +76,6 @@ export default function Home() {
           <div className="ab-indice-fare">
             <Indice etichetta="Da fare" voci={[
               { testo: 'Aggiungi una persona', icona: 'aggiungi', href: link('nuova'), dopo: '+', evidente: true },
-              ...(nDoppioni ? [{ testo: 'Doppioni da controllare', icona: 'doppioni' as const, href: link('doppioni'), dopo: String(nDoppioni) }] : []),
             ]} />
           </div>
           </div>

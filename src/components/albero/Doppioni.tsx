@@ -6,15 +6,10 @@ import { CAMPI_PERSONA_MODIFICABILI, ETICHETTE_CAMPI } from '../../lib/albero/ti
 import { nomeCompleto, figlioDi, anni, type Grafo } from '../../lib/albero/grafo';
 import { scriviData } from '../../lib/albero/date';
 import { tuttiIDoppioni, confronta, ipotesiDa, type Coppia } from '../../lib/albero/riconosci';
-import { useAlbero, azione, link, vai, erroreAvviso, chiudi, useStatoPagina } from './negozio';
+import { useAlbero, azione, link, vai, erroreAvviso, chiudi, annullaPagina, useStatoPagina } from './negozio';
 import { CartaPersona, Barra, Modale } from './ui';
 
-/** Quanti possibili doppioni ci sono (per mostrare la voce nel menu solo se servono). */
-export function useNumeroDoppioni(): number {
-  const { grafo: g } = useAlbero();
-  return useMemo(() => (g ? tuttiIDoppioni(g).length : 0), [g]);
-}
-
+// La pagina non ha voci nel menu: si apre solo scrivendo il suo indirizzo (…/albero#/doppioni).
 export function Doppioni() {
   const { grafo: g } = useAlbero();
   const [quanti, setQuanti] = useStatoPagina('quanti', 25);
@@ -90,7 +85,7 @@ export function Unisci({ a, b }: { a: string; b: string }) {
     );
   }
   const P1 = g.get(a), P2 = g.get(b);
-  if (!P1 || !P2) return <p className="ab-vuoto">Una delle due schede non c'è più (forse è già stata unita). <a href={link('doppioni')}>Torna ai doppioni</a></p>;
+  if (!P1 || !P2) return <p className="ab-vuoto">Una delle due schede non c'è più (forse è già stata unita). <a href={link('')}>Torna all'albero</a></p>;
   // si tiene la scheda con più parenti collegati, salvo scelta diversa
   const peso = (p: Persona) => g.figli(p).length + g.coniugi(p).length + g.genitori(p).length + (g.mediaDi.get(p.id)?.length || 0);
   const primaTieni = peso(P1) >= peso(P2);
@@ -156,7 +151,7 @@ export function Unisci({ a, b }: { a: string; b: string }) {
       <p className="ab-nota">Unendo: i dati mancanti in una scheda vengono presi dall'altra; figli ({figliDopo}), matrimoni e foto passano tutti alla scheda che resta. Si può annullare in qualsiasi momento.</p>
       <div className="ab-azioni">
         <button className="ab-btn pieno grande" disabled={salvo || !!impossibile} onClick={unisci}>{salvo ? 'Unisco…' : 'Sì, sono la stessa persona: unisci'}</button>
-        <button className="ab-btn grande" onClick={async () => { try { await azione({ tipo: 'decisione.diverse', a: tieni.id, b: togli.id }); chiudi('doppioni'); } catch (e) { erroreAvviso(e); } }}>No, sono persone diverse</button>
+        <button className="ab-btn grande" onClick={async () => { try { await azione({ tipo: 'decisione.diverse', a: tieni.id, b: togli.id }); annullaPagina(`p/${tieni.id}`); } catch (e) { erroreAvviso(e); } }}>No, sono persone diverse</button>
       </div>
     </div>
   );

@@ -42,7 +42,7 @@ function livelloSopra(g: Grafo, parti: string[], q: URLSearchParams): [string, s
   const inizio: [string, string] = ['', "Inizio dell'albero"];
   const scheda = (id?: string | null): [string, string] => { const p = id ? g.get(id) : undefined; return p ? [`p/${p.id}`, nomeCompleto(p)] : inizio; };
   if (p0 === 'famiglia') return ['famiglie', 'Le famiglie'];
-  if (p0 === 'unisci') return ['doppioni', 'I doppioni'];
+  if (p0 === 'unisci') return scheda(p1);
   if (p0 === 'nuova') return scheda(q.get('di'));
   if (['modifica', 'albero', 'ventaglio', 'stampa', 'intero'].includes(p0 || '') && p1) return scheda(p1);
   // tutto il paese aperto su una persona: si torna al suo albero
