@@ -143,20 +143,24 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
  */
 function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r: Relazione; aId: string; bId: string; colori: Colori; acceso: string | null; accendi: (id: string | null) => void }) {
   const caratteri = useCaratteri();
-  const [tutto, setTutto] = useStatoPagina('parentela-tutto', false);
+  const [chiesto, setTutto] = useStatoPagina('parentela-tutto', false);
   const [sel, setSel] = useState<string | null>(null);
   const riquadroScelto = useMostraScelta(sel);
   const ramo = useMemo(() => new Set([...r.percorso, ...r.comuni]), [r]);
   const conAlbero = r.comuni.length > 0;
-  const S = useMemo(() => {
+  const [delRamo, diTutti] = useMemo(() => {
     const s = new Set<string>(ramo);
     // i coniugi di chi sta sul ramo: le coppie restano unite
     for (const x of ramo) for (const { coniuge } of g.coniugi(g.get(x)!)) s.add(coniuge.id);
-    if (tutto && conAlbero) for (const c of r.comuni) for (const x of scegliPersone(g, c, 0)) s.add(x);
-    return s;
-  }, [g, ramo, tutto, conAlbero, r.comuni]);
+    const t = new Set(s);
+    for (const c of r.comuni) for (const x of scegliPersone(g, c, 0)) t.add(x);
+    return [s, t];
+  }, [g, ramo, r.comuni]);
+  // se il ramo è già tutto l'albero (due fratelli senza altri parenti sotto) non c'è niente da scegliere
+  const daScegliere = conAlbero && diTutti.size > delRamo.size, tutto = daScegliere && chiesto;
+  const S = tutto ? diTutti : delRamo;
   // solo il ramo: tutto nell'ordine della strada, da sinistra (prima persona) a destra (seconda)
-  const dRighe = useMemo(() => disponiInteroMemo(g, S, aId, undefined, tutto && conAlbero ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto, conAlbero]);
+  const dRighe = useMemo(() => disponiInteroMemo(g, S, aId, undefined, tutto ? undefined : r.percorso), [g, S, aId, caratteri, r, tutto]);
   useMemo(() => misuraNodi(dRighe.nodi, g), [dRighe, g]);
   // a cerchio: l'antenato in comune al centro, i suoi discendenti sugli anelli
   const [forma] = useForma();
@@ -230,7 +234,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
   const scelta = sel ? g.get(sel) : null;
   return (
     <div className="ab-par-tela">
-      {conAlbero && (
+      {daScegliere && (
         <div className="ab-vista-t">
           <div className="ab-azioni ab-scelta-vista" role="group" aria-label="Cosa mostrare">
             <button className={`ab-btn piccolo${!tutto ? ' pieno' : ''}`} aria-pressed={!tutto} onClick={() => setTutto(false)}>Solo il ramo</button>
@@ -255,7 +259,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
           </g>
         </svg>
         <CambiaForma />
-        <ComandiZoom zoom={pz.zoom} centra={() => centra()} />
+        <ComandiZoom zoom={pz.zoom} centra={() => centra()} tutto={pz.tutto} />
       </div>
       {scelta && (
         <div className="ab-selezione" ref={riquadroScelto}>

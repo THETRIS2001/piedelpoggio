@@ -100,7 +100,7 @@ export default function Ventaglio({ id, su, giu, tutto, completo, sel, setSel, a
           </g>
         </svg>
         <CambiaForma ventaglio apriVentaglio={apriVentaglio} />
-        <ComandiZoom zoom={pz.zoom} centra={centra} />
+        <ComandiZoom zoom={pz.zoom} centra={centra} tutto={pz.tutto} />
       </div>
       {scelta && (
         <div className="ab-selezione" ref={riquadroScelto}>

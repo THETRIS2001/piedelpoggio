@@ -241,7 +241,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
       <div className="ab-tela alta" ref={pz.ref} onClick={tocca} onPointerMove={sopra}>
         <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />
         <CambiaForma apriVentaglio={p && apriVentaglio} />
-        <ComandiZoom zoom={pz.zoom} centra={() => centra()} />
+        <ComandiZoom zoom={pz.zoom} centra={() => centra()} tutto={pz.tutto} />
       </div>
       {scelta && (
         <div className="ab-selezione" ref={riquadroScelto}>

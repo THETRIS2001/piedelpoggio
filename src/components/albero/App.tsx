@@ -148,7 +148,18 @@ export default function App() {
     <div className="alb" ref={radice} onClickCapture={fermaSeGiaQui}>
       {g && vista.type !== Home && (() => {
         const [sopra, nomeSopra] = livelloSopra(g, rotta.parti, rotta.q);
-        return <a className="ab-torna" href={link(rotta.da ?? sopra)} onClick={(e) => { if (altraScheda(e)) return; e.preventDefault(); indietro(sopra); }}>← {rotta.da != null ? nomePagina(g, rotta.da) : nomeSopra}</a>;
+        return (
+          <div className="ab-cima">
+            <a className="ab-torna" href={link(rotta.da ?? sopra)} onClick={(e) => { if (altraScheda(e)) return; e.preventDefault(); indietro(sopra); }}>← {rotta.da != null ? nomePagina(g, rotta.da) : nomeSopra}</a>
+            {/* se la freccia porta già all'inizio, il pulsante sarebbe un doppione */}
+            {(rotta.da ?? sopra) !== '' && (
+              <a className="ab-casa" href={link('')} title="Pagina principale dell'albero">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10" /></svg>
+                Inizio
+              </a>
+            )}
+          </div>
+        );
       })()}
       <div className="ab-corpo">{vista}</div>
       <Avvisi />

@@ -13,7 +13,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 
 const SITO = 'https://piedelpoggio.org';
 const FILE = 'data/albero-paese.json';
-const LIMITE = 9 * 60_000; // oltre, si pubblica senza (Cloudflare ferma le pubblicazioni dopo 20 minuti)
+const LIMITE = Number(process.env.ALBERO_LIMITE) || 9 * 60_000; // oltre, si pubblica senza (Cloudflare ferma le pubblicazioni dopo 20 minuti)
 const PROVA = 'Abcdefghijklmnopqrstuvwxyz 0123456789'; // la stessa scritta di prova di disegno.tsx
 
 // ------------------------------------------------------------------ in un thread: un modo di disporre i fratelli
@@ -98,6 +98,10 @@ export async function preparaDisegnoPaese(dist, dire = console.log) {
         return;
       }
     } catch { /* non c'è ancora */ }
+
+    // oltre questo numero il calcolo non sta nei tempi della pubblicazione: si usa il disegno fatto sul PC e
+    // tenuto in public/data (lo copia Astro). Per rifarlo:  node scripts/disegno-paese-a-mano.mjs
+    if (process.env.CF_PAGES && gruppo.length > 6000) { dire(`disegno del paese: ${gruppo.length} persone, si usa quello fatto a mano`); return; }
 
     const larghezza = await misuratore();
     const misure = new Map();

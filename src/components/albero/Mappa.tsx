@@ -14,6 +14,18 @@ const NX = 146;   // dove finisce il cognome
 const CX = 166;   // centro dei cerchi, da qui partono gli archi
 const SU = 18;    // margine sopra
 
+/** Più archi ci sono, più sono fini e chiari, altrimenti si coprono in una macchia: 2 fittissimi, 1 tanti, 0 pochi. */
+const fitto = (n: number) => (n > 500 ? 2 : n > 80 ? 1 : 0);
+const SPESSORI = [(w: number) => Math.min(10, 1.6 + w * 2), (w: number) => Math.min(5, 0.6 + w * 0.8), (w: number) => Math.min(3, 0.3 + w * 0.35)];
+
+function Arco({ l, acceso, f }: { l: { a: { nome: string }; b: { nome: string }; w: number; d: string }; acceso?: boolean; f: number }) {
+  return (
+    <path d={l.d} className={`legame f${f}${acceso ? ' acceso' : ''}`} style={{ strokeWidth: SPESSORI[f](l.w) }}>
+      <title>{`${l.a.nome} e ${l.b.nome}: ${l.w} ${l.w === 1 ? 'matrimonio' : 'matrimoni'}`}</title>
+    </path>
+  );
+}
+
 export default function Mappa() {
   const { grafo: g } = useAlbero();
   const fam = useFamiglie();
@@ -61,6 +73,11 @@ export default function Mappa() {
     const larghezza = CX + Math.max(40, ...archi.map((x) => x.largo * 0.75)) + 24;
     return { nodi, archi, stesse, larghezza, altezza: SU * 2 + nodi.length * RH };
   }, [g, fam]);
+  // tutti gli archi si disegnano una volta sola: scegliendo una famiglia si nascondono e si disegnano solo i suoi,
+  // senza ritoccarli uno per uno (con centinaia di matrimoni il telefono si bloccava)
+  const tutti = useMemo(() => dati?.archi.map((l, i) => <Arco key={i} l={l} f={fitto(dati.archi.length)} />), [dati]);
+  const suoi = useMemo(() => (sel ? dati?.archi.filter((l) => l.a.chiave === sel || l.b.chiave === sel) : undefined), [dati, sel]);
+  const vicini = useMemo(() => new Set(suoi?.flatMap((l) => [l.a.chiave, l.b.chiave])), [suoi]);
   if (!g || !dati) return null;
   const nome = (k: string) => dati.nodi.find((x) => x.chiave === k)?.nome || k;
   const elenco = dati.archi.slice().sort((a, b) => b.w - a.w);
@@ -69,20 +86,19 @@ export default function Mappa() {
   return (
     <div className="ab-vista">
       <h2 className="ab-h2">Come si sono unite le famiglie</h2>
-      <p className="ab-nota">Un cognome per riga, con il numero di persone. Ogni arco è un matrimonio tra due famiglie, più spesso se i matrimoni sono di più. Tocca un cognome per vedere solo i suoi, toccalo di nuovo per aprire la famiglia.</p>
+      <p className="ab-nota">Un cognome per riga, con il numero di persone. Ogni arco è un matrimonio tra due famiglie, più spesso se i matrimoni sono di più.</p>
+      <p className="ab-invito">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V4.8a1.6 1.6 0 0 1 3.2 0v5.4l5.3 1.1a2 2 0 0 1 1.5 2.3l-.9 5.200a2.6 2.6 0 0 1-2.6 2.2h-4.2a2.6 2.6 0 0 1-2.1-1.1L5.300 14.8a1.600 1.600 0 0 1 2.4-2.1z" /></svg>
+        <span><b>Tocca un cognome qui sotto</b> per vedere solo i suoi matrimoni. Toccalo di nuovo per aprire la famiglia.</span>
+        <svg className="giu" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.5 12.500 12 19l6.5-6.500" /></svg>
+      </p>
       {!dati.nodi.length ? <p className="ab-vuoto">Ancora nessuna famiglia.</p> : (
         <div className="ab-mappa" ref={tela}>
           <svg viewBox={`0 0 ${dati.larghezza} ${dati.altezza}`} role="img" aria-label="Mappa dei matrimoni tra le famiglie del paese">
-            {dati.archi.map((l, i) => {
-              const accesa = !sel || l.a.chiave === sel || l.b.chiave === sel;
-              return (
-                <path key={i} d={l.d} className={`legame${accesa ? '' : ' spento'}${sel && accesa ? ' acceso' : ''}`} style={{ strokeWidth: Math.min(10, 1.6 + l.w * 2) }}>
-                  <title>{`${l.a.nome} e ${l.b.nome}: ${l.w} ${l.w === 1 ? 'matrimonio' : 'matrimoni'}`}</title>
-                </path>
-              );
-            })}
+            <g style={sel ? { display: 'none' } : undefined}>{tutti}</g>
+            {suoi && <g>{suoi.map((l, i) => <Arco key={i} l={l} acceso f={fitto(suoi.length)} />)}</g>}
             {dati.nodi.map((x) => (
-              <g key={x.chiave} className={`fam${sel && sel !== x.chiave ? ' spento' : ''}${sel === x.chiave ? ' sel' : ''}`}
+              <g key={x.chiave} className={`fam${sel && sel !== x.chiave && !vicini.has(x.chiave) ? ' spento' : ''}${sel === x.chiave ? ' sel' : ''}`}
                 onClick={() => tocca(x.chiave)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocca(x.chiave); } }}
                 role="button" tabIndex={0} aria-label={`${x.nome}, ${x.persone.length} persone`}>
                 <rect className="zona" x={0} y={x.y - RH / 2} width={CX + 16} height={RH} />
@@ -91,7 +107,13 @@ export default function Mappa() {
               </g>
             ))}
           </svg>
-          {sel && <button className="ab-btn piccolo" onClick={() => setSel(null)}>Mostra tutte le famiglie</button>}
+          {sel && (
+            // resta in basso mentre si scorre: l'elenco è lungo
+            <div className="ab-mappa-barra">
+              <a className="ab-btn piccolo pieno" href={link(`famiglia/${encodeURIComponent(sel)}`)}>Apri la famiglia {nome(sel)} →</a>
+              <button type="button" className="ab-btn piccolo" onClick={() => setSel(null)}>Mostra tutte</button>
+            </div>
+          )}
         </div>
       )}
       {dati.nodi.length > 0 && <EsportaPdf scarica={() => pdfDaSvg(tela.current!.querySelector('svg')!, 'Come si sono unite le famiglie di Piedelpoggio')} ged={() => scaricaGed(g!, g!.persone.keys(), 'Le famiglie di Piedelpoggio')} />}

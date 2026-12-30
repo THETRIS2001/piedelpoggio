@@ -317,8 +317,21 @@ export function usePanZoom(riquadro?: () => Riquadro | null) {
     const w = el?.clientWidth || 600, h = el?.clientHeight || 400;
     setT((o) => ingrandisci(o, o.k * f, w / 2, h / 2));
   };
+  /** Tutto il disegno dentro lo schermo, per largo e per alto, sotto il pulsante «Rami / Cerchio». */
+  const tutto = () => {
+    const el = ref.current;
+    let r = misura.current?.() ?? null;
+    if (!r) {
+      const b = el?.querySelector<SVGGElement>(':scope > svg > g')?.getBBox();
+      if (b?.width) r = { minX: b.x, maxX: b.x + b.width, minY: b.y, maxY: b.y + b.height };
+    }
+    if (!el || !r) return;
+    const w = el.clientWidth, h = el.clientHeight - ALTO_FORMA;
+    const k = Math.min(1, (w - 24) / (r.maxX - r.minX || 1), (h - 24) / (r.maxY - r.minY || 1));
+    setT({ k, x: w / 2 - ((r.minX + r.maxX) / 2) * k, y: ALTO_FORMA + h / 2 - ((r.minY + r.maxY) / 2) * k });
+  };
   // `t` si legge sempre aggiornato, anche se la pagina non si è ridisegnata
-  return { ref, get t() { return tRef.current; }, setT, zoom, mosso, ascolta };
+  return { ref, get t() { return tRef.current; }, setT, zoom, tutto, mosso, ascolta };
 }
 
 /** Tornando a un albero già visto lo si ritrova com'era: stesso punto, stesso ingrandimento, stessa persona scelta. */
@@ -363,7 +376,7 @@ export function CambiaForma({ ventaglio = false, apriVentaglio }: { ventaglio?: 
   );
 }
 
-export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centra: () => void }) {
+export function ComandiZoom({ zoom, centra, tutto }: { zoom: (f: number) => void; centra: () => void; tutto: () => void }) {
   return (
     <div className="ab-zoom" role="group" aria-label="Ingrandimento">
       <button type="button" onClick={() => zoom(1.3)} aria-label="Ingrandisci" title="Ingrandisci">
@@ -374,6 +387,9 @@ export function ComandiZoom({ zoom, centra }: { zoom: (f: number) => void; centr
       </button>
       <button type="button" onClick={centra} aria-label="Rimetti al centro" title="Rimetti al centro">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
+      </button>
+      <button type="button" onClick={tutto} aria-label="Vedi tutto l'albero" title="Vedi tutto l'albero">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" /><path d="M8 9h8v6H8z" /></svg>
       </button>
     </div>
   );

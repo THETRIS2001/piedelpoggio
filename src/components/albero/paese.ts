@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { alberiSeparati, type Grafo } from '../../lib/albero/grafo';
-import { misuraPersone, misureNote, firmaCaratteri } from './disegno';
+import { cella, misuraPersone, misureNote, firmaCaratteri } from './disegno';
 import { disponiIntero, disponiInteroMemo, meglioCosto, TUTTI_I_MODI, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 import { testoDati, grafo as grafoAttuale } from './negozio';
 
@@ -36,7 +36,14 @@ const ascolta = new Set<() => void>();
 const cambiato = () => { versione++; ascolta.forEach((f) => f()); };
 
 const chiaveDi = (g: Grafo, gruppo: string[]) => `${g.v}|${firmaCaratteri()}|${gruppo.length}|${gruppo[0]}`;
-const conPersone = (g: Grafo, d: DisegnoIntero): DisegnoIntero => ({ ...d, nodi: d.nodi.map((n) => ({ ...n, p: n.id ? g.get(n.id) : undefined })) });
+/** Le persone di adesso nei riquadri di un disegno salvato. Se intanto a qualcuno si è aggiunta una data o un nome
+ *  più lungo, il suo riquadro cresce: le scritte non escono mai. */
+const conPersone = (g: Grafo, d: DisegnoIntero): DisegnoIntero => ({ ...d, nodi: d.nodi.map((n) => {
+  const p = n.id ? g.get(n.id) : undefined;
+  if (!p || n.tondo || n.curva) return { ...n, p };
+  const c = cella(p, g, n.coniuge);
+  return { ...n, p, w: Math.max(n.w ?? c.w, c.w), h: Math.max(n.h ?? c.h, c.h) };
+}) });
 
 function ricorda(k: string, gruppo: string[], d: DisegnoIntero) {
   pronti.set(k, d);
