@@ -281,6 +281,21 @@ export function disponi(g: Grafo, rootId: string, su: number, giu: number, segna
   return { nodi, archi, minX: minX - 20, maxX: maxX + 20, minY: minY - H / 2 - 20, maxY: maxY + H / 2 + 20, troppi };
 }
 
+/**
+ * Il pulsante che centra, in tutti gli alberi: la persona sta nel mezzo dello spazio w × h (che comincia a `alto` dal
+ * bordo di sopra). I suoi (`famiglia`) le stanno intorno tutti, se i nomi restano leggibili; se no si guarda da vicino lei.
+ */
+export function vistaPersona(f: Nodo, famiglia: Nodo[], hr: number, w: number, h: number, alto: number): { k: number; x: number; y: number } {
+  // il mezzo del suo riquadro; nel cerchio, quello della sua targa
+  const o = f.tondo, [da, a] = o ? lungoTarga(o, true) : [0, 0];
+  const cx = f.x + (o ? (Math.cos(o.ang) * (da + a)) / 2 : 0), cy = o ? f.y + (Math.sin(o.ang) * (da + a)) / 2 : f.y - hr / 2 + (f.h ?? hr) / 2;
+  // fin dove arrivano i suoi da lei, a destra o a sinistra, sopra o sotto
+  const mx = Math.max((f.w ?? 0) / 2, ...famiglia.map((n) => Math.abs(n.x - cx) + (n.w ?? 0) / 2));
+  const my = Math.max(hr, ...famiglia.map((n) => Math.max(cy - (n.y - hr / 2), n.y - hr / 2 + (n.h ?? hr) - cy)));
+  const tutti = Math.min(0.8, (w / 2 - 24) / (mx || 1), (h / 2 - 24) / my), k = tutti >= 0.35 ? tutti : 0.45;
+  return { k, x: w / 2 - cx * k, y: alto + h / 2 - cy * k };
+}
+
 /** Nell'albero a punti, da dove a dove va la targa di chi è in evidenza (chiara: finisce dove si attaccano le linee dei figli). */
 export function lungoTarga(o: Tondo, scura?: boolean): [number, number] {
   const m = scura ? 6 : 4;

@@ -8,7 +8,7 @@ import { useAlbero, link, vai, cambiaVista, indirizzoAlbero } from './negozio';
 import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, Contatore, EsportaPdf, Scelte, Calcolo } from './ui';
 import { pdfDaForme, scalaFoglio } from './pdf';
 import { scaricaGed } from './ged';
-import { useCaratteri, lungoTarga, type Nodo } from './disegno';
+import { useCaratteri, vistaPersona, type Nodo } from './disegno';
 import { scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { cerchioDi, strisciaDi } from './cerchio';
 import { usePaese, useDisegno } from './paese';import { useTela } from './tela';
@@ -93,25 +93,8 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     const w = el.clientWidth, h = el.clientHeight - ALTO_FORMA, meta = ALTO_FORMA + h / 2;
     const fuoco = (scelto && g?.get(scelto)) || p || mostrata, inEvidenza = !scelto ? evidMostrata : scelto === toccato ? evidToccato : g && percorsoDi(g, d, scelto);
     const f = fuoco ? d.nodi.find((n) => n.id === fuoco.id) : null;
-    // la famiglia evidenziata si vede tutta, se ci sta abbastanza grande da leggere i nomi; se no si parte dalla persona
     const nn = inEvidenza ? d.nodi.filter((n) => n.id && inEvidenza.has(n.id)) : [];
-    if (nn.length > 1) {
-      const x0 = Math.min(...nn.map((n) => n.x - (n.w ?? 0) / 2)), x1 = Math.max(...nn.map((n) => n.x + (n.w ?? 0) / 2));
-      const y0 = Math.min(...nn.map((n) => n.y - d.hr / 2)), y1 = Math.max(...nn.map((n) => n.y - d.hr / 2 + (n.h ?? d.hr)));
-      const k = Math.min(0.8, (w - 48) / (x1 - x0 || 1), (h - 48) / (y1 - y0 || 1));
-      if (k >= 0.35) { pz.setT({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: meta - ((y0 + y1) / 2) * k }); return; }
-      // troppo grande: si mostra quanta più famiglia possibile, tenendo la persona dentro lo schermo
-      if (f) {
-        // (il suo riquadro o la sua targa intera, lontano dai bordi e dai pulsanti)
-        const k2 = 0.45, o = f.tondo, [da, a] = o ? lungoTarga(o, true) : [0, 0];
-        const co = o ? Math.cos(o.ang) : 0, si = o ? Math.sin(o.ang) : 0, mw = o ? o.alto / 2 : (f.w ?? 0) / 2, mh = o ? o.alto / 2 : (f.h ?? d.hr) / 2;
-        const tra = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-        const x = tra(w / 2 - ((x0 + x1) / 2) * k2, 48 - (f.x + Math.min(co * da, co * a) - mw) * k2, w - 76 - (f.x + Math.max(co * da, co * a) + mw) * k2);
-        const y = tra(meta - ((y0 + y1) / 2) * k2, ALTO_FORMA + 24 - (f.y + Math.min(si * da, si * a) - mh) * k2, el.clientHeight - 36 - (f.y + Math.max(si * da, si * a) + mh) * k2);
-        pz.setT({ k: k2, x, y });
-        return;
-      }
-    }
+    if (f && nn.length > 1) { pz.setT(vistaPersona(f, nn, d.hr, w, h, ALTO_FORMA)); return; }
     // tutto il paese, e il cerchio, si vedono interi, se non c'è qualcuno da mostrare
     if (!f || (d.tondo && !mostrata)) {
       const kt = Math.min(1, (w - 12) / (d.maxX - d.minX), (h - 12) / (d.maxY - d.minY));
@@ -150,7 +133,10 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
     if (d) inVista.current = { vista, chi, d };
     if (!d || riprendi(centra)) return;
     if (prima && prima.vista === vista) {
-      if (prima.d === d || resta(prima.d, d) || prima.d.nodi.length === d.nodi.length) return;
+      if (prima.d === d) return;
+      // chi stava guardando tutto intero continua a vederlo intero, anche se il disegno è cambiato
+      if (pz.intero) { pz.tutto(); return; }
+      if (resta(prima.d, d) || prima.d.nodi.length === d.nodi.length) return;
     }
     // da rami a cerchio a ventaglio (e viceversa) chi si è scelto resta scelto, e lo si inquadra nel nuovo disegno
     if ((!prima || (prima.vista !== vista && prima.chi === chi)) && sel && d.nodi.some((n) => n.id === sel)) { centra(sel); return; }
@@ -251,7 +237,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
         <canvas className="ab-disegno" role="img" aria-label={`Albero di ${d.quante} persone: tocca una persona per vederla`} />
         <CambiaForma apriVentaglio={p && apriVentaglio} />
         {/* in tutto il paese, senza nessuno scelto, centrare e vedere tutto sarebbero la stessa cosa: resta un pulsante solo */}
-        <ComandiZoom zoom={pz.zoom} centra={p || mostrata || toccato ? () => centra() : undefined} tutto={pz.tutto} />
+        <ComandiZoom zoom={pz.zoom} centra={toccato || mostrata || (p && !d.tondo) ? () => centra() : undefined} tutto={pz.tutto} />
       </div>
       {scelta && (
         <div className="ab-selezione" ref={riquadroScelto}>

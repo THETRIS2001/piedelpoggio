@@ -216,10 +216,14 @@ export function usePanZoom(riquadro?: () => Riquadro | null) {
     if (!nascosto) n.querySelector(':scope > svg > g')?.setAttribute('transform', `translate(${t.x},${t.y}) scale(${t.k})`);
   };
   // una sola scrittura per fotogramma, per quanti movimenti arrivino
-  const setT = (v: Vista | ((o: Vista) => Vista)) => {
+  const sposta = (v: Vista | ((o: Vista) => Vista)) => {
     tRef.current = typeof v === 'function' ? v(tRef.current) : v;
     if (!fotogramma.current) fotogramma.current = requestAnimationFrame(scrivi);
   };
+  /** Si sta guardando tutto il disegno per intero (dopo `tutto`, finché non si sposta o ingrandisce). */
+  const interoRef = useRef(false);
+  const setT = (v: Vista | ((o: Vista) => Vista)) => { interoRef.current = false; sposta(v); };
+  const rifai = useRef(() => {});
   const misura = useRef(riquadro);
   misura.current = riquadro;
   /** Ingrandisce fino a `k` tenendo fermo il punto (cx, cy) dello schermo, a partire dalla vista `da`. */
@@ -244,7 +248,8 @@ export function usePanZoom(riquadro?: () => Riquadro | null) {
     // lo scorrimento morbido del sito (Lenis) ascolta la rotellina su tutta la pagina e farebbe scorrere anche
     // mentre si ingrandisce: con questo segno lascia stare la tela, come fa con il menu e le foto ingrandite
     el.setAttribute('data-lenis-prevent', '');
-    const misure = new ResizeObserver(() => setT((o) => ({ ...o })));
+    // se il riquadro cambia misura (finestra allargata, schermo girato) e si vedeva tutto, si rifà l'inquadratura
+    const misure = new ResizeObserver(() => (interoRef.current ? rifai.current() : sposta((o) => ({ ...o }))));
     misure.observe(el);
     const punti = new Map<number, { x: number; y: number }>();
     let inizio: { d: number; k: number; cx: number; cy: number; t: Vista } | null = null;
@@ -334,21 +339,29 @@ export function usePanZoom(riquadro?: () => Riquadro | null) {
     // se l'angolo in alto a destra finisse sotto i pulsanti, il disegno si stringe per lasciarli liberi
     const v = inquadra(el.clientWidth);
     const coperto = q.maxX * v.k + v.x > el.clientWidth - 64 && q.minY * v.k + v.y < 190;
-    setT(coperto ? inquadra(el.clientWidth - 64) : v);
+    sposta(coperto ? inquadra(el.clientWidth - 64) : v);
+    interoRef.current = true;
   };
+  rifai.current = tutto;
+  /** Quanto è grande il disegno, per sapere se è ancora quello di quando si è lasciata la pagina. */
+  const misure = () => { const r = misura.current?.(); return r ? `${Math.round(r.maxX - r.minX)}x${Math.round(r.maxY - r.minY)}` : ''; };
   // `t` si legge sempre aggiornato, anche se la pagina non si è ridisegnata
-  return { ref, get t() { return tRef.current; }, setT, zoom, tutto, mosso, ascolta };
+  return { ref, get t() { return tRef.current; }, get intero() { return interoRef.current; }, setT, zoom, tutto, mosso, ascolta, misure };
 }
 
 /** Tornando a un albero già visto lo si ritrova com'era: stesso punto, stesso ingrandimento, stessa persona scelta. */
 export function useAlberoLasciato(pz: ReturnType<typeof usePanZoom>, vista: string, forma: Forma | null, sel: string | null, setSel: (id: string | null) => void) {
-  useMettiDaParte('tela', () => ({ vista, forma, sel, t: { ...pz.t }, w: pz.ref.current?.clientWidth }));
+  useMettiDaParte('tela', () => ({ vista, forma, sel, t: { ...pz.t }, w: pz.ref.current?.clientWidth, intero: pz.intero, misure: pz.misure() }));
   /** Al posto dell'inquadratura di partenza; false se non c'è niente da riprendere. */
   return (centra: (chi: string | null) => void): boolean => {
-    const r = ripreso<{ vista: string; forma: Forma | null; sel: string | null; t: Vista; w?: number }>('tela', (x) => x.vista === vista);
+    const r = ripreso<{ vista: string; forma: Forma | null; sel: string | null; t: Vista; w?: number; intero?: boolean; misure?: string }>('tela', (x) => x.vista === vista);
     if (!r) return false;
-    // se intanto lo schermo è girato, o si è passati da rami a cerchio, il punto non è più quello: resta la persona scelta
-    if (r.w === pz.ref.current?.clientWidth && r.forma === forma) pz.setT(r.t); else centra(r.sel);
+    // chi vedeva tutto intero lo rivede intero. Se intanto lo schermo è girato, si è passati da rami a cerchio o il
+    // disegno è cambiato, il punto di prima non è più quello: resta la persona scelta
+    if (r.intero) pz.tutto();
+    else if (r.w === pz.ref.current?.clientWidth && r.forma === forma && r.misure === pz.misure()) pz.setT(r.t);
+    else if (r.sel) centra(r.sel);
+    else pz.tutto();
     setSel(r.sel);
     return true;
   };

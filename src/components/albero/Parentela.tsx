@@ -12,7 +12,7 @@ import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 import { scegliPersone, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { useDisegno } from './paese';
-import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
+import { NodoSvg, useCaratteri, misuraNodi, vistaPersona, type Nodo } from './disegno';
 
 /** I colori delle persone nominate nella frase (le due persone scelte restano scure, come nel disegno). */
 const TINTE = ['#b0472c', '#2d5a8c', '#97701b', '#7a3d6e', '#1f7a7a', '#5c4a8a', '#8a3b3b'];
@@ -210,6 +210,9 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
     if (!el) return;
     const nn = nodi.filter((n) => ramo.has(n.id!) || n.id === chi);
     if (!nn.length) return;
+    // chi è scelto va nel mezzo, come negli altri alberi
+    const f = chi ? nn.find((n) => n.id === chi) : null;
+    if (f) { pz.setT(vistaPersona(f, nn, d.hr, el.clientWidth, el.clientHeight - ALTO_FORMA, ALTO_FORMA)); return; }
     if (d.tondo) {
       const inquadra = (w: number) => {
         const k = Math.min(1, (w - 12) / (d.maxX - d.minX), (el.clientHeight - ALTO_FORMA - 8) / (d.maxY - d.minY));
@@ -267,7 +270,8 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
           </g>
         </svg>
         <CambiaForma />
-        <ComandiZoom zoom={pz.zoom} centra={() => centra()} tutto={pz.tutto} />
+        {/* senza nessuno scelto, con il solo ramo, centrare e vedere tutto sarebbero la stessa cosa: resta un pulsante solo */}
+        <ComandiZoom zoom={pz.zoom} centra={sel || (tutto && !d.tondo) ? () => centra() : undefined} tutto={pz.tutto} />
       </div>
       {scelta && (
         <div className="ab-selezione" ref={riquadroScelto}>
