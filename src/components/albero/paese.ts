@@ -12,6 +12,9 @@ import { testoDati, grafo as grafoAttuale } from './negozio';
 
 /** Da quante persone in su il disegno si prepara in sottofondo. */
 const GRANDE = 150;
+/** Oltre questo il calcolo terrebbe un telefono occupato per decine di minuti: si mostra solo il disegno già fatto
+ *  (scripts/disegno-paese-a-mano.mjs) e il dispositivo non calcola niente. */
+const TROPPO = 3000;
 /** Dove si tiene il disegno sul telefono: nella memoria delle pagine, che a differenza di localStorage (5 MB su iPhone,
  *  quasi tutti presi dai dati) ha posto. La voce in localStorage è quella di prima, letta finché c'è. */
 const DEPOSITO = 'albero-pdp-disegno';
@@ -299,6 +302,14 @@ export function prepara(g: Grafo, gruppo: string[]): Promise<DisegnoIntero> {
       if (annullato || grafoAttuale() !== g) throw new Error('annullato');
       const tenuto = dalTelefono(g, gruppo);
       if (tenuto) return tenuto;
+      if (gruppo.length > TROPPO) {
+        const p = await leggiPubblicato();
+        if (annullato || grafoAttuale() !== g) throw new Error('annullato');
+        if (p?.d && (!salvato || p.v > salvato.v)) { salvato = p; cambiato(); }
+        const s = salvatoDi(gruppo);
+        if (!s) throw new Error('nessun disegno pronto');
+        return comeVecchio(g, s);
+      }
       if (gruppo.length >= GRANDE) {
         const p = await leggiPubblicato();
         if (annullato || grafoAttuale() !== g) throw new Error('annullato');
@@ -355,7 +366,8 @@ export function preparaInSottofondo(g: Grafo) {
   const via = () => {
     if (grafoAttuale() !== g) return;
     const gr = alberiSeparati(g)[0];
-    if (gr && gr.length >= GRANDE) prepara(g, gr).catch(() => {});
+    // quello enorme non si prepara in anticipo: il suo disegno pesa diversi MB e si scarica solo aprendolo
+    if (gr && gr.length >= GRANDE && gr.length <= TROPPO) prepara(g, gr).catch(() => {});
   };
   const quandoLibero = () => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(via, { timeout: 3000 }) : setTimeout(via, 800));
   if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(quandoLibero);
