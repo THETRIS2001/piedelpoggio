@@ -11,7 +11,7 @@ import { ScegliPersonaAvanzata } from './filtri';
 import { pdfDaSvg } from './pdf';
 import { scaricaGed } from './ged';
 import { scegliPersone, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
-import { useDisegno } from './paese';
+import { useDisegno, useControlloDisegno } from './paese';
 import { NodoSvg, useCaratteri, misuraNodi, type Nodo } from './disegno';
 
 /** I colori delle persone nominate nella frase (le due persone scelte restano scure, come nel disegno). */
@@ -166,6 +166,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
   const calcolo = useDisegno(g, S, aId, caratteri, tutto ? undefined : r.percorso);
   // mentre si calcola in sottofondo il disegno è vuoto: al suo posto si vede la barra
   const dRighe = calcolo.d ?? VUOTO;
+  useControlloDisegno(g, 'albero della parentela', S, calcolo.d);
   useMemo(() => misuraNodi(dRighe.nodi, g), [dRighe, g]);
   // a cerchio: l'antenato in comune al centro, i suoi discendenti sugli anelli
   const [forma] = useForma();

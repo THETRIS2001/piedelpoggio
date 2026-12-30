@@ -11,7 +11,7 @@ import { scaricaGed } from './ged';
 import { useCaratteri, lungoTarga, type Nodo } from './disegno';
 import { scegliPersone, ramoDi, fasciaDi, visibili, famigliaDi, nomeAlbero, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { cerchioDi, strisciaDi } from './cerchio';
-import { usePaese, useDisegno } from './paese';import { useTela } from './tela';
+import { usePaese, useDisegno, useControlloDisegno } from './paese';import { useTela } from './tela';
 
 export { INCHIOSTRI, livelli, scegliPersone, ramoDi, nomeAlbero, disponiIntero, disponiInteroMemo, visibili, famigliaDi, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 
@@ -59,6 +59,11 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
   // Migliaia di persone si mettono nella pagina un po' alla volta (useDeferredValue): intanto la pagina risponde.
   // Disegno, «è di prima» e che cosa si sta guardando viaggiano insieme, così non si ricentra a metà del cambio.
   const dRighe = completo ? paese.d : dPersona;
+  const diPaese = !p || completo;
+  useControlloDisegno(g, 'albero di tutto il paese', diPaese ? gruppo : null, diPaese ? paese.d : null);
+  useControlloDisegno(g, `albero di ${p ? nomeCompleto(p) : ''}`, diPaese ? null : ridotto ?? daFare, diPaese ? null : dPersona);
+  // chi si è chiesto di vedere nel paese può non esserci ancora nel disegno, che si rifà ogni tanto
+  const manca = mostrata && paese.d && !paese.d.nodi.some((n) => n.id === mostrata.id) ? mostrata : null;
   // a cerchio: le stesse persone, con le righe chiuse ad anelli; nel solo ramo di una persona al centro sta lei
   const [forma] = useForma();
   const alCentro = p && !completo && insiemi && (soloRamo || insiemi.ramo.size >= insiemi.tutti.size) ? p.id : null;
@@ -204,6 +209,18 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
           </select>
         </label>
       )
+  );
+  if (manca && diPaese) return (
+    <div className="ab-vista">
+      <div className="ab-vista-t">
+        <h2 className="ab-h2">{p ? <>L'albero di <a href={link(`p/${p.id}`)}>{nomeCompleto(p)}</a></> : 'Tutto il paese'}</h2>
+        {sceltaRamo}
+      </div>
+      <div className="ab-vuoto">
+        <p><b>{nomeCompleto(manca)}</b> non è ancora nel disegno di tutto il paese, che viene aggiornato ogni tanto.</p>
+        <a className="ab-btn pieno" href={link(`intero/${manca.id}`)}>Apri l'albero di {nomeCompleto(manca)}</a>
+      </div>
+    </div>
   );
   if (!d && inCalcolo) return (
     <div className="ab-vista">

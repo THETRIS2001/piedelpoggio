@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { alberiSeparati, type Grafo } from '../../lib/albero/grafo';
 import { cella, misuraPersone, misureNote, firmaCaratteri } from './disegno';
+import { nomeCompleto } from '../../lib/albero/grafo';
 import { disponiIntero, disponiInteroMemo, chiaveDisegno, disegnoFatto, tieniDisegno, meglioCosto, TUTTI_I_MODI, type DisegnoIntero, type ModoFratelli } from './intero-disegno';
 import { testoDati, grafo as grafoAttuale } from './negozio';
 
@@ -285,6 +286,31 @@ export function useDisegno(g: Grafo | null, S: Set<string> | null, fuoco: string
     return () => { vivo = false; lavoro.annulla(); };
   }, [k, !d]);
   return { d, avanza: stato.k === k ? stato.avanza : 0 };
+}
+
+/**
+ * Avviso in console quando il disegno a schermo non coincide con le persone e i legami che ci dovrebbero stare
+ * (di solito il disegno di tutto il paese, che si rifà a mano): così chi gestisce l'albero se ne accorge.
+ */
+export function useControlloDisegno(g: Grafo | null, dove: string, attese: Iterable<string> | null | undefined, d: DisegnoIntero | null) {
+  useEffect(() => {
+    if (!g || !d || !attese) return;
+    const devono = new Set(attese), ci = new Set<string>();
+    for (const n of d.nodi) if (n.id) ci.add(n.id);
+    const mancano = [...devono].filter((id) => !ci.has(id)), inPiu = [...ci].filter((id) => !devono.has(id));
+    const senzaLinea = [...ci].filter((id) => {
+      const p = g.get(id);
+      return !!p && [p.padre_id, p.madre_id].some((x) => !!x && ci.has(x)) && !d.lineaFiglio[id];
+    });
+    if (!mancano.length && !inPiu.length && !senzaLinea.length) return;
+    const chi = (ids: string[]) => ids.slice(0, 10).map((id) => { const p = g.get(id); return `${p ? nomeCompleto(p) : '?'} [${id}]`; }).join(', ') + (ids.length > 10 ? ` e altri ${ids.length - 10}` : '');
+    console.warn([
+      `[albero] ${dove}: il disegno a schermo non coincide con i dati. Persone attese ${devono.size}, disegnate ${ci.size}.`,
+      mancano.length ? `Mancano ${mancano.length}: ${chi(mancano)}` : '',
+      inPiu.length ? `In più ${inPiu.length}: ${chi(inPiu)}` : '',
+      senzaLinea.length ? `Senza la linea ai genitori ${senzaLinea.length}: ${chi(senzaLinea)}` : '',
+    ].filter(Boolean).join('\n'));
+  }, [g, d, attese, dove]);
 }
 
 /** C'è un disegno (anche di una versione di prima) da far vedere mentre si prepara quello nuovo. */
