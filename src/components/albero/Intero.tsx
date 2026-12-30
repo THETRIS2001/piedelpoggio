@@ -281,7 +281,7 @@ export default function Intero({ id, su, giu, albero, vedi, tutto = false, compl
           </div>
         </div>
       )}
-      <EsportaPdf scarica={() => { const f = formePdf(); return pdfDaForme(f.forme, titoloPdf, f.vx, f.vy, f.vw, f.vh); }} ged={() => scaricaGed(g!, nodi.map((n) => n.id), titoloPdf)} />
+      <EsportaPdf scarica={() => { const f = formePdf(); return pdfDaForme(f.forme, titoloPdf, f.vx, f.vy, f.vw, f.vh); }} ged={() => scaricaGed(g!, diPaese && gruppo ? gruppo : nodi.map((n) => n.id), titoloPdf)} />
     </div>
   );
 }
