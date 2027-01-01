@@ -127,7 +127,8 @@ function InfoDate() {
       <ul>
         <li>«Ancora in vita nel 1816»: quell'anno c'è un matrimonio o la nascita di un figlio.</li>
         <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive.</li>
-        <li>«1887 – ?»: sappiamo che è morto, ma non quando.</li>
+        <li>«1887 – prima del 1998»: sappiamo che è morto ma non quando, e il limite viene dai 110 anni.</li>
+        <li>«1930 – ?»: è morto, non si sa quando, e i 110 anni dalla nascita non sono ancora passati.</li>
       </ul>
 
       <p>Conosci una data vera? Apri la scheda della persona e scrivila: prende il posto di limiti e stime.</p>

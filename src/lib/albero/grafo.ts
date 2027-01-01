@@ -333,7 +333,12 @@ export function anni(p: Persona, g?: Grafo): string {
   const nq = q(p.nascita_q), mq = q(p.morte_q);
   const F = p.sesso === 'F';
   if (n != null && m != null) return `${nq}${n} – ${mq}${m}`;
-  if (n != null) return g && g.vivo(p) === false ? `${nq}${n} – ?` : `${F ? 'nata' : 'nato'} ${nq ? nq.trim() + ' ' : 'nel '}${n}`;
+  if (n != null && g && g.vivo(p) === false) {
+    // morte ignota: oltre i 110 anni non si arriva; «?» resta a chi, contando così, potrebbe essere morto anche domani
+    const { natoPrima } = limitiAnni(g, p);
+    return `${nq}${n} – ${natoPrima != null && natoPrima + 110 <= ANNO_OGGI ? `prima del ${natoPrima + 110}` : '?'}`;
+  }
+  if (n != null) return `${F ? 'nata' : 'nato'} ${nq ? nq.trim() + ' ' : 'nel '}${n}`;
   if (m != null) return `${F ? 'morta' : 'morto'} ${mq ? mq.trim() + ' ' : 'nel '}${m}`;
   return '';
 }
