@@ -325,24 +325,22 @@ export function nomeAlbero(p: Persona): string {
 /** "1823 – 1890", "nato nel 1823", "morta nel 1890", con "circa" se incerte. Mai abbreviazioni. */
 export function anni(p: Persona, g?: Grafo): string {
   const n = anno(p.nascita), m = anno(p.morte);
-  // nessuna data scritta: si dice il limite certo che danno i parenti
-  if (n == null && m == null && g) {
-    const l = limitiAnni(g, p);
-    const nato = p.sesso === 'F' ? 'nata' : 'nato';
-    if (l.natoPrima != null) return `${nato} prima del ${l.natoPrima}`;
-    if (l.natoDopo != null) return `${nato} dopo il ${l.natoDopo}`;
-  }
   const q = (x?: string | null) => (x === 'circa' ? 'circa ' : x === 'prima' ? 'prima del ' : x === 'dopo' ? 'dopo il ' : '');
-  const nq = q(p.nascita_q), mq = q(p.morte_q);
   const F = p.sesso === 'F';
-  // morte ignota (o «prima del» molto largo): vale il limite dei 110 anni
+  // morte: quella scritta; se manca (o è un «prima del» molto largo) il limite dei 110 anni; «?» a chi è segnato come deceduto e non ha nemmeno quello
   const entro = g ? mortoPrima(g, p) : null;
-  if (n != null && entro != null) return `${nq}${n} – prima del ${entro}`;
-  if (n != null && m != null) return `${nq}${n} – ${mq}${m}`;
-  // «?» solo a chi nella scheda è segnato come deceduto
-  if (n != null && g && p.vivo === 'no') return `${nq}${n} – ?`;
-  if (n != null) return `${F ? 'nata' : 'nato'} ${nq ? nq.trim() + ' ' : 'nel '}${n}`;
-  if (m != null) return `${F ? 'morta' : 'morto'} ${entro != null ? `prima del ${entro}` : `${mq ? mq.trim() + ' ' : 'nel '}${m}`}`;
+  const morte = entro != null ? `prima del ${entro}` : m != null ? q(p.morte_q) + m : g && p.vivo === 'no' ? '?' : '';
+  // nascita: quella scritta; se manca, il limite certo che danno i parenti (o la morte stessa)
+  let nascita = n != null ? q(p.nascita_q) + n : '';
+  if (n == null && g) {
+    const l = limitiAnni(g, p), fine = entro ?? m;
+    if (l.natoPrima != null && (fine == null || l.natoPrima < fine)) nascita = `prima del ${l.natoPrima}`;
+    else if (l.natoDopo != null) nascita = `dopo il ${l.natoDopo}`;
+  }
+  // sempre tutte e due quando si sanno: prima la nascita, poi la morte
+  if (nascita && morte) return `${nascita} – ${morte}`;
+  if (nascita) return `${F ? 'nata' : 'nato'} ${/^\d/.test(nascita) ? 'nel ' : ''}${nascita}`;
+  if (morte && morte !== '?') return `${F ? 'morta' : 'morto'} ${/^\d/.test(morte) ? 'nel ' : ''}${morte}`;
   return '';
 }
 

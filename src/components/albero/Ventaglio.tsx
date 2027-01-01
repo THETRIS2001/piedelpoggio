@@ -5,7 +5,6 @@ import { useLayoutEffect, useMemo } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, nomeAlbero, partiNome, anni, figlioDi, generazioniSopra } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
-import { annoBreve } from '../../lib/albero/date';
 import { useAlbero, link, vai, indirizzoAlbero } from './negozio';
 import { CartaPersona, useMostraScelta, useAlberoLasciato, coloreCognome, usePanZoom, ComandiZoom, CambiaForma, ALTO_FORMA, Contatore, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
@@ -146,11 +145,12 @@ export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchi
         const caratteri = Math.floor(spazio / (fs * 0.56));
         const t = (x: string) => (x.length > caratteri ? x.slice(0, Math.max(1, caratteri - 1)) + '…' : x);
         const p = s.p;
-        // le date per intero se ci stanno, altrimenti abbreviate («n. prima 1795»), altrimenti la sola nascita
+        // le date per intero se ci stanno, altrimenti abbreviate («prima 1785 – 1823»), altrimenti una sola: la nascita, o la morte se è l'unica scritta
         const breve = (p: Persona) => {
-          const d = date(p), corta = d.replace(/^nat[oa] /, 'n. ').replace(/^mort[oa] /, 'm. ').replace(/ (?:del|nel|il) /g, ' ');
-          const nascita = p.nascita ? (p.nascita_q ? annoBreve(p.nascita, p.nascita_q) : `n. ${annoBreve(p.nascita)}`) : '';
-          return [d, corta, nascita].find((x) => x && x.length <= caratteri) ?? t(d);
+          const d = date(p), corta = d.replace(/^nat[oa] /, 'n. ').replace(/^mort[oa] /, 'm. ').replace(/(^| )(?:del|nel|il) /g, '$1');
+          const [a, b] = corta.split(' – ');
+          const una = !b ? [] : p.morte && !p.nascita ? [`m. ${b}`, a] : [`n. ${a}`, a];
+          return [d, corta, ...una].find((x) => x.length <= caratteri) ?? t(corta);
         };
         const righe = p ? (alto > fs * 3.2 ? [...partiNome(p).map(t), breve(p)] : alto > fs * 2.2 ? partiNome(p).map(t) : [t(nomeAlbero(p))]) : [];
         return (

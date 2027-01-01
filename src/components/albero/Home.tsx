@@ -128,7 +128,11 @@ function InfoDate() {
       <ul>
         <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio. Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
         <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive. Vale anche al posto di un «prima del» più largo scritto negli atti.</li>
-        <li>«1887 – prima del 1998»: sappiamo che è morto ma non quando, e il limite viene dai 110 anni.</li>
+        <li>Nei riquadri e negli elenchi c'è prima la nascita e poi la morte. «1793 – 1823»: tutte e due scritte.</li>
+        <li>«prima del 1785 – 1823»: la morte è scritta, la nascita no, e il limite si ricava dai parenti. Quando si sa solo il limite dall'altra parte si legge «dopo il 1904 – 1928».</li>
+        <li>«1887 – prima del 1998»: la nascita è scritta, la morte no, e il limite viene dai 110 anni.</li>
+        <li>«prima del 1795 – prima del 1905»: non è scritta nessuna delle due, sono due limiti.</li>
+        <li>Solo «nato nel 1960» o «nato prima del 1952»: è vivo, oppure non sappiamo se è morto.</li>
         <li>«1930 – ?», nella scheda «Deceduto, non si sa quando»: è segnato come deceduto da chi l'ha inserito, ma la data non si sa e i 110 anni non sono ancora passati di sicuro.</li>
       </ul>
 
