@@ -6,7 +6,7 @@ import type { Persona, Unione } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { scriviData, leggiData, MESI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
-import { limitiAnni } from '../../lib/albero/diverse';
+import { limitiAnni, annoProbabile } from '../../lib/albero/diverse';
 import { useAlbero, link, vai, chiudi, azione, erroreAvviso } from './negozio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice, TestoConLink } from './ui';
@@ -39,7 +39,8 @@ export default function Scheda({ id }: { id: string }) {
   const limiti = limitiAnni(g, p);
   // senza data di nascita si scrive il limite certo che danno i parenti
   const dedotta = limiti.natoPrima != null ? `prima del ${limiti.natoPrima}` : limiti.natoDopo != null ? `dopo il ${limiti.natoDopo}` : '';
-  const nasc = quando(p.nascita, p.nascita_q) || (dedotta && `${dedotta} (si ricava dai parenti)`);
+  const probabile = annoProbabile(g, p);
+  const nasc = quando(p.nascita, p.nascita_q) || (dedotta && `${dedotta}${probabile ? `, probabilmente intorno al ${probabile}` : ''} (si ricava dai parenti)`);
   const mort = quando(p.morte, p.morte_q);
   const frasi: string[] = [];
   if (nasc || p.nascita_luogo) frasi.push(`${F ? 'Nata' : 'Nato'}${p.nascita_luogo ? ` a ${p.nascita_luogo}` : ''}${nasc ? ' ' + nasc : ''}.`);

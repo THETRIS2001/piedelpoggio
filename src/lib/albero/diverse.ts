@@ -11,7 +11,12 @@ const ANNO = 365.25;
 const CIRCA = 10 * ANNO; // le età scritte negli atti sbagliano anche di parecchi anni
 const MESE = 31; // battesimo al posto della nascita, sepoltura al posto della morte
 const DOPO_IL_PADRE = 300; // un figlio può nascere mesi dopo la morte del padre
-const ETA_GENITORE = 13 * ANNO; // nessuno si sposa o ha figli prima
+const ETA_GENITORE = 13 * ANNO; // nessuno si sposa prima
+// nessuno ha figli prima: nell'albero il padre più giovane ha 19 anni e la madre più giovane 16, qui c'è un margine sotto
+const ETA_PADRE = 16 * ANNO;
+const ETA_MADRE = 15 * ANNO;
+// età tipica al primo figlio, misurata nell'albero: serve solo per la stima mostrata, non esclude nessuno
+const PRIMO_FIGLIO = { F: 27, M: 31 };
 const ULTIMO_FIGLIO = { F: 55 * ANNO, M: 80 * ANNO };
 const VITA_MASSIMA = 110 * ANNO;
 
@@ -56,7 +61,7 @@ function natoEntro(g: Grafo, p: Persona, livello = 0): number {
     for (const f of g.figli(p)) {
       let n = memo.get(f.id);
       if (n === undefined) memo.set(f.id, (n = natoEntro(g, f, livello + 1)));
-      r = Math.min(r, n - ETA_GENITORE);
+      r = Math.min(r, n - (f.padre_id === p.id ? ETA_PADRE : ETA_MADRE));
     }
   }
   return r;
@@ -71,7 +76,7 @@ function natoNonPrima(g: Grafo, p: Persona, livello = 0): number {
   for (const gen of g.genitori(p)) {
     let n = memo.get(gen.id);
     if (n === undefined) memo.set(gen.id, (n = natoNonPrima(g, gen, livello + 1)));
-    r = Math.max(r, n + ETA_GENITORE);
+    r = Math.max(r, n + (gen.id === p.padre_id ? ETA_PADRE : ETA_MADRE));
   }
   return r;
 }
@@ -99,7 +104,7 @@ function calcolaVita(g: Grafo, p: Persona): Vita {
     vivoFino = Math.max(vivoFino, èPadre ? nf - DOPO_IL_PADRE : nf);
     natoDa = Math.max(natoDa, nf - (èPadre ? ULTIMO_FIGLIO.M : ULTIMO_FIGLIO.F));
   }
-  for (const gen of g.genitori(p)) natoDa = Math.max(natoDa, natoNonPrima(g, gen) + ETA_GENITORE);
+  for (const gen of g.genitori(p)) natoDa = Math.max(natoDa, natoNonPrima(g, gen) + (gen.id === p.padre_id ? ETA_PADRE : ETA_MADRE));
   return { natoDa, natoEntro: natoEntro(g, p), vivoFino, mortoEntro: m?.[1] ?? Infinity };
 }
 
@@ -113,6 +118,17 @@ export function limitiAnni(g: Grafo, p: Persona): { natoPrima: number | null; na
     natoDopo: Number.isFinite(v.natoDa) ? annoDi(v.natoDa) - 1 : null,
     vivoNel: Number.isFinite(v.vivoFino) ? annoDi(v.vivoFino) : null,
   };
+}
+
+/** Anno di nascita probabile per chi non ha la data: dal primo figlio datato, meno l'età tipica. Da mostrare soltanto. */
+export function annoProbabile(g: Grafo, p: Persona): number | null {
+  if (leggiData(p.nascita).anno != null) return null;
+  const figli = g.figli(p);
+  const anni = figli.filter((f) => !f.nascita_q || f.nascita_q === 'circa').map((f) => leggiData(f.nascita).anno).filter((a): a is number => a != null);
+  if (!anni.length) return null;
+  const a = Math.min(...anni) - PRIMO_FIGLIO[figli.some((f) => f.madre_id === p.id) ? 'F' : 'M'];
+  const l = limitiAnni(g, p);
+  return (l.natoPrima != null && a >= l.natoPrima) || (l.natoDopo != null && a <= l.natoDopo) ? null : a;
 }
 
 /** true se chi si sta inserendo (date scritte e posto nell'albero) non può essere b, già presente. */
@@ -130,10 +146,10 @@ export function impossibileQui(
   if (di) {
     const w = vita(g, di);
     if (posto!.come === 'padre' || posto!.come === 'madre') {
-      entro = Math.min(entro, w.natoEntro - ETA_GENITORE);
+      entro = Math.min(entro, w.natoEntro - (posto!.come === 'madre' ? ETA_MADRE : ETA_PADRE));
       da = Math.max(da, w.natoDa - ULTIMO_FIGLIO[posto!.come === 'madre' ? 'F' : 'M']);
     } else if (posto!.come === 'figlio') {
-      da = Math.max(da, w.natoDa + ETA_GENITORE);
+      da = Math.max(da, w.natoDa + (di.sesso === 'F' ? ETA_MADRE : ETA_PADRE));
       entro = Math.min(entro, w.natoEntro + ULTIMO_FIGLIO[di.sesso === 'F' ? 'F' : 'M']);
     }
   }
