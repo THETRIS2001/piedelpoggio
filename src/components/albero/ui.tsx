@@ -100,12 +100,12 @@ export function Modale({ titolo, onChiudi, children, larga = false }: { titolo: 
 }
 
 /** Campo di ricerca che propone persone mentre si scrive. */
-export function ScegliPersona({ onScegli, escludi = [], segnaposto = 'Scrivi nome e cognome…', autofocus = false }: {
-  onScegli: (p: Persona) => void; escludi?: string[]; segnaposto?: string; autofocus?: boolean;
+export function ScegliPersona({ onScegli, escludi = [], segnaposto = 'Scrivi nome e cognome…', autofocus = false, scarta }: {
+  onScegli: (p: Persona) => void; escludi?: string[]; segnaposto?: string; autofocus?: boolean; scarta?: (p: Persona) => boolean;
 }) {
   const { grafo: g } = useAlbero();
   const [q, setQ] = useState('');
-  const ris = useMemo(() => (g && q.trim().length >= 2 ? g.cerca(q, 12).filter((p) => !escludi.includes(p.id)) : []), [g, q, escludi.join(',')]);
+  const ris = useMemo(() => (g && q.trim().length >= 2 ? g.trova(q).filter((p) => !escludi.includes(p.id) && !scarta?.(p)).slice(0, 12) : []), [g, q, escludi.join(',')]);
   if (!g) return null;
   return (
     <div className="ab-scegli">

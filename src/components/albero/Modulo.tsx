@@ -1,6 +1,7 @@
 // Aggiungere o correggere una persona. Mentre si scrive, il sito cerca se è già nell'albero
 // (anche inserita da altri, con un altro ramo) e lo propone con le ragioni: è il punto in cui i rami si incontrano.
 
+import { impossibileQui } from '../../lib/albero/diverse';
 import { useEffect, useMemo, useState } from 'react';
 import type { Come, Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, anni } from '../../lib/albero/grafo';
@@ -209,8 +210,8 @@ function SceltaEsistente({ rif, come, coniugiRif, altroGen, setAltroGen, onColle
     <div className="ab-esistente">
       {!scelto ? (
         <>
-          <p className="ab-nota">Cerca tra le persone già inserite (anche da altri) e collegala come {PAROLA[come](false).replace(/^il |^la /, '')}{come === 'figlio' || come === 'fratello' || come === 'coniuge' ? ' o ' + PAROLA[come](true).replace(/^il |^la /, '') : ''} di {nomeCompleto(rif)}.</p>
-          <ScegliPersona autofocus escludi={escludi} onScegli={setScelto} segnaposto="Scrivi nome e cognome" />
+          <p className="ab-nota">Cerca tra le persone già inserite (anche da altri) e collegala come {PAROLA[come](false).replace(/^il |^la /, '')}{come === 'figlio' || come === 'fratello' || come === 'coniuge' ? ' o ' + PAROLA[come](true).replace(/^il |^la /, '') : ''} di {nomeCompleto(rif)}. Chi per date non può esserlo non compare.</p>
+          <ScegliPersona autofocus escludi={escludi} scarta={(x) => impossibileQui(g, { nascita: '' }, x, { come, di: rif.id })} onScegli={setScelto} segnaposto="Scrivi nome e cognome" />
         </>
       ) : (
         <>

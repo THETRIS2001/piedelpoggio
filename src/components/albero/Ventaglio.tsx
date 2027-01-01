@@ -122,6 +122,9 @@ export default function Ventaglio({ id, su, giu, tutto, completo, sel, setSel, a
 }
 
 export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchio[]; root: Persona; sel?: string | null; onClick?: (s: Spicchio | 'centro') => void }) {
+  const { grafo: g } = useAlbero();
+  // chi non ha date mostra il limite ricavato dai parenti
+  const date = (p: Persona) => anni(p, p.nascita || p.morte ? undefined : g ?? undefined);
   // chi si tocca diventa scuro; restano in evidenza i suoi antenati e chi lo lega alla persona al centro, più chiari gli altri
   const scelti = sel ? spicchi.filter((s) => s.p?.id === sel) : [];
   const sulPercorso = (s: Spicchio) => scelti.some((x) => (s.g >= x.g ? s.k >> (s.g - x.g) === x.k : x.k >> (x.g - s.g) === s.k));
@@ -143,11 +146,11 @@ export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchi
         const caratteri = Math.floor(spazio / (fs * 0.56));
         const t = (x: string) => (x.length > caratteri ? x.slice(0, Math.max(1, caratteri - 1)) + '…' : x);
         const p = s.p;
-        const righe = p ? (alto > fs * 3.2 ? [...partiNome(p).map(t), t(anni(p))] : alto > fs * 2.2 ? partiNome(p).map(t) : [t(nomeAlbero(p))]) : [];
+        const righe = p ? (alto > fs * 3.2 ? [...partiNome(p).map(t), t(date(p))] : alto > fs * 2.2 ? partiNome(p).map(t) : [t(nomeAlbero(p))]) : [];
         return (
           <g key={`${s.g}-${s.k}`} className={`sp${p ? '' : ' vuoto'}${sel && p?.id === sel ? ' sel' : ''}${scelti.length && !sulPercorso(s) ? ' spento' : ''}${s.ripetuto ? ' rip' : ''}`} onClick={() => onClick?.(s)}>
             <path d={arco(s.r0, s.r1, s.a0, s.a1)} style={p && p.id !== sel ? { fill: coloreCognome(p.cognome) } : undefined}>
-              <title>{p ? `${nomeCompleto(p)} ${anni(p)}` : s.figlio ? `${s.come === 'padre' ? 'Padre' : 'Madre'} di ${nomeCompleto(s.figlio)}: non si sa` : ''}</title>
+              <title>{p ? `${nomeCompleto(p)} ${date(p)}` : s.figlio ? `${s.come === 'padre' ? 'Padre' : 'Madre'} di ${nomeCompleto(s.figlio)}: non si sa` : ''}</title>
             </path>
             {p && caratteri >= 2 && (
               <text transform={`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot.toFixed(1)})`} textAnchor="middle" style={{ fontSize: fs }}>
