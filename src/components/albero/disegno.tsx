@@ -17,9 +17,11 @@ export let W = 184, H = 72;
 // misure delle scritte con i caratteri veri della pagina (in memoria, una volta per scritta)
 const misure = new Map<string, number>();
 let misuratore: { nm: SVGTextElement; an: SVGTextElement; co: SVGTextElement } | null = null;
-export function larghezza(t: string, cls: 'nm' | 'an' | 'co'): number {
-  if (!t) return 0;
-  const k = cls + '|' + t;
+/** Nelle date le cifre sono tutte larghe uguali (tabular-nums): «1775» e «1816» si misurano una volta sola, non migliaia. */
+const comune = (t: string, cls: 'nm' | 'an' | 'co') => (cls === 'an' && t !== PROVA ? t.replace(/\d/g, '0') : t);
+export function larghezza(scritta: string, cls: 'nm' | 'an' | 'co'): number {
+  if (!scritta) return 0;
+  const t = comune(scritta, cls), k = cls + '|' + t;
   const m = misure.get(k);
   if (m != null) return m;
   let w: number;
@@ -102,7 +104,10 @@ function* testiCella(p: Persona, g: Grafo, coniuge?: Persona): Generator<[string
 function misuraInBlocco(testi: Iterable<[string, 'nm' | 'an' | 'co']>) {
   if (typeof document === 'undefined') return;
   const da = new Map<string, [string, 'nm' | 'an' | 'co']>();
-  for (const [t, cls] of testi) if (t && !misure.has(cls + '|' + t)) da.set(cls + '|' + t, [t, cls]);
+  for (const [scritta, cls] of testi) {
+    const t = comune(scritta, cls), k = cls + '|' + t;
+    if (t && !misure.has(k)) da.set(k, [t, cls]);
+  }
   if (da.size < 2) return;
   if (!misure.has('nm|' + PROVA)) firmaCaratteri();
   const NS = 'http://www.w3.org/2000/svg';
