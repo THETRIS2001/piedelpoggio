@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import type { Persona, Unione } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
-import { scriviData, leggiData, MESI } from '../../lib/albero/date';
+import { scriviData, leggiData, MESI, ANNO_OGGI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
 import { limitiAnni, annoProbabile } from '../../lib/albero/diverse';
 import { useAlbero, link, vai, chiudi, azione, erroreAvviso } from './negozio';
@@ -47,6 +47,8 @@ export default function Scheda({ id }: { id: string }) {
   if (mort || p.morte_luogo) frasi.push(`${F ? 'Morta' : 'Morto'}${p.morte_luogo ? ` a ${p.morte_luogo}` : ''}${mort ? ' ' + mort : ''}.`);
   else if (vivo === true) frasi.push(F ? 'Vivente.' : 'Vivente.');
   else if (vivo === false && limiti.vivoNel != null && limiti.vivoNel > (leggiData(p.nascita).anno ?? -9999) + 12) frasi.push(`Ancora in vita nel ${limiti.vivoNel}.`);
+  // senza data di morte: oltre i 110 anni non si arriva (nell'albero il più longevo ne ha 103)
+  if (!p.morte && vivo !== true && limiti.natoPrima != null && limiti.natoPrima + 110 <= ANNO_OGGI) frasi.push(`${F ? 'Morta' : 'Morto'} prima del ${limiti.natoPrima + 110} (calcolato: oltre i 110 anni non si arriva).`);
   if (p.mestiere) frasi.push(p.mestiere.charAt(0).toUpperCase() + p.mestiere.slice(1) + '.');
 
   return (
