@@ -124,12 +124,12 @@ function InfoDate() {
       </ul>
       <p>La stessa stima serve a mettere le persone nel secolo giusto nelle pagine delle famiglie; se manca anche quella, lì si guardano i genitori, il coniuge o l'anno di morte.</p>
 
-      <h3 className="ab-h3">Le altre scritte nella scheda</h3>
+      <h3 className="ab-h3">Le altre scritte nelle schede e nei riquadri</h3>
       <ul>
         <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio. Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
         <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive. Vale anche al posto di un «prima del» più largo scritto negli atti.</li>
         <li>«1887 – prima del 1998»: sappiamo che è morto ma non quando, e il limite viene dai 110 anni.</li>
-        <li>«1930 – ?»: nella scheda è segnato come deceduto, ma la data non si sa e i 110 anni non sono ancora passati di sicuro.</li>
+        <li>«1930 – ?», nella scheda «Deceduto, non si sa quando»: è segnato come deceduto da chi l'ha inserito, ma la data non si sa e i 110 anni non sono ancora passati di sicuro.</li>
       </ul>
 
       <p>Conosci una data vera? Apri la scheda della persona e scrivila: prende il posto di limiti e stime.</p>

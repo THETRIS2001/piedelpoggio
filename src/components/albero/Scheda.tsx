@@ -51,6 +51,7 @@ export default function Scheda({ id }: { id: string }) {
   const morto = entro != null ? `prima del ${entro} (calcolato: oltre i 110 anni non si arriva)` : mort;
   if (morto || p.morte_luogo) frasi.push(`${F ? 'Morta' : 'Morto'}${p.morte_luogo ? ` a ${p.morte_luogo}` : ''}${morto ? ' ' + morto : ''}.`);
   else if (vivo === true) frasi.push('Vivente.');
+  else if (p.vivo === 'no') frasi.push(`${F ? 'Deceduta' : 'Deceduto'}, non si sa quando.`);
   if (p.mestiere) frasi.push(p.mestiere.charAt(0).toUpperCase() + p.mestiere.slice(1) + '.');
 
   return (
@@ -199,7 +200,7 @@ function quando(s: string, q: string): string {
   if (d.anno == null) return '';
   if (q === 'circa') return `verso il ${d.anno}`;
   if (q === 'prima' || q === 'dopo') return scriviData(s, q);
-  if (d.giorno && d.mese) return `il ${d.giorno} ${MESI[d.mese - 1]} ${d.anno}`;
+  if (d.giorno && d.mese) return `${d.giorno === 8 || d.giorno === 11 ? "l'" : 'il '}${d.giorno} ${MESI[d.mese - 1]} ${d.anno}`;
   if (d.mese) return `nel ${MESI[d.mese - 1]} ${d.anno}`;
   return `nel ${d.anno}`;
 }
