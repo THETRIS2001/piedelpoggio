@@ -6,7 +6,7 @@ import type { Persona, Unione } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { scriviData, leggiData, MESI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
-import { limitiAnni, annoProbabile, mortoPrima } from '../../lib/albero/diverse';
+import { limitiAnni, annoProbabile, mortoPrima, vivoNoto } from '../../lib/albero/diverse';
 import { useAlbero, link, vai, chiudi, azione, erroreAvviso } from './negozio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice, TestoConLink } from './ui';
@@ -45,7 +45,8 @@ export default function Scheda({ id }: { id: string }) {
   const frasi: string[] = [];
   if (nasc || p.nascita_luogo) frasi.push(`${F ? 'Nata' : 'Nato'}${p.nascita_luogo ? ` a ${p.nascita_luogo}` : ''}${nasc ? ' ' + nasc : ''}.`);
   // ancora in vita: le ultime nozze o l'ultimo figlio (per chi è morto, e non si sa bene quando)
-  if ((!p.morte || p.morte_q === 'prima') && vivo === false && limiti.vivoNel != null && limiti.vivoNel > (leggiData(p.nascita).anno ?? -9999) + 12) frasi.push(`Ancora in vita nel ${limiti.vivoNel}.`);
+  const ancora = vivo === false ? vivoNoto(g, p) : null;
+  if (ancora != null) frasi.push(`Ancora in vita nel ${ancora}.`);
   // senza data di morte, o con un «prima del» più largo: oltre i 110 anni non si arriva
   const entro = mortoPrima(g, p);
   const morto = entro != null ? `prima del ${entro} (calcolato: oltre i 110 anni non si arriva)` : mort;

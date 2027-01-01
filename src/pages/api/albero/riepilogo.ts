@@ -16,7 +16,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if (!db) return new Response('{"error":"Database non disponibile."}', { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
     const v = await versione(db);
     const cache = (globalThis as any).caches?.default as Cache | undefined;
-    const chiave = new Request(new URL(`/api/albero/riepilogo?versione=${v}&calcolo=4`, request.url).toString());
+    const chiave = new Request(new URL(`/api/albero/riepilogo?versione=${v}&calcolo=5`, request.url).toString());
     if (cache) {
       const c = await cache.match(chiave).catch(() => undefined);
       if (c) return risposta(await c.text());

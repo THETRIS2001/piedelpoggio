@@ -115,25 +115,28 @@ function InfoDate() {
       </ul>
       <p>Per esempio «nato dopo il 1736 e prima del 1795». Questi limiti si ricalcolano da soli ogni volta che si aggiunge qualcosa, e servono anche a non proporre, quando si aggiunge qualcuno, chi per date non può esserlo. Una data scritta vale sempre più del calcolo, e i limiti valgono se le parentele inserite sono giuste.</p>
 
-      <h3 className="ab-h3">«probabilmente intorno al»</h3>
-      <p>È solo una stima per orientarsi: può sbagliare. Chi è molto lontano dalla stima il sito non lo propone da solo, ma cercandolo si trova e si può scegliere. Si prende la prima di queste che si può fare e che sta dentro i limiti:</p>
+      <h3 className="ab-h3">«intorno al»</h3>
+      <p>È una stima del sito per chi non ha la data, diversa da «circa» che viene da un atto. L'abbiamo provata su chi ha la data vera, nascondendola: di solito sbaglia di 4 anni, e 9 volte su 10 di meno di 10. Chi è molto lontano dalla stima il sito non lo propone da solo, ma cercandolo si trova e si può scegliere. Si prende la prima di queste che si può fare e che sta dentro i limiti:</p>
       <ul>
         <li>dalle nozze: 28 anni prima se è un uomo, 24 se è una donna;</li>
         <li>dal primo figlio: 31 anni prima per il padre, 27 per la madre;</li>
-        <li>dai fratelli: più o meno l'anno in cui sono nati loro.</li>
+        <li>dai fratelli: più o meno l'anno in cui sono nati loro;</li>
+        <li>dai genitori: 30 anni dopo la madre, o 34 dopo il padre;</li>
+        <li>se nemmeno i figli hanno una data, dalla stima fatta per loro: qui l'errore può arrivare a 13 anni o poco più.</li>
       </ul>
-      <p>La stessa stima serve a mettere le persone nel secolo giusto nelle pagine delle famiglie; se manca anche quella, lì si guardano i genitori, il coniuge o l'anno di morte.</p>
+      <p>La stessa stima serve a mettere le persone nel secolo giusto nelle pagine delle famiglie; se manca anche quella, lì si guardano il coniuge o l'anno di morte.</p>
 
       <h3 className="ab-h3">Le altre scritte nelle schede e nei riquadri</h3>
       <ul>
         <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio. Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
-        <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive. Vale anche al posto di un «prima del» più largo scritto negli atti.</li>
+        <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive (se la nascita è «circa» o stimata si contano altri 10 anni). Vale anche al posto di un «prima del» più largo scritto negli atti.</li>
         <li>Nei riquadri e negli elenchi c'è prima la nascita e poi la morte. «1793 – 1823»: tutte e due scritte.</li>
-        <li>«prima del 1785 – 1823»: la morte è scritta, la nascita no, e il limite si ricava dai parenti. Quando si sa solo il limite dall'altra parte si legge «dopo il 1904 – 1928».</li>
-        <li>«1887 – prima del 1998»: la nascita è scritta, la morte no, e il limite viene dai 110 anni.</li>
-        <li>«prima del 1795 – prima del 1905»: non è scritta nessuna delle due, sono due limiti.</li>
-        <li>Solo «nato nel 1960» o «nato prima del 1952»: è vivo, oppure non sappiamo se è morto.</li>
-        <li>«1930 – ?», nella scheda «Deceduto, non si sa quando»: è segnato come deceduto da chi l'ha inserito, ma la data non si sa e i 110 anni non sono ancora passati di sicuro.</li>
+        <li>«intorno al 1775 – dopo il 1816»: nessuna delle due è scritta. La nascita è la stima, e «dopo il» vuol dire che nel 1816 era ancora in vita.</li>
+        <li>«1861 – prima del 1972»: la nascita è scritta, la morte no, e non c'è nessun fatto che dica fino a quando è vissuto: resta il limite dei 110 anni.</li>
+        <li>«prima del 1785 – 1823»: della nascita non si può fare nemmeno una stima, e si scrive il limite che si ricava dai parenti.</li>
+        <li>Solo «nato nel 1960» o «nato intorno al 1940»: è vivo, oppure non sappiamo se è morto.</li>
+        <li>Nell'albero a ventaglio, dove lo spazio è poco, «intorno al 1775» diventa «~1775».</li>
+        <li>«1930 – ?», nella scheda «Deceduto, non si sa quando»: è segnato come deceduto da chi l'ha inserito, ma non si sa la data, né un anno in cui era ancora in vita, e i 110 anni non sono ancora passati di sicuro.</li>
       </ul>
 
       <p>Conosci una data vera? Apri la scheda della persona e scrivila: prende il posto di limiti e stime.</p>

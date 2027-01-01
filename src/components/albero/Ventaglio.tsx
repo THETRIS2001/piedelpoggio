@@ -145,9 +145,9 @@ export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchi
         const caratteri = Math.floor(spazio / (fs * 0.56));
         const t = (x: string) => (x.length > caratteri ? x.slice(0, Math.max(1, caratteri - 1)) + '…' : x);
         const p = s.p;
-        // le date per intero se ci stanno, altrimenti abbreviate («prima 1785 – 1823»), altrimenti una sola: la nascita, o la morte se è l'unica scritta
+        // le date per intero se ci stanno, altrimenti abbreviate («~1775 – dopo 1816»), altrimenti una sola: la nascita, o la morte se è l'unica scritta
         const breve = (p: Persona) => {
-          const d = date(p), corta = d.replace(/^nat[oa] /, 'n. ').replace(/^mort[oa] /, 'm. ').replace(/(^| )(?:del|nel|il) /g, '$1');
+          const d = date(p), corta = d.replace(/^nat[oa] /, 'n. ').replace(/^mort[oa] /, 'm. ').replace(/(^| )(?:del|nel|il) /g, '$1').replace('intorno al ', '~');
           const [a, b] = corta.split(' – ');
           const una = !b ? [] : p.morte && !p.nascita ? [`m. ${b}`, a] : [`n. ${a}`, a];
           return [d, corta, ...una].find((x) => x.length <= caratteri) ?? t(corta);

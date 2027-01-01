@@ -92,7 +92,7 @@ export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, stri
   let anno: number | null = null;
   let annoStimato = false;
   for (const p of g.persone.values()) {
-    const y = g.annoNascita(p, true);
+    const y = g.annoMostrato(p);
     if (y == null || y < 1000 || y > 2100) continue;
     const stimato = g.annoNascita(p) == null || !!per.get(p.id)?.q;
     // a parità di anno vale quello scritto negli atti

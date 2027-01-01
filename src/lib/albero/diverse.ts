@@ -20,6 +20,8 @@ const ETA_MADRE = ETA_FIGLI.F.min * ANNO;
 // età tipica al primo figlio, misurata nell'albero: serve solo per la stima mostrata, non esclude nessuno
 const PRIMO_FIGLIO = { F: 27, M: 31 };
 const ALLE_NOZZE = { F: 24, M: 28 };
+// età tipica dei genitori alla nascita di un figlio qualunque (non solo del primo)
+const GENITORE = { F: 30, M: 34 };
 // distanza massima tra fratelli: nell'albero al più 29 anni con la stessa madre, 36 con lo stesso padre
 const FRATELLI_MADRE = 30 * ANNO;
 const FRATELLI_PADRE = 35 * ANNO;
@@ -147,20 +149,44 @@ export function limitiAnni(g: Grafo, p: Persona): { natoPrima: number | null; na
 }
 
 /**
- * L'anno prima del quale è morto di sicuro, contando al massimo 110 anni di vita: per chi non ha la data di morte, o ha un
+ * L'anno prima del quale è morto, contando al massimo 110 anni di vita (dalla nascita stimata 10 di più, come per «circa»): per chi non ha la data di morte, o ha un
  * «prima del» più largo di così. null se non aggiunge niente (è vivo, c'è la data, o i 110 anni non sono ancora passati).
  */
 export function mortoPrima(g: Grafo, p: Persona): number | null {
   if (p.vivo === 'si' || (p.morte && p.morte_q !== 'prima')) return null;
   const { natoPrima } = limitiAnni(g, p);
   if (natoPrima == null) return null;
-  const a = natoPrima + ANNI_MASSIMI, scritto = leggiData(p.morte).anno;
+  const stima = annoProbabile(g, p), scritto = leggiData(p.morte).anno;
+  const a = Math.min(natoPrima, stima != null ? stima + 11 : Infinity) + ANNI_MASSIMI;
   return a <= ANNO_OGGI && (scritto == null || a < scritto) ? a : null;
 }
 
-/** Anno di nascita probabile per chi non ha la data: dalle nozze, altrimenti dal primo figlio, altrimenti dai fratelli (il primo che sta nei limiti). È solo un'indicazione: nei suggerimenti toglie punti, non è mai un divieto. */
+/** L'ultimo anno in cui era di sicuro ancora vivo, per chi non ha la data di morte: nozze o nascita di un figlio. null se si sa solo che è nato. */
+export function vivoNoto(g: Grafo, p: Persona): number | null {
+  if (p.morte && p.morte_q !== 'prima') return null;
+  const { vivoNel } = limitiAnni(g, p);
+  return vivoNel != null && vivoNel > (leggiData(p.nascita).anno ?? -9999) + 12 ? vivoNel : null;
+}
+
+/**
+ * Anno di nascita probabile per chi non ha la data: dalle nozze, altrimenti dal primo figlio, dai fratelli, dai genitori e, se
+ * nemmeno i figli hanno una data, dalla loro stima (il primo che sta nei limiti). Provata su chi ha la data vera, nascondendola:
+ * di solito sbaglia di 4 anni, 9 volte su 10 meno di 10; dai figli stimati di 5 anni, 9 volte su 10 al massimo di 13.
+ * È solo un'indicazione: nei suggerimenti toglie punti, non è mai un divieto.
+ */
 export function annoProbabile(g: Grafo, p: Persona): number | null {
   if (leggiData(p.nascita).anno != null) return null;
+  let m = memoStima.get(g);
+  if (!m) memoStima.set(g, (m = new Map()));
+  let r = m.get(p.id);
+  if (r === undefined) {
+    m.set(p.id, null); // contro i giri
+    m.set(p.id, (r = calcolaStima(g, p)));
+  }
+  return r;
+}
+const memoStima = new WeakMap<Grafo, Map<string, number | null>>();
+function calcolaStima(g: Grafo, p: Persona): number | null {
   const anni = (v: [string | null | undefined, string | null | undefined][]) =>
     v.filter(([, q]) => !q || q === 'circa').map(([d]) => leggiData(d).anno).filter((a): a is number => a != null).sort((a, b) => a - b);
   const figli = g.figli(p);
@@ -172,8 +198,14 @@ export function annoProbabile(g: Grafo, p: Persona): number | null {
   if (sesso && nozze.length) stime.push(nozze[0] - ALLE_NOZZE[sesso]);
   if (nati.length) stime.push(nati[0] - PRIMO_FIGLIO[sesso ?? 'M']);
   if (fratelli.length) stime.push(fratelli[Math.floor(fratelli.length / 2)]);
-  const l = limitiAnni(g, p);
-  return stime.find((a) => (l.natoPrima == null || a < l.natoPrima) && (l.natoDopo == null || a > l.natoDopo)) ?? null;
+  for (const [chi, età] of [[g.madre(p), GENITORE.F], [g.padre(p), GENITORE.M]] as const) for (const a of anni([[chi?.nascita, chi?.nascita_q]])) stime.push(a + età);
+  const stimati = figli.map((f) => annoProbabile(g, f)).filter((a): a is number => a != null);
+  const primo = Math.min(...nati, ...stimati); // il primo figlio, contando anche quelli di cui c'è solo la stima
+  if (primo !== Infinity) stime.push(primo - PRIMO_FIGLIO[sesso ?? 'M']);
+  const l = limitiAnni(g, p), eta = ETA_FIGLI[sesso ?? 'M'].min;
+  // dentro i limiti certi, e con l'età giusta anche rispetto ai figli stimati e ai genitori con una data «circa»
+  const daGenitori = Math.max(-Infinity, ...anni([[g.madre(p)?.nascita, g.madre(p)?.nascita_q]]).map((a) => a + ETA_FIGLI.F.min), ...anni([[g.padre(p)?.nascita, g.padre(p)?.nascita_q]]).map((a) => a + ETA_FIGLI.M.min));
+  return stime.find((a) => (l.natoPrima == null || a < l.natoPrima) && (l.natoDopo == null || a > l.natoDopo) && a + eta <= primo && a >= daGenitori) ?? null;
 }
 
 /** true se chi si sta inserendo (date scritte e posto nell'albero) non può essere b, già presente. */

@@ -1,7 +1,7 @@
 // Il grafo delle parentele, costruito dai dati: chi è figlio di chi, chi è sposato con chi.
 // Usato nel browser per tutte le viste e sul server per il riepilogo.
 
-import { limitiAnni, annoProbabile, mortoPrima } from './diverse';
+import { limitiAnni, annoProbabile, mortoPrima, vivoNoto } from './diverse';
 import type { Persona, Unione, Media, Tag, Decisione, Dataset } from './tipi';
 import { anno, ANNO_OGGI } from './date';
 import { testoRicerca } from './nomi';
@@ -144,6 +144,10 @@ export class Grafo {
     const a = anno(p.nascita);
     if (a != null || !stimato) return a;
     return this.stima(p);
+  }
+  /** L'anno di nascita che si legge nei riquadri: quello scritto o la stima «intorno al». */
+  annoMostrato(p: Persona): number | null {
+    return anno(p.nascita) ?? annoProbabile(this, p);
   }
   private stime = new Map<string, number | null>();
   stima(p: Persona): number | null {
@@ -327,12 +331,19 @@ export function anni(p: Persona, g?: Grafo): string {
   const n = anno(p.nascita), m = anno(p.morte);
   const q = (x?: string | null) => (x === 'circa' ? 'circa ' : x === 'prima' ? 'prima del ' : x === 'dopo' ? 'dopo il ' : '');
   const F = p.sesso === 'F';
-  // morte: quella scritta; se manca (o è un «prima del» molto largo) il limite dei 110 anni; «?» a chi è segnato come deceduto e non ha nemmeno quello
+  // morte: quella scritta; se manca (o è un «prima del» molto largo) l'ultimo anno in cui era ancora vivo, altrimenti il limite
+  // dei 110 anni; «?» a chi è segnato come deceduto e non ha nemmeno quello
   const entro = g ? mortoPrima(g, p) : null;
-  const morte = entro != null ? `prima del ${entro}` : m != null ? q(p.morte_q) + m : g && p.vivo === 'no' ? '?' : '';
-  // nascita: quella scritta; se manca, il limite certo che danno i parenti (o la morte stessa)
+  let morte = m != null ? q(p.morte_q) + m : '';
+  if (g && (entro != null || (m == null && p.vivo === 'no'))) {
+    const dopo = vivoNoto(g, p);
+    morte = dopo != null ? `dopo il ${dopo}` : entro != null ? `prima del ${entro}` : '?';
+  }
+  // nascita: quella scritta; se manca, la stima («intorno al», mai «circa» che viene da un atto), altrimenti il limite certo
   let nascita = n != null ? q(p.nascita_q) + n : '';
-  if (n == null && g) {
+  const stima = n == null && g ? annoProbabile(g, p) : null;
+  if (stima != null) nascita = `intorno al ${stima}`;
+  else if (n == null && g) {
     const l = limitiAnni(g, p), fine = entro ?? m;
     if (l.natoPrima != null && (fine == null || l.natoPrima < fine)) nascita = `prima del ${l.natoPrima}`;
     else if (l.natoDopo != null) nascita = `dopo il ${l.natoDopo}`;
