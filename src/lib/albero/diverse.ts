@@ -4,7 +4,7 @@
 
 import type { Persona } from './tipi';
 import type { Grafo } from './grafo';
-import { leggiData } from './date';
+import { leggiData, ANNO_OGGI } from './date';
 import { somiglianzaNome, somiglianzaCognome } from './nomi';
 
 const ANNO = 365.25;
@@ -13,16 +13,19 @@ const MESE = 31; // battesimo al posto della nascita, sepoltura al posto della m
 const DOPO_IL_PADRE = 300; // un figlio può nascere mesi dopo la morte del padre
 const ETA_GENITORE = 13 * ANNO; // nessuno si sposa prima
 // nessuno ha figli prima: nell'albero il padre più giovane ha 19 anni e la madre più giovane 16, qui c'è un margine sotto
-const ETA_PADRE = 16 * ANNO;
-const ETA_MADRE = 15 * ANNO;
+// (in anni: le usano anche i punteggi di riconosci.ts, e sono scritte in «Come leggere le date» nella pagina iniziale)
+export const ETA_FIGLI = { M: { min: 16, max: 80 }, F: { min: 15, max: 55 } };
+const ETA_PADRE = ETA_FIGLI.M.min * ANNO;
+const ETA_MADRE = ETA_FIGLI.F.min * ANNO;
 // età tipica al primo figlio, misurata nell'albero: serve solo per la stima mostrata, non esclude nessuno
 const PRIMO_FIGLIO = { F: 27, M: 31 };
 const ALLE_NOZZE = { F: 24, M: 28 };
 // distanza massima tra fratelli: nell'albero al più 29 anni con la stessa madre, 36 con lo stesso padre
 const FRATELLI_MADRE = 30 * ANNO;
 const FRATELLI_PADRE = 35 * ANNO;
-const ULTIMO_FIGLIO = { F: 55 * ANNO, M: 80 * ANNO };
-const VITA_MASSIMA = 110 * ANNO;
+const ULTIMO_FIGLIO = { F: ETA_FIGLI.F.max * ANNO, M: ETA_FIGLI.M.max * ANNO };
+const ANNI_MASSIMI = 110; // nell'albero il più longevo ne ha 103
+const VITA_MASSIMA = ANNI_MASSIMI * ANNO;
 
 /** Il primo e l'ultimo giorno che una data può indicare. «prima» dà solo il limite più tardo, «dopo» solo il più presto. */
 function giorni(data: string | null | undefined, q?: string | null): [number, number] | null {
@@ -118,8 +121,11 @@ function calcolaVita(g: Grafo, p: Persona): Vita {
     natoDa = Math.max(natoDa, nf - (èPadre ? ULTIMO_FIGLIO.M : ULTIMO_FIGLIO.F));
   }
   for (const gen of g.genitori(p)) natoDa = Math.max(natoDa, natoNonPrima(g, gen) + (gen.id === p.padre_id ? ETA_PADRE : ETA_MADRE));
+  // chi era vivo quel giorno non può essere nato più di 110 anni prima
+  natoDa = Math.max(natoDa, vivoFino - VITA_MASSIMA);
   let entro = natoEntro(g, p);
-  for (const [f, scarto] of fratelliCon(g, p)) {
+  // la distanza tra fratelli serve solo a chi non ha la data: quella scritta vale sempre di più
+  if (!n) for (const [f, scarto] of fratelliCon(g, p)) {
     const nf = giorni(f.nascita, f.nascita_q);
     if (!nf) continue;
     natoDa = Math.max(natoDa, nf[0] - scarto);
@@ -140,7 +146,19 @@ export function limitiAnni(g: Grafo, p: Persona): { natoPrima: number | null; na
   };
 }
 
-/** Anno di nascita probabile per chi non ha la data: dalle nozze, altrimenti dal primo figlio, altrimenti dai fratelli. Da mostrare soltanto. */
+/**
+ * L'anno prima del quale è morto di sicuro, contando al massimo 110 anni di vita: per chi non ha la data di morte, o ha un
+ * «prima del» più largo di così. null se non aggiunge niente (è vivo, c'è la data, o i 110 anni non sono ancora passati).
+ */
+export function mortoPrima(g: Grafo, p: Persona): number | null {
+  if (p.vivo === 'si' || (p.morte && p.morte_q !== 'prima')) return null;
+  const { natoPrima } = limitiAnni(g, p);
+  if (natoPrima == null) return null;
+  const a = natoPrima + ANNI_MASSIMI, scritto = leggiData(p.morte).anno;
+  return a <= ANNO_OGGI && (scritto == null || a < scritto) ? a : null;
+}
+
+/** Anno di nascita probabile per chi non ha la data: dalle nozze, altrimenti dal primo figlio, altrimenti dai fratelli (il primo che sta nei limiti). È solo un'indicazione: nei suggerimenti toglie punti, non è mai un divieto. */
 export function annoProbabile(g: Grafo, p: Persona): number | null {
   if (leggiData(p.nascita).anno != null) return null;
   const anni = (v: [string | null | undefined, string | null | undefined][]) =>
@@ -150,13 +168,12 @@ export function annoProbabile(g: Grafo, p: Persona): number | null {
   const nozze = anni(g.coniugi(p).map(({ unione }) => [unione?.data, unione?.data_q]));
   const nati = anni(figli.map((f) => [f.nascita, f.nascita_q]));
   const fratelli = anni(fratelliCon(g, p).map(([f]) => [f.nascita, f.nascita_q]));
-  let a: number;
-  if (sesso && nozze.length) a = nozze[0] - ALLE_NOZZE[sesso];
-  else if (nati.length) a = nati[0] - PRIMO_FIGLIO[sesso ?? 'M'];
-  else if (fratelli.length) a = fratelli[Math.floor(fratelli.length / 2)];
-  else return null;
+  const stime: number[] = [];
+  if (sesso && nozze.length) stime.push(nozze[0] - ALLE_NOZZE[sesso]);
+  if (nati.length) stime.push(nati[0] - PRIMO_FIGLIO[sesso ?? 'M']);
+  if (fratelli.length) stime.push(fratelli[Math.floor(fratelli.length / 2)]);
   const l = limitiAnni(g, p);
-  return (l.natoPrima != null && a >= l.natoPrima) || (l.natoDopo != null && a <= l.natoDopo) ? null : a;
+  return stime.find((a) => (l.natoPrima == null || a < l.natoPrima) && (l.natoDopo == null || a > l.natoDopo)) ?? null;
 }
 
 /** true se chi si sta inserendo (date scritte e posto nell'albero) non può essere b, già presente. */
@@ -168,20 +185,33 @@ export function impossibileQui(
 ): boolean {
   const v = vita(g, b);
   const n = giorni(date.nascita, date.nascita_q), m = giorni(date.morte, date.morte_q);
-  let da = n?.[0] ?? -Infinity;
+  let da = Math.max(n?.[0] ?? -Infinity, (m?.[0] ?? -Infinity) - VITA_MASSIMA);
   let entro = Math.min(n?.[1] ?? Infinity, m?.[1] ?? Infinity);
+  // una delle due era già morta quando l'altra nasceva o era ancora viva
+  if (da > v.mortoEntro + MESE || (m && v.vivoFino > m[1] + MESE)) return true;
   const di = posto ? g.get(posto.di) : undefined;
   if (di) {
     const w = vita(g, di);
     if (posto!.come === 'padre' || posto!.come === 'madre') {
       entro = Math.min(entro, w.natoEntro - (posto!.come === 'madre' ? ETA_MADRE : ETA_PADRE));
       da = Math.max(da, w.natoDa - ULTIMO_FIGLIO[posto!.come === 'madre' ? 'F' : 'M']);
+      // morta prima che il figlio nascesse (il padre fino a 10 mesi prima)
+      if (w.natoDa > Math.min(v.mortoEntro, m?.[1] ?? Infinity) + (posto!.come === 'padre' ? DOPO_IL_PADRE : 0) + MESE) return true;
     } else if (posto!.come === 'fratello') {
       const f = giorni(di.nascita, di.nascita_q);
       if (f) { da = Math.max(da, f[0] - FRATELLI_PADRE); entro = Math.min(entro, f[1] + FRATELLI_PADRE); }
     } else if (posto!.come === 'figlio') {
       da = Math.max(da, w.natoDa + (di.sesso === 'F' ? ETA_MADRE : ETA_PADRE));
-      entro = Math.min(entro, w.natoEntro + ULTIMO_FIGLIO[di.sesso === 'F' ? 'F' : 'M']);
+      entro = Math.min(entro, w.natoEntro + ULTIMO_FIGLIO[di.sesso === 'F' ? 'F' : 'M'], w.mortoEntro + (di.sesso === 'F' ? 0 : DOPO_IL_PADRE));
+      // e nemmeno troppo lontano dagli altri figli
+      const scarto = di.sesso === 'F' ? FRATELLI_MADRE : FRATELLI_PADRE;
+      for (const f of g.figli(di)) {
+        const nf = f.id !== b.id && giorni(f.nascita, f.nascita_q);
+        if (nf) { da = Math.max(da, nf[0] - scarto); entro = Math.min(entro, nf[1] + scarto); }
+      }
+    } else if (posto!.come === 'coniuge') {
+      // tutti e due devono essere stati vivi e in età da sposarsi
+      if (w.natoDa + ETA_GENITORE > Math.min(v.mortoEntro, m?.[1] ?? Infinity) + MESE || Math.max(da, v.natoDa) + ETA_GENITORE > w.mortoEntro + MESE) return true;
     }
   }
   return da > v.natoEntro + MESE || v.natoDa > entro + MESE;
@@ -207,7 +237,7 @@ export function diverseDiSicuro(g: Grafo, a: Persona, b: Persona): string | null
   for (const [x, y] of [[va, vb], [vb, va]]) {
     if (x.natoDa > y.natoEntro + MESE) return 'le date di nascita possibili non coincidono';
     if (x.vivoFino > y.mortoEntro + MESE) return 'una era già morta quando l\'altra era ancora viva';
-    if (x.vivoFino - y.natoEntro > VITA_MASSIMA) return 'avrebbe vissuto più di 110 anni';
+    if (x.vivoFino - y.natoEntro > VITA_MASSIMA) return `avrebbe vissuto più di ${ANNI_MASSIMI} anni`;
   }
   return null;
 }

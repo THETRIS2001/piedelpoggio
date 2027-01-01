@@ -8,7 +8,7 @@ import type { Persona, Come } from './tipi';
 import { Grafo, coppia, nomeCompleto } from './grafo';
 import { anno, annoBreve, tolleranza, èLimite, estremi, distanzaAnni } from './date';
 import { somiglianzaNome, somiglianzaCognome, formeNome, chiaveCognome } from './nomi';
-import { diverseDiSicuro, impossibileQui } from './diverse';
+import { diverseDiSicuro, impossibileQui, ETA_FIGLI } from './diverse';
 
 /** Dati di una persona che può anche non essere ancora salvata (modulo "aggiungi"). */
 export type Ipotesi = {
@@ -141,14 +141,11 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
   if (ma != null && mb != null) {
     const d = distanzaAnni(ma, a.morte_q, mb, b.morte_q);
     const tm = tolleranza(a.morte_q) + tolleranza(b.morte_q);
-    if (d > 3 + tm) return null;
+    if (d > 3 + 2 * tm) return null; // «circa» può sbagliare di 10 anni
     if (èLimite(a.morte_q) || èLimite(b.morte_q)) {
       if (d === 0 && vicine(ma, a.morte_q, mb, b.morte_q, 1)) { s += 10; pro.push(`le date di morte non si contraddicono (${annoBreve(a.morte, a.morte_q)} / ${annoBreve(b.morte, b.morte_q)})`); }
     } else if (d <= 1 + tm) { s += 10; pro.push(`morti nello stesso periodo (${ma} / ${mb})`); }
   }
-  // vite che non si sovrappongono: morta di sicuro prima che l'altra potesse nascere
-  if (ma != null && nb != null && estremi(ma, a.morte_q)[1] < estremi(nb, b.nascita_q)[0] - tolleranza(a.morte_q)) return null;
-  if (mb != null && na != null && estremi(mb, b.morte_q)[1] < estremi(na, a.nascita_q)[0] - tolleranza(b.morte_q)) return null;
 
   // --- luogo
   if (a.nascita_luogo && b.nascita_luogo) {
@@ -223,7 +220,8 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
         if (b.id === di.id || g.èAntenato(di.id, b.id)) return null; // non può essere genitore di un suo antenato
         if (yDi != null && nb != null) {
           const [meno, più] = scartoEta();
-          if (più < 14 || meno > (posto.come === 'madre' ? 50 : 70)) { s -= 25; contro.push(`età non adatta per essere ${posto.come} di ${di.nome} (${nb} / ${yDi})`); }
+          const eta = ETA_FIGLI[posto.come === 'madre' ? 'F' : 'M'];
+          if (più < eta.min || meno > eta.max) { s -= 25; contro.push(`età non adatta per essere ${posto.come} di ${di.nome} (${nb} / ${yDi})`); }
           else { s += 6; pro.push(`età giusta per essere ${posto.come} di ${di.nome}`); }
         }
         // ha già figli con lo stesso nome della persona di cui sarebbe genitore?
@@ -236,7 +234,8 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
         if (g.èAntenato(b.id, di.id)) return null;
         if (yDi != null && nb != null) {
           const [meno, più] = scartoEta();
-          if (-meno < 14 || -più > 60) { s -= 25; contro.push(`età non adatta per essere figlio di ${di.nome}`); }
+          const eta = ETA_FIGLI[di.sesso === 'F' ? 'F' : 'M'];
+          if (-meno < eta.min || -più > eta.max) { s -= 25; contro.push(`età non adatta per essere figlio di ${di.nome}`); }
         }
         if (b.padre_id === di.id || b.madre_id === di.id) return null; // è già suo figlio
       } else if (posto.come === 'coniuge') {

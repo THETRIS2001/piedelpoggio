@@ -5,8 +5,8 @@ import { chiaveCognome } from './nomi';
 import { Grafo } from './grafo';
 import type { Persona, Unione } from './tipi';
 
-export type RigaRiepilogo = { id: string; nome: string | null; cognome: string | null; p: string | null; m: string | null; a: string | null; d: string | null; q?: string | null };
-export type UnioneRiepilogo = { id: string; a_id: string; b_id: string; data: string | null };
+export type RigaRiepilogo = { id: string; nome: string | null; cognome: string | null; p: string | null; m: string | null; a: string | null; d: string | null; q?: string | null; dq?: string | null; s?: string | null };
+export type UnioneRiepilogo = { id: string; a_id: string; b_id: string; data: string | null; data_q?: string | null };
 
 export type Riepilogo = {
   persone: number;
@@ -86,7 +86,7 @@ export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, stri
 
   // l'anno più lontano: lo stesso che si vede nelle pagine delle famiglie, quindi anche stimato dai parenti
   const g = new Grafo({
-    persone: righe.map((r) => ({ id: r.id, nome: r.nome || '', cognome: r.cognome || '', padre_id: r.p, madre_id: r.m, nascita: r.a || '', morte: r.d || '' }) as unknown as Persona),
+    persone: righe.map((r) => ({ id: r.id, nome: r.nome || '', cognome: r.cognome || '', padre_id: r.p, madre_id: r.m, sesso: r.s || '', nascita: r.a || '', nascita_q: r.q || '', morte: r.d || '', morte_q: r.dq || '' }) as unknown as Persona),
     unioni: unioni as unknown as Unione[],
   });
   let anno: number | null = null;
@@ -94,7 +94,7 @@ export function calcolaRiepilogo(righe: RigaRiepilogo[], unite: Map<string, stri
   for (const p of g.persone.values()) {
     const y = g.annoNascita(p, true);
     if (y == null || y < 1000 || y > 2100) continue;
-    const stimato = g.annoNascita(p) == null || per.get(p.id)?.q === 'circa';
+    const stimato = g.annoNascita(p) == null || !!per.get(p.id)?.q;
     // a parità di anno vale quello scritto negli atti
     if (anno === null || y < anno) { anno = y; annoStimato = stimato; }
     else if (y === anno && !stimato) annoStimato = false;

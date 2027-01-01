@@ -1,7 +1,7 @@
 // Il grafo delle parentele, costruito dai dati: chi è figlio di chi, chi è sposato con chi.
 // Usato nel browser per tutte le viste e sul server per il riepilogo.
 
-import { limitiAnni } from './diverse';
+import { limitiAnni, annoProbabile, mortoPrima } from './diverse';
 import type { Persona, Unione, Media, Tag, Decisione, Dataset } from './tipi';
 import { anno, ANNO_OGGI } from './date';
 import { testoRicerca } from './nomi';
@@ -148,17 +148,20 @@ export class Grafo {
   private stime = new Map<string, number | null>();
   stima(p: Persona): number | null {
     if (this.stime.has(p.id)) return this.stime.get(p.id)!;
-    this.stime.set(p.id, null); // contro i giri
-    let r: number | null = null;
-    const figli = this.figli(p).map((f) => anno(f.nascita)).filter((x): x is number => x != null);
-    const genitori = this.genitori(p).map((g) => anno(g.nascita)).filter((x): x is number => x != null);
-    const coniugi = this.coniugi(p).map((c) => anno(c.coniuge.nascita)).filter((x): x is number => x != null);
-    const fr = this.fratelli(p).pieni.map((f) => anno(f.nascita)).filter((x): x is number => x != null);
-    if (fr.length) r = Math.round(fr.reduce((s, x) => s + x, 0) / fr.length);
-    else if (figli.length) r = Math.min(...figli) - 28;
-    else if (genitori.length) r = Math.max(...genitori) + 28;
-    else if (coniugi.length) r = coniugi[0];
-    else if (anno(p.morte) != null) r = anno(p.morte)! - 60;
+    // la stessa stima che si legge nella scheda; se non c'è, dai genitori, dal coniuge o dalla morte. Sempre dentro i limiti certi
+    let r = annoProbabile(this, p);
+    if (r == null) {
+      const genitori = this.genitori(p).map((g) => anno(g.nascita)).filter((x): x is number => x != null);
+      const coniugi = this.coniugi(p).map((c) => anno(c.coniuge.nascita)).filter((x): x is number => x != null);
+      if (genitori.length) r = Math.max(...genitori) + 28;
+      else if (coniugi.length) r = coniugi[0];
+      else if (anno(p.morte) != null) r = anno(p.morte)! - 60;
+    }
+    if (r != null) {
+      const l = limitiAnni(this, p);
+      if (l.natoDopo != null && r <= l.natoDopo) r = l.natoDopo + 1;
+      if (l.natoPrima != null && r >= l.natoPrima) r = l.natoPrima - 1;
+    }
     this.stime.set(p.id, r);
     return r;
   }
@@ -332,14 +335,14 @@ export function anni(p: Persona, g?: Grafo): string {
   const q = (x?: string | null) => (x === 'circa' ? 'circa ' : x === 'prima' ? 'prima del ' : x === 'dopo' ? 'dopo il ' : '');
   const nq = q(p.nascita_q), mq = q(p.morte_q);
   const F = p.sesso === 'F';
+  // morte ignota (o «prima del» molto largo): vale il limite dei 110 anni
+  const entro = g ? mortoPrima(g, p) : null;
+  if (n != null && entro != null) return `${nq}${n} – prima del ${entro}`;
   if (n != null && m != null) return `${nq}${n} – ${mq}${m}`;
-  if (n != null && g && g.vivo(p) === false) {
-    // morte ignota: oltre i 110 anni non si arriva; «?» resta a chi, contando così, potrebbe essere morto anche domani
-    const { natoPrima } = limitiAnni(g, p);
-    return `${nq}${n} – ${natoPrima != null && natoPrima + 110 <= ANNO_OGGI ? `prima del ${natoPrima + 110}` : '?'}`;
-  }
+  // «?» solo a chi nella scheda è segnato come deceduto
+  if (n != null && g && p.vivo === 'no') return `${nq}${n} – ?`;
   if (n != null) return `${F ? 'nata' : 'nato'} ${nq ? nq.trim() + ' ' : 'nel '}${n}`;
-  if (m != null) return `${F ? 'morta' : 'morto'} ${mq ? mq.trim() + ' ' : 'nel '}${m}`;
+  if (m != null) return `${F ? 'morta' : 'morto'} ${entro != null ? `prima del ${entro}` : `${mq ? mq.trim() + ' ' : 'nel '}${m}`}`;
   return '';
 }
 

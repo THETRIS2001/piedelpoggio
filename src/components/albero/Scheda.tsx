@@ -4,9 +4,9 @@
 import { useMemo, useState } from 'react';
 import type { Persona, Unione } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
-import { scriviData, leggiData, MESI, ANNO_OGGI } from '../../lib/albero/date';
+import { scriviData, leggiData, MESI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
-import { limitiAnni, annoProbabile } from '../../lib/albero/diverse';
+import { limitiAnni, annoProbabile, mortoPrima } from '../../lib/albero/diverse';
 import { useAlbero, link, vai, chiudi, azione, erroreAvviso } from './negozio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice, TestoConLink } from './ui';
@@ -44,11 +44,13 @@ export default function Scheda({ id }: { id: string }) {
   const mort = quando(p.morte, p.morte_q);
   const frasi: string[] = [];
   if (nasc || p.nascita_luogo) frasi.push(`${F ? 'Nata' : 'Nato'}${p.nascita_luogo ? ` a ${p.nascita_luogo}` : ''}${nasc ? ' ' + nasc : ''}.`);
-  if (mort || p.morte_luogo) frasi.push(`${F ? 'Morta' : 'Morto'}${p.morte_luogo ? ` a ${p.morte_luogo}` : ''}${mort ? ' ' + mort : ''}.`);
-  else if (vivo === true) frasi.push(F ? 'Vivente.' : 'Vivente.');
-  else if (vivo === false && limiti.vivoNel != null && limiti.vivoNel > (leggiData(p.nascita).anno ?? -9999) + 12) frasi.push(`Ancora in vita nel ${limiti.vivoNel}.`);
-  // senza data di morte: oltre i 110 anni non si arriva (nell'albero il più longevo ne ha 103)
-  if (!p.morte && vivo !== true && limiti.natoPrima != null && limiti.natoPrima + 110 <= ANNO_OGGI) frasi.push(`${F ? 'Morta' : 'Morto'} prima del ${limiti.natoPrima + 110} (calcolato: oltre i 110 anni non si arriva).`);
+  // ancora in vita: le ultime nozze o l'ultimo figlio (per chi è morto, e non si sa bene quando)
+  if ((!p.morte || p.morte_q === 'prima') && vivo === false && limiti.vivoNel != null && limiti.vivoNel > (leggiData(p.nascita).anno ?? -9999) + 12) frasi.push(`Ancora in vita nel ${limiti.vivoNel}.`);
+  // senza data di morte, o con un «prima del» più largo: oltre i 110 anni non si arriva
+  const entro = mortoPrima(g, p);
+  const morto = entro != null ? `prima del ${entro} (calcolato: oltre i 110 anni non si arriva)` : mort;
+  if (morto || p.morte_luogo) frasi.push(`${F ? 'Morta' : 'Morto'}${p.morte_luogo ? ` a ${p.morte_luogo}` : ''}${morto ? ' ' + morto : ''}.`);
+  else if (vivo === true) frasi.push('Vivente.');
   if (p.mestiere) frasi.push(p.mestiere.charAt(0).toUpperCase() + p.mestiere.slice(1) + '.');
 
   return (
@@ -196,8 +198,7 @@ function quando(s: string, q: string): string {
   const d = leggiData(s);
   if (d.anno == null) return '';
   if (q === 'circa') return `verso il ${d.anno}`;
-  if (q === 'prima') return `prima del ${d.anno}`;
-  if (q === 'dopo') return `dopo il ${d.anno}`;
+  if (q === 'prima' || q === 'dopo') return scriviData(s, q);
   if (d.giorno && d.mese) return `il ${d.giorno} ${MESI[d.mese - 1]} ${d.anno}`;
   if (d.mese) return `nel ${MESI[d.mese - 1]} ${d.anno}`;
   return `nel ${d.anno}`;

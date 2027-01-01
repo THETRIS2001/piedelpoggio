@@ -5,6 +5,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, nomeAlbero, partiNome, anni, figlioDi, generazioniSopra } from '../../lib/albero/grafo';
 import type { Grafo } from '../../lib/albero/grafo';
+import { annoBreve } from '../../lib/albero/date';
 import { useAlbero, link, vai, indirizzoAlbero } from './negozio';
 import { CartaPersona, useMostraScelta, useAlberoLasciato, coloreCognome, usePanZoom, ComandiZoom, CambiaForma, ALTO_FORMA, Contatore, EsportaPdf } from './ui';
 import { pdfDaSvg } from './pdf';
@@ -123,8 +124,7 @@ export default function Ventaglio({ id, su, giu, tutto, completo, sel, setSel, a
 
 export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchio[]; root: Persona; sel?: string | null; onClick?: (s: Spicchio | 'centro') => void }) {
   const { grafo: g } = useAlbero();
-  // chi non ha date mostra il limite ricavato dai parenti
-  const date = (p: Persona) => anni(p, p.nascita || p.morte ? undefined : g ?? undefined);
+  const date = (p: Persona) => anni(p, g ?? undefined);
   // chi si tocca diventa scuro; restano in evidenza i suoi antenati e chi lo lega alla persona al centro, più chiari gli altri
   const scelti = sel ? spicchi.filter((s) => s.p?.id === sel) : [];
   const sulPercorso = (s: Spicchio) => scelti.some((x) => (s.g >= x.g ? s.k >> (s.g - x.g) === x.k : x.k >> (x.g - s.g) === s.k));
@@ -146,7 +146,13 @@ export function VentaglioSvg({ spicchi, root, sel, onClick }: { spicchi: Spicchi
         const caratteri = Math.floor(spazio / (fs * 0.56));
         const t = (x: string) => (x.length > caratteri ? x.slice(0, Math.max(1, caratteri - 1)) + '…' : x);
         const p = s.p;
-        const righe = p ? (alto > fs * 3.2 ? [...partiNome(p).map(t), t(date(p))] : alto > fs * 2.2 ? partiNome(p).map(t) : [t(nomeAlbero(p))]) : [];
+        // le date per intero se ci stanno, altrimenti abbreviate («n. prima 1795»), altrimenti la sola nascita
+        const breve = (p: Persona) => {
+          const d = date(p), corta = d.replace(/^nat[oa] /, 'n. ').replace(/^mort[oa] /, 'm. ').replace(/ (?:del|nel|il) /g, ' ');
+          const nascita = p.nascita ? (p.nascita_q ? annoBreve(p.nascita, p.nascita_q) : `n. ${annoBreve(p.nascita)}`) : '';
+          return [d, corta, nascita].find((x) => x && x.length <= caratteri) ?? t(d);
+        };
+        const righe = p ? (alto > fs * 3.2 ? [...partiNome(p).map(t), breve(p)] : alto > fs * 2.2 ? partiNome(p).map(t) : [t(nomeAlbero(p))]) : [];
         return (
           <g key={`${s.g}-${s.k}`} className={`sp${p ? '' : ' vuoto'}${sel && p?.id === sel ? ' sel' : ''}${scelti.length && !sulPercorso(s) ? ' spento' : ''}${s.ripetuto ? ' rip' : ''}`} onClick={() => onClick?.(s)}>
             <path d={arco(s.r0, s.r1, s.a0, s.a1)} style={p && p.id !== sel ? { fill: coloreCognome(p.cognome) } : undefined}>

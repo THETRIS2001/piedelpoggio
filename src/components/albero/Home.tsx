@@ -102,33 +102,34 @@ function InfoDate() {
       <p>La data non è esatta. Di solito è calcolata dall'età scritta in un atto: chi nel 1841 ha «30 anni» è nato circa nel 1811. Nei vecchi atti le età sbagliano spesso di qualche anno, a volte anche di dieci.</p>
 
       <h3 className="ab-h3">«prima del», «dopo il» su una data di morte o di nascita</h3>
-      <p>Non sappiamo quando, ma un documento fissa un limite. «Morto prima del 1938» vuol dire che in un atto del 1938 risulta già morto: per esempio la vedova si risposa, oppure un figlio si sposa ed è detto figlio «del fu».</p>
+      <p>Non sappiamo quando, ma un documento fissa un limite. «Morto prima del 1938» vuol dire che in un atto del 1938 risulta già morto: per esempio la vedova si risposa, oppure un figlio si sposa ed è detto figlio «del fu». Può essere morto anche nei primi mesi di quell'anno.</p>
 
       <h3 className="ab-h3">«si ricava dai parenti»</h3>
-      <p>La data di nascita non è scritta: il sito la restringe guardando genitori, figli, fratelli, nozze e morte. Usa queste regole, tenute larghe apposta:</p>
+      <p>La data di nascita non è scritta: il sito la restringe guardando genitori, figli, fratelli, nozze e morte. Usa queste regole, tenute larghe apposta (e quando la data di un parente è «circa» si tiene largo di altri 10 anni):</p>
       <ul>
         <li>nessuno si sposa prima dei 13 anni;</li>
         <li>un padre ha figli da 16 a 80 anni, una madre da 15 a 55;</li>
         <li>un figlio può nascere fino a 10 mesi dopo la morte del padre;</li>
         <li>tra due fratelli passano al massimo 30 anni se hanno la stessa madre, 35 se hanno lo stesso padre;</li>
-        <li>nessuno vive più di 110 anni.</li>
+        <li>una madre non può avere figli dopo la sua morte, e nessuno vive più di 110 anni.</li>
       </ul>
-      <p>Per esempio «nato dopo il 1736 e prima del 1795». Questi limiti si ricalcolano da soli ogni volta che si aggiunge qualcosa, e servono anche a non proporre come la stessa persona chi per date non può esserlo. Valgono se le parentele inserite sono giuste.</p>
+      <p>Per esempio «nato dopo il 1736 e prima del 1795». Questi limiti si ricalcolano da soli ogni volta che si aggiunge qualcosa, e servono anche a non proporre, quando si aggiunge qualcuno, chi per date non può esserlo. Una data scritta vale sempre più del calcolo, e i limiti valgono se le parentele inserite sono giuste.</p>
 
       <h3 className="ab-h3">«probabilmente intorno al»</h3>
-      <p>È solo una stima per orientarsi: può sbagliare e non esclude nessuno. Si prende la prima di queste che si può fare:</p>
+      <p>È solo una stima per orientarsi: può sbagliare. Chi è molto lontano dalla stima il sito non lo propone da solo, ma cercandolo si trova e si può scegliere. Si prende la prima di queste che si può fare e che sta dentro i limiti:</p>
       <ul>
         <li>dalle nozze: 28 anni prima se è un uomo, 24 se è una donna;</li>
         <li>dal primo figlio: 31 anni prima per il padre, 27 per la madre;</li>
         <li>dai fratelli: più o meno l'anno in cui sono nati loro.</li>
       </ul>
+      <p>La stessa stima serve a mettere le persone nel secolo giusto nelle pagine delle famiglie; se manca anche quella, lì si guardano i genitori, il coniuge o l'anno di morte.</p>
 
       <h3 className="ab-h3">Le altre scritte nella scheda</h3>
       <ul>
-        <li>«Ancora in vita nel 1816»: quell'anno c'è un matrimonio o la nascita di un figlio.</li>
-        <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive.</li>
+        <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio. Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
+        <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive. Vale anche al posto di un «prima del» più largo scritto negli atti.</li>
         <li>«1887 – prima del 1998»: sappiamo che è morto ma non quando, e il limite viene dai 110 anni.</li>
-        <li>«1930 – ?»: nella scheda è segnato come deceduto, ma la data non si sa e i 110 anni dalla nascita non sono ancora passati.</li>
+        <li>«1930 – ?»: nella scheda è segnato come deceduto, ma la data non si sa e i 110 anni non sono ancora passati di sicuro.</li>
       </ul>
 
       <p>Conosci una data vera? Apri la scheda della persona e scrivila: prende il posto di limiti e stime.</p>

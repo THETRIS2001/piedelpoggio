@@ -49,8 +49,8 @@ export function scriviData(s: string | null | undefined, q?: string | null): str
   if (d.mese) t = `${MESI[d.mese - 1]} ${t}`;
   if (d.giorno) t = `${d.giorno} ${t}`;
   if (q === 'circa') return `circa ${t}`;
-  if (q === 'prima') return `prima del ${t}`;
-  if (q === 'dopo') return `dopo il ${t}`;
+  if (q === 'prima') return `prima ${d.mese && !d.giorno ? 'di' : d.giorno === 8 || d.giorno === 11 ? "dell'" : 'del'}${d.giorno === 8 || d.giorno === 11 ? '' : ' '}${t}`;
+  if (q === 'dopo') return `dopo ${d.mese && !d.giorno ? '' : d.giorno === 8 || d.giorno === 11 ? "l'" : 'il '}${t}`;
   return t;
 }
 

@@ -3,8 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
-import { figlioDi, filtriAttivi, nomeCompleto, testoUtile, type FiltriRicerca, type Grafo } from '../../lib/albero/grafo';
-import { annoBreve } from '../../lib/albero/date';
+import { anni, figlioDi, filtriAttivi, nomeCompleto, testoUtile, type FiltriRicerca, type Grafo } from '../../lib/albero/grafo';
 import { useAlbero, useStatoPagina } from './negozio';
 import { CartaPersona } from './ui';
 
@@ -43,7 +42,7 @@ function CampoParente({ g, titolo, valore, testo, onTesto, opzioni, onScegli }: 
   const trovati = useMemo(() => opzioni.filter(({ p }) => g.combacia(p, testo)), [opzioni, testo, g]);
   const DI_PIU = 8;
   if (scelto) {
-    const date = scelto.nascita || scelto.morte ? `${annoBreve(scelto.nascita) || '?'}–${annoBreve(scelto.morte)}` : '';
+    const date = anni(scelto, g);
     const di = figlioDi(g, scelto);
     return (
       <div className="ab-filtri-p">
