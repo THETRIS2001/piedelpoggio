@@ -215,7 +215,7 @@ export function disponi(g: Grafo, rootId: string, su: number, giu: number, segna
   const costruisciGiu = (id: string, gen: number): D => {
     const n: D = { id, gen, figli: [] };
     if (gen >= giu || conta > MAX_NODI) { if (gen < giu && g.figli(g.get(id)!).length) troppi = true; return n; }
-    for (const f of g.figli(g.get(id)!)) { conta++; n.figli.push(costruisciGiu(f.id, gen + 1)); }
+    for (const f of g.inOrdine(g.figli(g.get(id)!))) { conta++; n.figli.push(costruisciGiu(f.id, gen + 1)); }
     return n;
   };
   const albGiu = costruisciGiu(rootId, 0);

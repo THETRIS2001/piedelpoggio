@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
-import { figlioDi, perNascita } from '../../lib/albero/grafo';
+import { figlioDi } from '../../lib/albero/grafo';
 import { chiaveCognome } from '../../lib/albero/nomi';
 import { useAlbero, link, useStatoPagina } from './negozio';
 import { CartaPersona, coloreCognome } from './ui';
@@ -27,7 +27,7 @@ export function useFamiglie(): Fam[] {
     return [...m.entries()].map(([chiave, f]) => {
       const grafie = [...f.grafie.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
       const anni = f.persone.map((p) => g.annoMostrato(p)).filter((x): x is number => x != null);
-      return { chiave, nome: grafie[0], varianti: grafie.slice(1), persone: f.persone.sort(perNascita), dal: anni.length ? Math.min(...anni) : null, al: anni.length ? Math.max(...anni) : null };
+      return { chiave, nome: grafie[0], varianti: grafie.slice(1), persone: g.inOrdine(f.persone), dal: anni.length ? Math.min(...anni) : null, al: anni.length ? Math.max(...anni) : null };
     }).sort((a, b) => b.persone.length - a.persone.length);
   }, [g]);
 }

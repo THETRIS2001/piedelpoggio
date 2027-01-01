@@ -188,7 +188,7 @@ export function gedcom(g: Grafo, ids: Iterable<string>, titolo: string, nomeFile
     if (f.marito) w.p(1, 'HUSB', xI.get(f.marito)!);
     if (f.moglie) w.p(1, 'WIFE', xI.get(f.moglie)!);
     // i figli dal più grande al più piccolo
-    const figli = f.figli.map((c) => g.get(c)!).sort((a, b) => (a.nascita || '9').localeCompare(b.nascita || '9') || a.id.localeCompare(b.id));
+    const figli = g.inOrdine(f.figli.map((c) => g.get(c)!));
     for (const c of figli) w.p(1, 'CHIL', xI.get(c.id)!);
     for (const u of f.unioni) {
       const d = dataGed(u.data, u.data_q);

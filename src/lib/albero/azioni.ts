@@ -41,7 +41,8 @@ function nome(p: Riga | null | undefined): string {
   if (!p) return '?';
   const n = `${p.nome || ''} ${p.cognome || ''}`.replace(/\s+/g, ' ').trim() || 'senza nome';
   const a = anno(p.nascita);
-  return a ? `${n} (${p.sesso === 'F' ? 'nata' : 'nato'} nel ${a})` : n;
+  const q = p.nascita_q === 'circa' ? 'circa nel' : p.nascita_q === 'prima' ? 'prima del' : p.nascita_q === 'dopo' ? 'dopo il' : 'nel';
+  return a ? `${n} (${p.sesso === 'F' ? 'nata' : 'nato'} ${q} ${a})` : n;
 }
 
 async function persona(st: Stato, id: string | null | undefined, cosa = 'persona'): Promise<Riga> {

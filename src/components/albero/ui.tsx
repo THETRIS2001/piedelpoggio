@@ -43,7 +43,7 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, 
         ) : <b>{nomeHref ? <a className="ab-carta-nome" href={nomeHref}>{nomeCompleto(p)}</a> : nomeCompleto(p)}</b>}
         {sotto && <span className="ab-sotto">{sotto}</span>}
       </span>
-      <span className="ab-anni">{date.map((t, i) => <span key={i}>{t}{vivo === true && i === date.length - 1 ? <small> · vivente</small> : null}</span>)}{vivo === true && !date.length ? <small>vivente</small> : null}</span>
+      <span className="ab-anni">{date.map((t, i) => <span key={i}>{t.replace(/–/g, '\u2060–\u2060')}{vivo === true && i === date.length - 1 ? <small> · vivente</small> : null}</span>)}{vivo === true && !date.length ? <small>vivente</small> : null}</span>
       {children}
     </>
   );

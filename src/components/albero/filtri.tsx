@@ -87,7 +87,7 @@ export function PannelloFiltri({ g, nome, s, stretto = false }: { g: Grafo; nome
   return (
     <details className={`ab-altre ab-filtri${stretto ? ' stretto' : ''}`} open={s.aperta} onToggle={(e) => s.setAperta((e.currentTarget as HTMLDetailsElement).open)}>
       <summary>Ricerca avanzata{s.conFiltri ? ' (filtri attivi)' : ''}</summary>
-      <p className="ab-nota">Ogni filtro restringe quelli dopo: in padre, madre e coniuge compaiono solo le persone che vanno bene con il nome e con i filtri già messi. Delle date contano solo gli anni; chi non ha la data indicata non compare se c'è un limite su quella data.</p>
+      <p className="ab-nota">Ogni filtro restringe quelli dopo: in padre, madre e coniuge compaiono solo le persone che vanno bene con il nome e con i filtri già messi. Delle date contano solo gli anni. Per chi non ha la data di nascita vale l'anno «intorno al»; chi non ha la data di morte non compare se metti un limite sulla morte.</p>
       {([['nascita', 'Nati', 'nascitaDa', 'nascitaA'], ['morte', 'Morti', 'morteDa', 'morteA']] as const).map(([k, titolo, da, a]) => (
         <fieldset className="ab-filtri-r" key={k}>
           <legend>{titolo}</legend>

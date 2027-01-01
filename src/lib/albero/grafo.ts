@@ -68,6 +68,11 @@ export class Grafo {
   madre(p: Persona) { return this.get(p.madre_id); }
   genitori(p: Persona): Persona[] { return [this.padre(p), this.madre(p)].filter(Boolean) as Persona[]; }
   figli(p: Persona): Persona[] { return this.figliDi.get(p.id) || []; }
+  /** Dal più grande al più piccolo secondo l'anno che si legge (anche «intorno al»); in fondo chi non ha nemmeno la stima. */
+  inOrdine(l: Persona[]): Persona[] {
+    const k = new Map(l.map((p) => [p.id, this.annoMostrato(p) ?? 9999]));
+    return [...l].sort((a, b) => k.get(a.id)! - k.get(b.id)! || perNascita(a, b));
+  }
   coniugi(p: Persona): { coniuge: Persona; unione: Unione }[] {
     return (this.unioniDi.get(p.id) || []).map((u) => ({ coniuge: this.get(u.a_id === p.id ? u.b_id : u.a_id)!, unione: u }));
   }
@@ -86,13 +91,13 @@ export class Grafo {
         (entrambi && !altroGenitoreDiverso ? pieni : mezzi).push(f);
       }
     }
-    return { pieni: pieni.sort(perNascita), mezzi: mezzi.sort(perNascita) };
+    return { pieni: this.inOrdine(pieni), mezzi: this.inOrdine(mezzi) };
   }
   /** Figli raggruppati per l'altro genitore (le famiglie di una persona). */
   famiglie(p: Persona): { altro: Persona | null; unione: Unione | null; figli: Persona[] }[] {
     const out = new Map<string, { altro: Persona | null; unione: Unione | null; figli: Persona[] }>();
     for (const { coniuge, unione } of this.coniugi(p)) out.set(coniuge.id, { altro: coniuge, unione, figli: [] });
-    for (const f of this.figli(p)) {
+    for (const f of this.inOrdine(this.figli(p))) {
       const altroId = f.padre_id === p.id ? f.madre_id : f.padre_id;
       const altro = this.get(altroId) || null;
       const k = altro ? altro.id : '';
@@ -199,8 +204,8 @@ export class Grafo {
       const s = this.punti(p, k);
       if (s >= 0) out.push({ p, s });
     }
-    out.sort((a, b) => b.s - a.s || perNascita(a.p, b.p));
-    return out.map((x) => x.p);
+    const posto = new Map(this.inOrdine(out.map((x) => x.p)).map((p, i) => [p.id, i]));
+    return out.sort((a, b) => b.s - a.s || posto.get(a.p.id)! - posto.get(b.p.id)!).map((x) => x.p);
   }
 
   /** Quanto la persona corrisponde a quanto scritto (parole che cominciano così, anni di nascita o morte che cominciano così); −1 se non corrisponde. */
@@ -214,8 +219,9 @@ export class Grafo {
     }
     // ogni anno cercato deve essere l'anno di nascita o di morte, anche solo l'inizio (200 trova il 2001), come per i nomi
     for (const n of k.anni) {
-      if (!String(anno(p.nascita) ?? '').startsWith(n) && !String(anno(p.morte) ?? '').startsWith(n)) return -1;
-      s += 1;
+      if (String(anno(p.nascita) ?? '').startsWith(n) || String(anno(p.morte) ?? '').startsWith(n)) s += 1;
+      else if (!p.nascita && String(this.annoMostrato(p) ?? '').startsWith(n)) s += 0.5; // si legge «intorno al»: dopo chi ha la data scritta
+      else return -1;
     }
     return s;
   }
@@ -226,9 +232,9 @@ export class Grafo {
     return (!k.t.length && !k.anni.length) || this.punti(p, k) >= 0;
   }
 
-  /** Vero se la persona rispetta i filtri (chi non ha l'anno, se c'è un limite su quella data, non passa). */
+  /** Vero se la persona rispetta i filtri. Per la nascita vale l'anno che si legge, anche «intorno al»; chi non ha l'anno, se c'è un limite su quella data, non passa. */
   private rispetta(p: Persona, f: FiltriRicerca, fp: FiltriPronti): boolean {
-    if (!negliAnni(p.nascita, f.nascitaDa, f.nascitaA) || !negliAnni(p.morte, f.morteDa, f.morteA)) return false;
+    if (!negliAnni(p.nascita || String((f.nascitaDa ?? f.nascitaA) != null ? this.annoMostrato(p) ?? '' : ''), f.nascitaDa, f.nascitaA) || !negliAnni(p.morte, f.morteDa, f.morteA)) return false;
     if (f.padre && p.padre_id !== f.padre) return false;
     if (f.madre && p.madre_id !== f.madre) return false;
     if (f.coniuge && !this.coniugi(p).some((x) => x.coniuge.id === f.coniuge)) return false;
