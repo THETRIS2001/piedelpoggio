@@ -82,7 +82,56 @@ export default function Home() {
           <ScenaParenti />
         </div>
       )}
+      {!cerco && <InfoDate />}
     </div>
+  );
+}
+
+// In fondo: come si leggono le date che non vengono da un documento. Le regole sono quelle di
+// lib/albero/diverse.ts (limiti e stima): se cambiano lì, vanno aggiornate anche qui.
+function InfoDate() {
+  return (
+    <details className="ab-altre ab-info">
+      <summary>Info · Come leggere le date</summary>
+      <p>Non di tutti sappiamo quando sono nati o morti. Quando il giorno o l'anno non c'è, il sito dice quello che si può capire, e lo scrive in modo diverso per non confonderlo con una data vera.</p>
+
+      <h3 className="ab-h3">Data senza niente davanti</h3>
+      <p>Per esempio «12 marzo 1887» o «1887»: è la data scritta in un atto, su una lapide o comunicata dalla famiglia.</p>
+
+      <h3 className="ab-h3">«circa», «verso il»</h3>
+      <p>La data non è esatta. Di solito è calcolata dall'età scritta in un atto: chi nel 1841 ha «30 anni» è nato circa nel 1811. Nei vecchi atti le età sbagliano spesso di qualche anno, a volte anche di dieci.</p>
+
+      <h3 className="ab-h3">«prima del», «dopo il» su una data di morte o di nascita</h3>
+      <p>Non sappiamo quando, ma un documento fissa un limite. «Morto prima del 1938» vuol dire che in un atto del 1938 risulta già morto: per esempio la vedova si risposa, oppure un figlio si sposa ed è detto figlio «del fu».</p>
+
+      <h3 className="ab-h3">«si ricava dai parenti»</h3>
+      <p>La data di nascita non è scritta: il sito la restringe guardando genitori, figli, fratelli, nozze e morte. Usa queste regole, tenute larghe apposta:</p>
+      <ul>
+        <li>nessuno si sposa prima dei 13 anni;</li>
+        <li>un padre ha figli da 16 a 80 anni, una madre da 15 a 55;</li>
+        <li>un figlio può nascere fino a 10 mesi dopo la morte del padre;</li>
+        <li>tra due fratelli passano al massimo 30 anni se hanno la stessa madre, 35 se hanno lo stesso padre;</li>
+        <li>nessuno vive più di 110 anni.</li>
+      </ul>
+      <p>Per esempio «nato dopo il 1736 e prima del 1795». Questi limiti si ricalcolano da soli ogni volta che si aggiunge qualcosa, e servono anche a non proporre come la stessa persona chi per date non può esserlo. Valgono se le parentele inserite sono giuste.</p>
+
+      <h3 className="ab-h3">«probabilmente intorno al»</h3>
+      <p>È solo una stima per orientarsi: può sbagliare e non esclude nessuno. Si prende la prima di queste che si può fare:</p>
+      <ul>
+        <li>dalle nozze: 28 anni prima se è un uomo, 24 se è una donna;</li>
+        <li>dal primo figlio: 31 anni prima per il padre, 27 per la madre;</li>
+        <li>dai fratelli: più o meno l'anno in cui sono nati loro.</li>
+      </ul>
+
+      <h3 className="ab-h3">Le altre scritte nella scheda</h3>
+      <ul>
+        <li>«Ancora in vita nel 1816»: quell'anno c'è un matrimonio o la nascita di un figlio.</li>
+        <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive.</li>
+        <li>«1887 – ?»: sappiamo che è morto, ma non quando.</li>
+      </ul>
+
+      <p>Conosci una data vera? Apri la scheda della persona e scrivila: prende il posto di limiti e stime.</p>
+    </details>
   );
 }
 
