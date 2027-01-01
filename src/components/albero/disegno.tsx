@@ -3,7 +3,7 @@
 
 import { memo, useEffect, useState, type CSSProperties } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
-import { nomeCompleto, nomeAlbero, partiNome, anni, type Grafo } from '../../lib/albero/grafo';
+import { nomeCompleto, nomeAlbero, partiNome, righeDate, type Grafo } from '../../lib/albero/grafo';
 
 export const GX = 22, GY = 58;
 /** Margine dentro ogni cella: uguale per tutte, sopra, sotto e ai lati. */
@@ -96,8 +96,7 @@ export function misuraNodi(nodi: Iterable<Nodo>, g: Grafo) {
 }
 function* testiCella(p: Persona, g: Grafo, coniuge?: Persona): Generator<[string, 'nm' | 'an' | 'co']> {
   for (const t of righeNome(p)) yield [t, 'nm'];
-  const a = anni(p, g);
-  if (a) yield [a, 'an'];
+  for (const t of righeDate(p, g)) yield [t, 'an'];
   if (coniuge) yield [sposato(p) + nomeAlbero(coniuge), 'co'];
 }
 function misuraInBlocco(testi: Iterable<[string, 'nm' | 'an' | 'co']>) {
@@ -140,8 +139,7 @@ const MAIUSCOLA = 12.5;
 /** Le righe scritte in una cella, con l'altezza di ognuna (senza misurare niente). */
 export function righeCella(p: Persona, g: Grafo, coniuge?: Persona): RigaCella[] {
   const testi: { t: string; cls: RigaCella['cls'] }[] = righeNome(p).map((t) => ({ t, cls: 'nm' as const }));
-  const a = anni(p, g);
-  if (a) testi.push({ t: a, cls: 'an' });
+  for (const t of righeDate(p, g)) testi.push({ t, cls: 'an' });
   if (coniuge) testi.push({ t: sposato(p) + nomeAlbero(coniuge), cls: 'co' });
   let y = PAD + MAIUSCOLA;
   return testi.map((x, i) => { if (i) y += PASSO[x.cls]; return { ...x, y }; });

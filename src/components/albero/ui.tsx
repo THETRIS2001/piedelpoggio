@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Persona } from '../../lib/albero/tipi';
-import { anni, figlioDi, nomeCompleto, type Grafo } from '../../lib/albero/grafo';
+import { righeDate, figlioDi, nomeCompleto, type Grafo } from '../../lib/albero/grafo';
 import { iniziali } from '../../lib/albero/nomi';
 import { MESI, leggiData, componiData } from '../../lib/albero/date';
 import { link, urlFile, useAlbero, erroreAvviso, ripreso, staTornando, useMettiDaParte } from './negozio';
@@ -32,7 +32,7 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, 
 }) {
   const vivo = g.vivo(p);
   // una riga di registro: a margine la parentela, poi il nome, a destra le date
-  const date = anni(p, g);
+  const date = righeDate(p, g);
   const corpo = (
     <>
       <Ritratto p={p} g={g} />
@@ -43,7 +43,7 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, 
         ) : <b>{nomeHref ? <a className="ab-carta-nome" href={nomeHref}>{nomeCompleto(p)}</a> : nomeCompleto(p)}</b>}
         {sotto && <span className="ab-sotto">{sotto}</span>}
       </span>
-      <span className="ab-anni">{date}{vivo === true ? <small>{date ? ' · ' : ''}vivente</small> : null}</span>
+      <span className="ab-anni">{date.map((t, i) => <span key={i}>{t}{vivo === true && i === date.length - 1 ? <small> · vivente</small> : null}</span>)}{vivo === true && !date.length ? <small>vivente</small> : null}</span>
       {children}
     </>
   );

@@ -46,12 +46,15 @@ export default function Scheda({ id }: { id: string }) {
   const mort = quando(p.morte, p.morte_q);
   const frasi: string[] = [];
   if (nasc || p.nascita_luogo) frasi.push(`${F ? 'Nata' : 'Nato'}${p.nascita_luogo ? ` a ${p.nascita_luogo}` : ''}${nasc ? ' ' + nasc : ''}.`);
-  // ancora in vita: le ultime nozze o l'ultimo figlio (per chi è morto, e non si sa bene quando)
-  const ancora = vivo === false ? vivoNoto(g, p) : null;
-  if (ancora != null) frasi.push(`Ancora in vita nel ${ancora}.`);
+  // il primo anno in cui può essere morto: le ultime nozze o l'ultimo figlio (per chi è morto, e non si sa bene quando)
+  const da = vivo === false ? vivoNoto(g, p) : null;
   // senza data di morte, o con un «prima del» più largo: oltre i 110 anni non si arriva
   const entro = mortoPrima(g, p);
-  const morto = entro != null ? `prima del ${entro} (calcolato: oltre i 110 anni non si arriva)` : mort;
+  // «ancora in vita» solo se quell'anno era nato di sicuro; se no è soltanto il primo anno possibile della morte
+  const eraNato = !!p.nascita || (natoPrima != null && da != null && natoPrima - 1 <= da);
+  if (da != null && entro == null && eraNato) frasi.push(`Ancora in vita nel ${da}.`);
+  const morto = entro != null ? (da != null && da < entro - 1 ? `tra il ${da} e il ${entro - 1} (si ricava dai parenti e dal limite dei 110 anni)` : `prima del ${entro} (calcolato: oltre i 110 anni non si arriva)`)
+    : da != null && !eraNato ? (mort ? `${mort}, ma non prima del ${da}` : `dopo il ${da}`) : mort;
   if (morto || p.morte_luogo) frasi.push(`${F ? 'Morta' : 'Morto'}${p.morte_luogo ? ` a ${p.morte_luogo}` : ''}${morto ? ' ' + morto : ''}.`);
   else if (vivo === true) frasi.push('Vivente.');
   else if (p.vivo === 'no') frasi.push(`${F ? 'Deceduta' : 'Deceduto'}, non si sa quando.`);

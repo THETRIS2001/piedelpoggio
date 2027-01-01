@@ -9,6 +9,8 @@ import { CartaPersona, coloreCognome } from './ui';
 
 type Fam = { chiave: string; nome: string; varianti: string[]; persone: Persona[]; dal: number | null; al: number | null };
 
+const contaDiscendenti = (n: number) => (n === 0 ? 'nessun discendente' : n === 1 ? '1 discendente' : `${n} discendenti`);
+
 export function useFamiglie(): Fam[] {
   const { grafo: g } = useAlbero();
   return useMemo(() => {
@@ -80,7 +82,7 @@ export function Famiglia({ chiave }: { chiave: string }) {
           <div className="ab-griglia">
             {capostipiti.slice(0, 12).map((p) => (
               <CartaPersona key={p.id} p={p} g={g} statica nomeHref={link(`p/${p.id}`)}
-                sotto={<a className="ab-capo-giu" href={link(`intero/${p.id}?su=0`)}>{g.discendenti(p.id).size} discendenti: guarda l'albero →</a>} />
+                sotto={<a className="ab-capo-giu" href={link(`intero/${p.id}?su=0`)}>{contaDiscendenti(g.discendenti(p.id).size)}: guarda l'albero →</a>} />
             ))}
           </div>
         </section>

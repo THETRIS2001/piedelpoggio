@@ -186,6 +186,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-carta .ab-ruolo { font-style: normal; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; font-stretch: 80%; font-size: .72em; margin-bottom: 4px; }
 .ab-sotto { font-size: .86em; font-style: italic; color: var(--tenue); margin-top: 2px; }
 .ab-anni { justify-self: end; text-align: right; white-space: nowrap; font-size: .95em; }
+.ab-anni > span { display: block; }
 .ab-anni small { font-style: italic; font-size: 1em; color: var(--tenue); }
 .ab-carta:hover:not(.statica) { border-color: var(--acc); }
 .ab-carta:hover:not(.statica) .ab-carta-t b { color: var(--acc); }

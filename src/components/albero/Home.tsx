@@ -130,15 +130,15 @@ function InfoDate() {
 
       <h3 className="ab-h3">Le altre scritte nelle schede e nei riquadri</h3>
       <ul>
-        <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio (anche senza data, dai loro limiti). Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
+        <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio. Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
         <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive (se la nascita è «circa» o stimata si contano altri 10 anni). Vale anche al posto di un «prima del» più largo scritto negli atti.</li>
-        <li>Nei riquadri e negli elenchi c'è prima la nascita e poi la morte. «1793 – 1823»: tutte e due scritte.</li>
-        <li>«intorno al 1775 – dopo il 1816»: nessuna delle due è scritta. La nascita è la stima, e «dopo il» vuol dire che nel 1816 era ancora in vita.</li>
-        <li>«1861 – prima del 1972»: la nascita è scritta, la morte no, e non c'è nessun fatto che dica fino a quando è vissuto: resta il limite dei 110 anni.</li>
-        <li>«prima del 1785 – 1823»: della nascita non si può fare nemmeno una stima, e si scrive il limite che si ricava dai parenti.</li>
-        <li>Solo «nato nel 1960» o «nato intorno al 1940»: è vivo, oppure non sappiamo se è morto.</li>
-        <li>Nell'albero a ventaglio, dove lo spazio è poco, «intorno al 1775» diventa «~1775».</li>
-        <li>«1930 – ?», nella scheda «Deceduto, non si sa quando»: è segnato come deceduto da chi l'ha inserito, ma non si sa la data, né un anno in cui era ancora in vita, e i 110 anni non sono ancora passati di sicuro.</li>
+        <li>Nei riquadri e negli elenchi, se le date sono scritte tutte e due: «1793 – 1823». Altrimenti due righe, prima la nascita e poi la morte.</li>
+        <li>«nato intorno al 1775 (1737–1790)»: la stima e, tra parentesi, gli estremi certi: non prima del 1737 e non dopo il 1790.</li>
+        <li>«morto tra il 1816 e il 1895»: non può essere morto prima del 1816, perché in quell'anno si è sposato o aspettava un figlio, e dopo il 1895 non può più essere vivo. Se la data del figlio è «circa», il primo anno torna indietro di 10 per stare sicuri. Il secondo viene da un atto in cui risulta già morto o dai 110 anni.</li>
+        <li>«morta prima del 1972»: non c'è nessun fatto che dica fino a quando è vissuta, resta solo il secondo estremo.</li>
+        <li>«deceduto»: è segnato così da chi l'ha inserito, ma non si sa altro e i 110 anni non sono ancora passati di sicuro.</li>
+        <li>Solo la nascita: è vivo, oppure non sappiamo se è morto.</li>
+        <li>Nel ventaglio e negli alberi a cerchio più grandi, dove lo spazio è poco, si legge tutto su una riga: «intorno al 1775 – dopo il 1816», «~1775» o «1930 – ?».</li>
       </ul>
 
       <p>Conosci una data vera? Apri la scheda della persona e scrivila: prende il posto di limiti e stime.</p>

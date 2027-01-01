@@ -355,6 +355,40 @@ export function anni(p: Persona, g?: Grafo): string {
   return '';
 }
 
+/**
+ * Le date nei riquadri e negli elenchi. Una riga se sono scritte tutte e due («1850 – 1921»), altrimenti due righe a parole:
+ * la nascita con la stima e gli estremi certi («nato intorno al 1775 (1737–1790)»), la morte tra l'ultimo anno in cui era
+ * ancora in vita e quello oltre il quale non può essere («morto tra il 1816 e il 1895»).
+ */
+export function righeDate(p: Persona, g: Grafo): string[] {
+  const n = anno(p.nascita), m = anno(p.morte), o = p.sesso === 'F' ? 'a' : 'o';
+  const esatta = (a: number, q?: string | null) => (q === 'circa' ? `circa ${a}` : q === 'prima' ? `prima del ${a}` : q === 'dopo' ? `dopo il ${a}` : `nel ${a}`);
+  const tra = (da: number, a: number) => (da === a ? `nel ${a}` : `tra il ${da} e il ${a}`);
+  if (n != null && m != null && p.morte_q !== 'prima') return [anni(p, g)];
+  const righe: string[] = [];
+  if (n != null) righe.push(`nat${o} ${esatta(n, p.nascita_q)}`);
+  else {
+    const { natoDopo, natoPrima } = limitiAnni(g, p), stima = annoProbabile(g, p);
+    const da = natoDopo != null ? natoDopo + 1 : null, a = natoPrima != null ? natoPrima - 1 : null;
+    if (da != null && a != null) righe.push(`nat${o} ${stima == null || da === a ? tra(da, a) : `intorno al ${stima} (${da}–${a})`}`);
+    else {
+      const estremo = natoDopo != null ? `dopo il ${natoDopo}` : natoPrima != null ? `prima del ${natoPrima}` : '';
+      if (stima != null) righe.push(`nat${o} intorno al ${stima}${estremo && ` (${estremo})`}`);
+      else if (estremo) righe.push(`nat${o} ${estremo}`);
+    }
+  }
+  if (m != null && p.morte_q !== 'prima') righe.push(`mort${o} ${esatta(m, p.morte_q)}`);
+  else {
+    const entro = mortoPrima(g, p), da = m != null || p.vivo === 'no' || g.vivo(p) === false ? vivoNoto(g, p) : null;
+    const a = entro != null ? entro - 1 : m; // «prima del» scritto in un atto di quell'anno: può essere morto anche nei primi mesi
+    if (da != null && a != null && da <= a) righe.push(`mort${o} ${tra(da, a)}`);
+    else if (a != null) righe.push(n != null && a <= n ? `mort${o} entro il ${a}` : `mort${o} prima del ${entro ?? m}`);
+    else if (da != null && p.vivo === 'no') righe.push(`mort${o} dopo il ${da}`);
+    else if (p.vivo === 'no') righe.push(`decedut${o}`);
+  }
+  return righe;
+}
+
 /** Quante generazioni di antenati ci sono davvero sopra una persona (0 se nessuno). */
 export function generazioniSopra(g: Grafo, id: string): number {
   let m = 0;
