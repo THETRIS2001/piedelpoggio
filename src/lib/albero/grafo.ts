@@ -1,6 +1,7 @@
 // Il grafo delle parentele, costruito dai dati: chi è figlio di chi, chi è sposato con chi.
 // Usato nel browser per tutte le viste e sul server per il riepilogo.
 
+import { limitiAnni } from './diverse';
 import type { Persona, Unione, Media, Tag, Decisione, Dataset } from './tipi';
 import { anno, ANNO_OGGI } from './date';
 import { testoRicerca } from './nomi';
@@ -321,6 +322,13 @@ export function nomeAlbero(p: Persona): string {
 /** "1823 – 1890", "nato nel 1823", "morta nel 1890", con "circa" se incerte. Mai abbreviazioni. */
 export function anni(p: Persona, g?: Grafo): string {
   const n = anno(p.nascita), m = anno(p.morte);
+  // nessuna data scritta: si dice il limite certo che danno i parenti
+  if (n == null && m == null && g) {
+    const l = limitiAnni(g, p);
+    const nato = p.sesso === 'F' ? 'nata' : 'nato';
+    if (l.natoPrima != null) return `${nato} prima del ${l.natoPrima}`;
+    if (l.natoDopo != null) return `${nato} dopo il ${l.natoDopo}`;
+  }
   const q = (x?: string | null) => (x === 'circa' ? 'circa ' : x === 'prima' ? 'prima del ' : x === 'dopo' ? 'dopo il ' : '');
   const nq = q(p.nascita_q), mq = q(p.morte_q);
   const F = p.sesso === 'F';

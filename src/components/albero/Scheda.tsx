@@ -6,6 +6,7 @@ import type { Persona, Unione } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, type Grafo } from '../../lib/albero/grafo';
 import { scriviData, leggiData, MESI } from '../../lib/albero/date';
 import { candidati, ipotesiDa } from '../../lib/albero/riconosci';
+import { limitiAnni } from '../../lib/albero/diverse';
 import { useAlbero, link, vai, chiudi, azione, erroreAvviso } from './negozio';
 import { ScegliPersonaAvanzata } from './filtri';
 import { CartaPersona, CartaAggiungi, Ritratto, Modale, ScegliPersona, CampoData, Barra, Indice, TestoConLink } from './ui';
@@ -35,12 +36,16 @@ export default function Scheda({ id }: { id: string }) {
   const nonni = [padre && g.padre(padre), padre && g.madre(padre), madre && g.padre(madre), madre && g.madre(madre)];
   const F = p.sesso === 'F';
   const vivo = g.vivo(p);
-  const nasc = quando(p.nascita, p.nascita_q);
+  const limiti = limitiAnni(g, p);
+  // senza data di nascita si scrive il limite certo che danno i parenti
+  const dedotta = limiti.natoPrima != null ? `prima del ${limiti.natoPrima}` : limiti.natoDopo != null ? `dopo il ${limiti.natoDopo}` : '';
+  const nasc = quando(p.nascita, p.nascita_q) || (dedotta && `${dedotta} (si ricava dai parenti)`);
   const mort = quando(p.morte, p.morte_q);
   const frasi: string[] = [];
   if (nasc || p.nascita_luogo) frasi.push(`${F ? 'Nata' : 'Nato'}${p.nascita_luogo ? ` a ${p.nascita_luogo}` : ''}${nasc ? ' ' + nasc : ''}.`);
   if (mort || p.morte_luogo) frasi.push(`${F ? 'Morta' : 'Morto'}${p.morte_luogo ? ` a ${p.morte_luogo}` : ''}${mort ? ' ' + mort : ''}.`);
   else if (vivo === true) frasi.push(F ? 'Vivente.' : 'Vivente.');
+  else if (vivo === false && limiti.vivoNel != null && limiti.vivoNel > (leggiData(p.nascita).anno ?? -9999) + 12) frasi.push(`Ancora in vita nel ${limiti.vivoNel}.`);
   if (p.mestiere) frasi.push(p.mestiere.charAt(0).toUpperCase() + p.mestiere.slice(1) + '.');
 
   return (

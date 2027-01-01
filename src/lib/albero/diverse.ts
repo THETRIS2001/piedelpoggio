@@ -37,6 +37,7 @@ type Vita = {
 };
 
 const memoEntro = new WeakMap<Grafo, Map<string, number>>();
+const memoNonPrima = new WeakMap<Grafo, Map<string, number>>();
 
 /** L'ultimo giorno in cui può essere nato, guardando anche matrimoni, figli, nipoti e genitori. */
 function natoEntro(g: Grafo, p: Persona, livello = 0): number {
@@ -57,6 +58,20 @@ function natoEntro(g: Grafo, p: Persona, livello = 0): number {
       if (n === undefined) memo.set(f.id, (n = natoEntro(g, f, livello + 1)));
       r = Math.min(r, n - ETA_GENITORE);
     }
+  }
+  return r;
+}
+
+/** Il primo giorno in cui può essere nato, guardando anche genitori, nonni e più su. */
+function natoNonPrima(g: Grafo, p: Persona, livello = 0): number {
+  let r = giorni(p.nascita, p.nascita_q)?.[0] ?? -Infinity;
+  if (livello >= 12) return r;
+  let memo = memoNonPrima.get(g);
+  if (!memo) memoNonPrima.set(g, (memo = new Map()));
+  for (const gen of g.genitori(p)) {
+    let n = memo.get(gen.id);
+    if (n === undefined) memo.set(gen.id, (n = natoNonPrima(g, gen, livello + 1)));
+    r = Math.max(r, n + ETA_GENITORE);
   }
   return r;
 }
@@ -84,8 +99,45 @@ function calcolaVita(g: Grafo, p: Persona): Vita {
     vivoFino = Math.max(vivoFino, èPadre ? nf - DOPO_IL_PADRE : nf);
     natoDa = Math.max(natoDa, nf - (èPadre ? ULTIMO_FIGLIO.M : ULTIMO_FIGLIO.F));
   }
-  for (const gen of g.genitori(p)) natoDa = Math.max(natoDa, (giorni(gen.nascita, gen.nascita_q)?.[0] ?? -Infinity) + ETA_GENITORE);
+  for (const gen of g.genitori(p)) natoDa = Math.max(natoDa, natoNonPrima(g, gen) + ETA_GENITORE);
   return { natoDa, natoEntro: natoEntro(g, p), vivoFino, mortoEntro: m?.[1] ?? Infinity };
+}
+
+const annoDi = (giorno: number) => new Date(giorno * 864e5).getUTCFullYear();
+
+/** Per chi non ha date: quello che si sa comunque per certo dai parenti (anni). */
+export function limitiAnni(g: Grafo, p: Persona): { natoPrima: number | null; natoDopo: number | null; vivoNel: number | null } {
+  const v = vita(g, p);
+  return {
+    natoPrima: Number.isFinite(v.natoEntro) ? annoDi(v.natoEntro) + 1 : null,
+    natoDopo: Number.isFinite(v.natoDa) ? annoDi(v.natoDa) - 1 : null,
+    vivoNel: Number.isFinite(v.vivoFino) ? annoDi(v.vivoFino) : null,
+  };
+}
+
+/** true se chi si sta inserendo (date scritte e posto nell'albero) non può essere b, già presente. */
+export function impossibileQui(
+  g: Grafo,
+  date: { nascita: string; nascita_q?: string; morte?: string; morte_q?: string },
+  b: Persona,
+  posto: { come: string; di: string } | null,
+): boolean {
+  const v = vita(g, b);
+  const n = giorni(date.nascita, date.nascita_q), m = giorni(date.morte, date.morte_q);
+  let da = n?.[0] ?? -Infinity;
+  let entro = Math.min(n?.[1] ?? Infinity, m?.[1] ?? Infinity);
+  const di = posto ? g.get(posto.di) : undefined;
+  if (di) {
+    const w = vita(g, di);
+    if (posto!.come === 'padre' || posto!.come === 'madre') {
+      entro = Math.min(entro, w.natoEntro - ETA_GENITORE);
+      da = Math.max(da, w.natoDa - ULTIMO_FIGLIO[posto!.come === 'madre' ? 'F' : 'M']);
+    } else if (posto!.come === 'figlio') {
+      da = Math.max(da, w.natoDa + ETA_GENITORE);
+      entro = Math.min(entro, w.natoEntro + ULTIMO_FIGLIO[di.sesso === 'F' ? 'F' : 'M']);
+    }
+  }
+  return da > v.natoEntro + MESE || v.natoDa > entro + MESE;
 }
 
 /** Padri (o madri) collegati tutti e due e con un nome o un cognome che non ha niente in comune. */

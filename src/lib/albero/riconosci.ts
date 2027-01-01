@@ -8,7 +8,7 @@ import type { Persona, Come } from './tipi';
 import { Grafo, coppia, nomeCompleto } from './grafo';
 import { anno, annoBreve, tolleranza, èLimite, estremi, distanzaAnni } from './date';
 import { somiglianzaNome, somiglianzaCognome, formeNome, chiaveCognome } from './nomi';
-import { diverseDiSicuro } from './diverse';
+import { diverseDiSicuro, impossibileQui } from './diverse';
 
 /** Dati di una persona che può anche non essere ancora salvata (modulo "aggiungi"). */
 export type Ipotesi = {
@@ -105,6 +105,9 @@ export function confronta(g: Grafo, a: Ipotesi, b: Persona, posto: Posto = null)
     const uguali = (Object.keys(date) as (keyof typeof date)[]).every((k) => (salvata[k] || '') === date[k]);
     if (diverseDiSicuro(g, uguali ? salvata : { ...salvata, ...date }, b)) return null;
   }
+
+  // persona che si sta aggiungendo (o posto in cui andrebbe): chi per date non può esserlo non si propone
+  if ((!salvata || posto) && impossibileQui(g, a, b, posto)) return null;
 
   let s = 30 * sn + 25 * sc;
 
