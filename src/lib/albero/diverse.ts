@@ -12,9 +12,10 @@ const CIRCA = 10 * ANNO; // le età scritte negli atti sbagliano anche di parecc
 const MESE = 31; // battesimo al posto della nascita, sepoltura al posto della morte
 const DOPO_IL_PADRE = 300; // un figlio può nascere mesi dopo la morte del padre
 const ETA_GENITORE = 13 * ANNO; // nessuno si sposa prima
-// nessuno ha figli prima: nell'albero il padre più giovane ha 19 anni e la madre più giovane 16, qui c'è un margine sotto
+// i casi estremi trovati nell'albero: padre da 18 anni e mezzo (1933) a 66 (1815), madre da 16 e mezzo (1820) a quasi 47 (1859).
+// Senza margine: se un atto ne trova uno fuori vale l'atto, e qui si allarga (lo segnala controllo-completo.py)
 // (in anni: le usano anche i punteggi di riconosci.ts, e sono scritte in «Come leggere le date» nella pagina iniziale)
-export const ETA_FIGLI = { M: { min: 16, max: 80 }, F: { min: 15, max: 55 } };
+export const ETA_FIGLI = { M: { min: 18, max: 67 }, F: { min: 16, max: 47 } };
 const ETA_PADRE = ETA_FIGLI.M.min * ANNO;
 const ETA_MADRE = ETA_FIGLI.F.min * ANNO;
 // Gli indizi per la stima: quanti anni separano la nascita da quel fatto, e di quanto si sbaglia di solito (due volte su tre).

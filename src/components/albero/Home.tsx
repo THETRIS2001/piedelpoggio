@@ -105,10 +105,10 @@ function InfoDate() {
       <p>Non sappiamo quando, ma un documento fissa un limite. «Morto prima del 1938» vuol dire che in un atto del 1938 risulta già morto: per esempio la vedova si risposa, oppure un figlio si sposa ed è detto figlio «del fu». Può essere morto anche nei primi mesi di quell'anno.</p>
 
       <h3 className="ab-h3">«si ricava dalle altre date»</h3>
-      <p>La data di nascita non è scritta: il sito la restringe guardando genitori, figli, fratelli, nozze e morte. Usa queste regole, tenute larghe apposta (e quando la data di un parente è «circa» si tiene largo di altri 10 anni):</p>
+      <p>La data di nascita non è scritta: il sito la restringe guardando genitori, figli, fratelli, nozze e morte. Usa queste regole (quando la data di un parente è «circa» si tiene largo di altri 10 anni):</p>
       <ul>
         <li>nessuno si sposa prima dei 13 anni;</li>
-        <li>un padre ha figli da 16 a 80 anni, una madre da 15 a 55;</li>
+        <li>un padre ha figli da 18 a 67 anni, una madre da 16 a 47: sono i casi estremi trovati nell'albero;</li>
         <li>un figlio può nascere fino a 10 mesi dopo la morte del padre;</li>
         <li>tra due fratelli passano al massimo 30 anni se hanno la stessa madre, 35 se hanno lo stesso padre;</li>
         <li>una madre non può avere figli dopo la sua morte, e nessuno vive più di 110 anni.</li>
@@ -125,15 +125,13 @@ function InfoDate() {
         <li>il coniuge: il marito ha di solito 4 anni più della moglie;</li>
         <li>se non c'è niente di tutto questo, la stima fatta per i figli (qui si sbaglia di più).</li>
       </ul>
-      <p>L'abbiamo provata su chi ha la data vera, nascondendola, e su 738 persone di cui l'età è poi saltata fuori in un atto: di solito sbaglia di 3 o 4 anni, e 9 volte su 10 di meno di 10. Chi è molto lontano dalla stima il sito non lo propone da solo, ma cercandolo si trova e si può scegliere.</p>
-      <p>La stessa stima serve a mettere le persone nel secolo giusto nelle pagine delle famiglie; se manca anche quella, lì si guarda l'anno di morte.</p>
 
       <h3 className="ab-h3">Le altre scritte nelle schede e nei riquadri</h3>
       <ul>
         <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio. Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
         <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive (se la nascita è «circa» o stimata si contano altri 10 anni). Vale anche al posto di un «prima del» più largo scritto negli atti.</li>
         <li>Nei riquadri e negli elenchi, se le date sono scritte tutte e due: «1793 – 1823». Altrimenti due righe, prima la nascita e poi la morte.</li>
-        <li>«nato intorno al 1775 (1737–1790)»: la stima e, tra parentesi, gli estremi certi: non prima del 1737 e non dopo il 1790.</li>
+        <li>«nato intorno al 1775 (1737–1790)»: la stima e, tra parentesi, gli estremi che escono dalle regole qui sopra: non prima del 1737 e non dopo il 1790.</li>
         <li>«morto tra il 1816 e il 1895»: non può essere morto prima del 1816, perché in quell'anno si è sposato o aspettava un figlio, e dopo il 1895 non può più essere vivo. Se la data del figlio è «circa», il primo anno torna indietro di 10 per stare sicuri. Il secondo viene da un atto in cui risulta già morto o dai 110 anni.</li>
         <li>«morta prima del 1972»: non c'è nessun fatto che dica fino a quando è vissuta, resta solo il secondo estremo.</li>
         <li>«deceduto»: è segnato così da chi l'ha inserito, ma non si sa altro e i 110 anni non sono ancora passati di sicuro.</li>
