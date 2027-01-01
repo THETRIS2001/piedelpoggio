@@ -117,7 +117,7 @@ export class Stato {
  * ('@' = l'uid di questo pacchetto). Salvati nella colonna "annulla": servono per rifare l'inverso esatto.
  */
 export type Flag = [string, string | null, string | null];
-export type Meta = { autore: string; azione: string; riassunto: string; ip: string; dispositivo: string; flag?: Flag[] };
+export type Meta = { autore: string; azione: string; riassunto: string; ip: string; dispositivo: string; contatto?: string; flag?: Flag[] };
 
 function aPezzi<T>(arr: T[], maxByte = 700_000): T[][] {
   const out: T[][] = [];
@@ -170,6 +170,8 @@ export async function registra(
       .prepare('INSERT INTO albero_pacchetti (uid, quando, autore, azione, riassunto, ip, dispositivo, annulla) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(uid, quando, meta.autore.slice(0, 80), meta.azione, meta.riassunto.slice(0, 600), meta.ip, meta.dispositivo.slice(0, 80), flag.length ? JSON.stringify(flag) : null),
   ];
+  // il recapito sta in una tabella a parte: lo leggono solo l'avviso alla Pro Loco e l'amministratore
+  if (meta.contatto) stmts.push(db.prepare('INSERT INTO albero_contatti (pacchetto, contatto) VALUES (?, ?)').bind(uid, meta.contatto));
   for (const [tab, righe] of perTab) for (const pezzo of aPezzi(righe)) stmts.push(upsert(db, tab, pezzo));
   for (const pezzo of aPezzi(modifiche)) {
     stmts.push(

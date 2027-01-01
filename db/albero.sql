@@ -119,3 +119,9 @@ CREATE TABLE IF NOT EXISTS albero_modifiche (
 );
 CREATE INDEX IF NOT EXISTS albero_modifiche_pacchetto ON albero_modifiche(pacchetto);
 CREATE INDEX IF NOT EXISTS albero_modifiche_riga ON albero_modifiche(tabella, riga);
+
+-- recapito facoltativo lasciato da chi modifica (non esce mai dalle API pubbliche)
+CREATE TABLE IF NOT EXISTS albero_contatti (
+  pacchetto TEXT PRIMARY KEY,
+  contatto TEXT NOT NULL
+);

@@ -17,7 +17,9 @@ export async function contesto(req: Request, locals: any, autore: unknown) {
   const ip = await impronta(req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || 'locale');
   const nomeAutore = String(autore || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (nomeAutore.length < 2) throw new ErroreUtente('Scrivi il tuo nome prima di modificare (serve per lo storico).');
-  return { db, meta: { autore: nomeAutore, ip, dispositivo: dispositivo(req) } };
+  let contatto = '';
+  try { contatto = decodeURIComponent(req.headers.get('x-albero-contatto') || '').replace(/\s+/g, ' ').trim().slice(0, 120); } catch {}
+  return { db, meta: { autore: nomeAutore, ip, dispositivo: dispositivo(req), contatto } };
 }
 
 /** Al massimo `max` pacchetti in `minuti` minuti dallo stesso indirizzo: frena vandali e programmi automatici. */

@@ -17,7 +17,7 @@ export async function avvisaModifica(db: D1Database, locals: any, req: Request, 
   if (await daClaude(req)) return;
   const key: string | undefined = locals?.runtime?.env?.RESEND_API_KEY || import.meta.env.RESEND_API_KEY;
   if (!key) return;
-  const p = await db.prepare('SELECT quando, autore, riassunto, dispositivo FROM albero_pacchetti WHERE uid = ?').bind(uid).first<{ quando: string; autore: string; riassunto: string; dispositivo: string }>();
+  const p = await db.prepare('SELECT p.quando, p.autore, p.riassunto, p.dispositivo, c.contatto FROM albero_pacchetti p LEFT JOIN albero_contatti c ON c.pacchetto = p.uid WHERE p.uid = ?').bind(uid).first<{ quando: string; autore: string; riassunto: string; dispositivo: string; contatto: string | null }>();
   if (!p) return;
   const quando = new Date(p.quando).toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'long', timeStyle: 'short' });
   const r = await fetch('https://api.resend.com/emails', {

@@ -398,12 +398,14 @@ export function buildAlberoEmail(data: {
   quando: string;
   riassunto: string;
   dispositivo?: string;
+  contatto?: string | null;
 }): string {
-  const { autore, quando, riassunto, dispositivo } = data;
+  const { autore, quando, riassunto, dispositivo, contatto } = data;
   const content = [
     heroSection('Albero genealogico modificato', `Modifica fatta da ${autore}`, colors.primary, colors.primaryDark, ''),
     card(`
       ${infoRow('Chi', escapeHtml(autore), colors.primary)}
+      ${infoRow('Contatto', escapeHtml(contatto || 'non lasciato'), colors.primary)}
       ${infoRow('Quando', escapeHtml(quando), colors.accent)}
       ${dispositivo ? infoRow('Dispositivo', escapeHtml(dispositivo), colors.amber) : ''}
       ${textBlock('Cosa è cambiato', escapeHtml(riassunto), colors.primary)}

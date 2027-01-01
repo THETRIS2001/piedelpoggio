@@ -2,7 +2,7 @@
 // Indirizzi con il cancelletto (#/p/ID, #/albero/ID, ...) così ogni scheda si può mandare su WhatsApp.
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useAlbero, useAggiornamentoPeriodico, useRotta, useAvvisi, togliAvviso, registraRichiestaNome, autore, impostaAutore, annulla, avvisa, erroreAvviso, link, vai, indietro, leggiPercorso, haFinitoDiTornare } from './negozio';
+import { useAlbero, useAggiornamentoPeriodico, useRotta, useAvvisi, togliAvviso, registraRichiestaNome, autore, impostaAutore, contatto, impostaContatto, annulla, avvisa, erroreAvviso, link, vai, indietro, leggiPercorso, haFinitoDiTornare } from './negozio';
 import { Modale } from './ui';
 import Home from './Home';
 import Scheda from './Scheda';
@@ -174,12 +174,15 @@ function numero(s: string | null): number | null {
 
 function ChiediNome({ onFine }: { onFine: (n: string | null) => void }) {
   const [n, setN] = useState(autore());
+  const [c, setC] = useState(contatto() || '');
   const ok = n.trim().length >= 2;
   return (
     <Modale titolo="Come ti chiami?" onChiudi={() => onFine(null)}>
       <p>Prima di salvare, scrivi il tuo nome. Resta registrato insieme alla modifica, così si sa chi ha aggiunto o corretto cosa e, se serve, si può sempre tornare indietro.</p>
-      <form onSubmit={(e) => { e.preventDefault(); if (ok) { impostaAutore(n); onFine(n.trim()); } }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (ok) { impostaAutore(n); impostaContatto(c); onFine(n.trim()); } }}>
         <input className="ab-input grande" value={n} onChange={(e) => setN(e.target.value)} placeholder="Nome e cognome" autoComplete="name" />
+        <p><b>Telefono o e-mail</b> (facoltativo, ma consigliato): serve solo per chiederti chiarimenti se c'è un dubbio. Non compare sul sito.</p>
+        <input className="ab-input grande" value={c} onChange={(e) => setC(e.target.value)} placeholder="Telefono o e-mail" maxLength={120} />
         <div className="ab-azioni">
           <button className="ab-btn pieno" disabled={!ok}>Continua</button>
           <button type="button" className="ab-btn" onClick={() => onFine(null)}>Annulla</button>

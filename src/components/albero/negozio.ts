@@ -99,11 +99,19 @@ export function autore(): string {
 export function impostaAutore(n: string) {
   try { localStorage.setItem(AUTORE, n.trim()); } catch {}
 }
+// recapito facoltativo per chiarire i dubbi; null = su questo dispositivo non è mai stato chiesto
+const CONTATTO = 'albero-pdp-contatto';
+export function contatto(): string | null {
+  try { return localStorage.getItem(CONTATTO); } catch { return ''; }
+}
+export function impostaContatto(c: string) {
+  try { localStorage.setItem(CONTATTO, c.trim().slice(0, 120)); } catch {}
+}
 let richiestaNome: ((motivo?: string) => Promise<string | null>) | null = null;
 export function registraRichiestaNome(f: typeof richiestaNome) { richiestaNome = f; }
 async function nomeAutore(): Promise<string> {
   const a = autore();
-  if (a) return a;
+  if (a && contatto() !== null) return a;
   const n = richiestaNome ? await richiestaNome() : null;
   if (!n) throw new Error('Serve il tuo nome per salvare.');
   impostaAutore(n);
@@ -123,6 +131,8 @@ function intestazioni(extra: Record<string, string> = {}): Record<string, string
   const h: Record<string, string> = { ...extra };
   const k = chiaveAdmin();
   if (k) h['X-Admin-Key'] = k;
+  const c = contatto();
+  if (c) h['X-Albero-Contatto'] = encodeURIComponent(c);
   return h;
 }
 
