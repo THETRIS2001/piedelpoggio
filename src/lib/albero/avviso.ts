@@ -6,7 +6,8 @@ import { buildAlberoEmail } from '../../utils/emailTemplates';
 
 const IMPRONTA_CLAUDE = '3899e295ec737de1a71eb37210bbc4c7fa74ba85062841ee535bc2e1508d4cbe';
 
-async function daClaude(req: Request): Promise<boolean> {
+/** La firma è quella di Claude (programma di Marco): niente e-mail e niente limite di modifiche al minuto. */
+export async function daClaude(req: Request): Promise<boolean> {
   const firma = req.headers.get('x-albero-claude');
   if (!firma) return false;
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(firma));
