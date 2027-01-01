@@ -113,22 +113,24 @@ function InfoDate() {
         <li>tra due fratelli passano al massimo 30 anni se hanno la stessa madre, 35 se hanno lo stesso padre;</li>
         <li>una madre non può avere figli dopo la sua morte, e nessuno vive più di 110 anni.</li>
       </ul>
-      <p>Per esempio «nato dopo il 1736 e prima del 1795». Questi limiti si ricalcolano da soli ogni volta che si aggiunge qualcosa, e servono anche a non proporre, quando si aggiunge qualcuno, chi per date non può esserlo. Una data scritta vale sempre più del calcolo, e i limiti valgono se le parentele inserite sono giuste.</p>
+      <p>Per esempio «nato tra il 1737 e il 1790». I limiti passano da un parente all'altro: quello di un nonno stringe quello del nipote, e quello di un nipote il nonno. Si ricalcolano da soli ogni volta che si aggiunge qualcosa, e servono anche a non proporre, quando si aggiunge qualcuno, chi per date non può esserlo. Una data scritta vale sempre più del calcolo, e i limiti valgono se le parentele inserite sono giuste.</p>
 
       <h3 className="ab-h3">«intorno al»</h3>
-      <p>È una stima del sito per chi non ha la data, diversa da «circa» che viene da un atto. L'abbiamo provata su chi ha la data vera, nascondendola: di solito sbaglia di 4 anni, e 9 volte su 10 di meno di 10. Chi è molto lontano dalla stima il sito non lo propone da solo, ma cercandolo si trova e si può scegliere. Si prende la prima di queste che si può fare e che sta dentro i limiti:</p>
+      <p>È una stima del sito per chi non ha la data, diversa da «circa» che viene da un atto. È la media di tutti gli indizi che ci sono, dove pesa di più quello che di solito sbaglia di meno, e resta sempre dentro i limiti:</p>
       <ul>
-        <li>dalle nozze: 28 anni prima se è un uomo, 24 se è una donna;</li>
-        <li>dal primo figlio: 31 anni prima per il padre, 27 per la madre;</li>
-        <li>dai fratelli: più o meno l'anno in cui sono nati loro;</li>
-        <li>dai genitori: 30 anni dopo la madre, o 34 dopo il padre;</li>
-        <li>se nemmeno i figli hanno una data, dalla stima fatta per loro: qui l'errore può arrivare a 13 anni o poco più.</li>
+        <li>le nozze: 28 anni prima se è un uomo, 24 se è una donna;</li>
+        <li>il primo figlio: 31 anni prima per il padre, 27 per la madre; l'ultimo: 42 e 37;</li>
+        <li>i fratelli: più o meno l'anno in cui sono nati loro;</li>
+        <li>i genitori: 31 anni dopo la madre, 35 dopo il padre, 6 dopo le loro nozze;</li>
+        <li>il coniuge: il marito ha di solito 4 anni più della moglie;</li>
+        <li>se non c'è niente di tutto questo, la stima fatta per i figli (qui si sbaglia di più).</li>
       </ul>
-      <p>La stessa stima serve a mettere le persone nel secolo giusto nelle pagine delle famiglie; se manca anche quella, lì si guardano il coniuge o l'anno di morte.</p>
+      <p>L'abbiamo provata su chi ha la data vera, nascondendola: di solito sbaglia di 3 anni, e più di 9 volte su 10 di meno di 10. Chi è molto lontano dalla stima il sito non lo propone da solo, ma cercandolo si trova e si può scegliere.</p>
+      <p>La stessa stima serve a mettere le persone nel secolo giusto nelle pagine delle famiglie; se manca anche quella, lì si guarda l'anno di morte.</p>
 
       <h3 className="ab-h3">Le altre scritte nelle schede e nei riquadri</h3>
       <ul>
-        <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio. Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
+        <li>«Ancora in vita nel 1816»: lo dice un matrimonio o la nascita di un figlio (anche senza data, dai loro limiti). Per il padre si contano 10 mesi prima della nascita, e con una data «circa» si torna indietro di 10 anni, per stare sicuri.</li>
         <li>«Morto prima del 1905 (calcolato)»: più di 110 anni non si vive (se la nascita è «circa» o stimata si contano altri 10 anni). Vale anche al posto di un «prima del» più largo scritto negli atti.</li>
         <li>Nei riquadri e negli elenchi c'è prima la nascita e poi la morte. «1793 – 1823»: tutte e due scritte.</li>
         <li>«intorno al 1775 – dopo il 1816»: nessuna delle due è scritta. La nascita è la stima, e «dopo il» vuol dire che nel 1816 era ancora in vita.</li>

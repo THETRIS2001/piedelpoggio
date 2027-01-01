@@ -17,11 +17,18 @@ const ETA_GENITORE = 13 * ANNO; // nessuno si sposa prima
 export const ETA_FIGLI = { M: { min: 16, max: 80 }, F: { min: 15, max: 55 } };
 const ETA_PADRE = ETA_FIGLI.M.min * ANNO;
 const ETA_MADRE = ETA_FIGLI.F.min * ANNO;
-// età tipica al primo figlio, misurata nell'albero: serve solo per la stima mostrata, non esclude nessuno
-const PRIMO_FIGLIO = { F: 27, M: 31 };
-const ALLE_NOZZE = { F: 24, M: 28 };
-// età tipica dei genitori alla nascita di un figlio qualunque (non solo del primo)
-const GENITORE = { F: 30, M: 34 };
+// Gli indizi per la stima: quanti anni separano la nascita da quel fatto, e di quanto si sbaglia di solito (due volte su tre).
+// Misurati nell'albero, su chi ha la data vera. Servono solo per la stima mostrata, non escludono nessuno.
+const INDIZI = {
+  nozze: { F: 24, M: 28, scarto: 5 },
+  primoFiglio: { F: 27, M: 31, scarto: 5 },
+  ultimoFiglio: { F: 37, M: 42, scarto: 6 },
+  coniuge: { F: -4, M: 4, scarto: 5 }, // il marito ha di solito 4 anni più della moglie
+  fratelli: { scarto: 6 },
+  genitore: { F: 31, M: 35, scarto: 6.5 }, // età della madre e del padre
+  nozzeGenitori: { anni: 6, scarto: 5 },
+  figlioStimato: { scarto: 8 },
+};
 // distanza massima tra fratelli: nell'albero al più 29 anni con la stessa madre, 36 con lo stesso padre
 const FRATELLI_MADRE = 30 * ANNO;
 const FRATELLI_PADRE = 35 * ANNO;
@@ -50,56 +57,6 @@ type Vita = {
   mortoEntro: number; // era di sicuro già morto dopo
 };
 
-const memoEntro = new WeakMap<Grafo, Map<string, number>>();
-const memoNonPrima = new WeakMap<Grafo, Map<string, number>>();
-
-/** L'ultimo giorno in cui può essere nato, guardando anche matrimoni, figli, nipoti e genitori. */
-function natoEntro(g: Grafo, p: Persona, livello = 0): number {
-  let r = giorni(p.nascita, p.nascita_q)?.[1] ?? Infinity;
-  r = Math.min(r, giorni(p.morte, p.morte_q)?.[1] ?? Infinity);
-  for (const { unione } of g.coniugi(p)) {
-    const u = giorni(unione.data, unione.data_q);
-    if (u) r = Math.min(r, u[1] - ETA_GENITORE);
-  }
-  const madre = g.madre(p), padre = g.padre(p);
-  if (madre) r = Math.min(r, giorni(madre.morte, madre.morte_q)?.[1] ?? Infinity);
-  if (padre) r = Math.min(r, (giorni(padre.morte, padre.morte_q)?.[1] ?? Infinity) + DOPO_IL_PADRE);
-  if (livello < 12) {
-    let memo = memoEntro.get(g);
-    if (!memo) memoEntro.set(g, (memo = new Map()));
-    for (const f of g.figli(p)) {
-      let n = memo.get(f.id);
-      if (n === undefined) memo.set(f.id, (n = natoEntro(g, f, livello + 1)));
-      r = Math.min(r, n - (f.padre_id === p.id ? ETA_PADRE : ETA_MADRE));
-    }
-  }
-  return r;
-}
-
-/** Il primo giorno in cui può essere nato, guardando anche genitori, nonni e più su. */
-function natoNonPrima(g: Grafo, p: Persona, livello = 0): number {
-  let r = giorni(p.nascita, p.nascita_q)?.[0] ?? -Infinity;
-  if (livello >= 12) return r;
-  let memo = memoNonPrima.get(g);
-  if (!memo) memoNonPrima.set(g, (memo = new Map()));
-  for (const gen of g.genitori(p)) {
-    let n = memo.get(gen.id);
-    if (n === undefined) memo.set(gen.id, (n = natoNonPrima(g, gen, livello + 1)));
-    r = Math.max(r, n + (gen.id === p.padre_id ? ETA_PADRE : ETA_MADRE));
-  }
-  return r;
-}
-
-const memoVita = new WeakMap<Grafo, WeakMap<Persona, Vita>>();
-
-function vita(g: Grafo, p: Persona): Vita {
-  let memo = memoVita.get(g);
-  if (!memo) memoVita.set(g, (memo = new WeakMap()));
-  let v = memo.get(p);
-  if (!v) memo.set(p, (v = calcolaVita(g, p)));
-  return v;
-}
-
 /** Gli altri figli della madre e del padre, ognuno con la distanza massima che può avere da p. */
 function fratelliCon(g: Grafo, p: Persona): [Persona, number][] {
   const out: [Persona, number][] = [];
@@ -109,31 +66,77 @@ function fratelliCon(g: Grafo, p: Persona): [Persona, number][] {
   return out;
 }
 
-function calcolaVita(g: Grafo, p: Persona): Vita {
+const propria = (p: Persona): Vita => {
   const n = giorni(p.nascita, p.nascita_q), m = giorni(p.morte, p.morte_q);
-  let natoDa = n?.[0] ?? -Infinity;
-  let vivoFino = Math.max(natoDa, m?.[0] ?? -Infinity);
-  natoDa = Math.max(natoDa, (m?.[0] ?? -Infinity) - VITA_MASSIMA);
-  for (const { unione } of g.coniugi(p)) vivoFino = Math.max(vivoFino, giorni(unione.data, unione.data_q)?.[0] ?? -Infinity);
+  const natoDa = n?.[0] ?? -Infinity;
+  // nessuno nasce dopo oggi: da qui viene un limite anche per i genitori e i nonni di chi non ha date
+  return { natoDa, natoEntro: Math.max(natoDa, Math.min(n?.[1] ?? Infinity, Date.now() / 864e5)), vivoFino: Math.max(natoDa, m?.[0] ?? -Infinity), mortoEntro: m?.[1] ?? Infinity };
+};
+
+/**
+ * Stringe la vita di una persona con quello che si sa adesso dei parenti (le loro vite in `vite`). true se è cambiato qualcosa.
+ * Un limite che contraddice una data scritta non si applica: la data scritta vale di più.
+ */
+function stringi(g: Grafo, p: Persona, v: Vita, vite: Map<string, Vita>): boolean {
+  let cambiata = false;
+  const natoDa = (x: number) => { if (x > v.natoDa + 1 && x <= v.natoEntro + MESE) { v.natoDa = Math.min(x, v.natoEntro); cambiata = true; } };
+  const natoEntro = (x: number) => { if (x < v.natoEntro - 1 && x >= v.natoDa - MESE) { v.natoEntro = Math.max(x, v.natoDa); cambiata = true; } };
+  const vivoFino = (x: number) => { if (x > v.vivoFino + 1 && x <= v.mortoEntro + MESE) { v.vivoFino = x; cambiata = true; } };
+  vivoFino(v.natoDa);
+  natoEntro(v.mortoEntro);
+  for (const { coniuge, unione } of g.coniugi(p)) {
+    const u = giorni(unione?.data, unione?.data_q), c = vite.get(coniuge.id);
+    if (u) { natoEntro(u[1] - ETA_GENITORE); vivoFino(u[0]); }
+    // anche senza la data delle nozze: quel giorno erano vivi e in età tutti e due
+    if (c) { vivoFino(c.natoDa + ETA_GENITORE); natoEntro(c.mortoEntro - ETA_GENITORE); }
+  }
   for (const f of g.figli(p)) {
-    const nf = giorni(f.nascita, f.nascita_q)?.[0];
-    if (nf === undefined) continue;
-    const èPadre = f.padre_id === p.id;
-    vivoFino = Math.max(vivoFino, èPadre ? nf - DOPO_IL_PADRE : nf);
-    natoDa = Math.max(natoDa, nf - (èPadre ? ULTIMO_FIGLIO.M : ULTIMO_FIGLIO.F));
+    const c = vite.get(f.id);
+    if (!c) continue;
+    const padre = f.padre_id === p.id;
+    natoEntro(c.natoEntro - (padre ? ETA_PADRE : ETA_MADRE));
+    natoDa(c.natoDa - (padre ? ULTIMO_FIGLIO.M : ULTIMO_FIGLIO.F));
+    vivoFino(c.natoDa - (padre ? DOPO_IL_PADRE : 0));
   }
-  for (const gen of g.genitori(p)) natoDa = Math.max(natoDa, natoNonPrima(g, gen) + (gen.id === p.padre_id ? ETA_PADRE : ETA_MADRE));
-  // chi era vivo quel giorno non può essere nato più di 110 anni prima
-  natoDa = Math.max(natoDa, vivoFino - VITA_MASSIMA);
-  let entro = natoEntro(g, p);
-  // la distanza tra fratelli serve solo a chi non ha la data: quella scritta vale sempre di più
-  if (!n) for (const [f, scarto] of fratelliCon(g, p)) {
-    const nf = giorni(f.nascita, f.nascita_q);
-    if (!nf) continue;
-    natoDa = Math.max(natoDa, nf[0] - scarto);
-    entro = Math.min(entro, nf[1] + scarto);
+  for (const gen of g.genitori(p)) {
+    const c = vite.get(gen.id);
+    if (!c) continue;
+    const padre = gen.id === p.padre_id;
+    natoDa(c.natoDa + (padre ? ETA_PADRE : ETA_MADRE));
+    natoEntro(c.natoEntro + (padre ? ULTIMO_FIGLIO.M : ULTIMO_FIGLIO.F));
+    natoEntro(c.mortoEntro + (padre ? DOPO_IL_PADRE : 0));
   }
-  return { natoDa, natoEntro: entro, vivoFino, mortoEntro: m?.[1] ?? Infinity };
+  // la distanza tra fratelli serve solo a chi non ha la data
+  if (leggiData(p.nascita).anno == null) for (const [f, scarto] of fratelliCon(g, p)) {
+    const c = vite.get(f.id);
+    if (c) { natoDa(c.natoDa - scarto); natoEntro(c.natoEntro + scarto); }
+  }
+  natoDa(v.vivoFino - VITA_MASSIMA); // chi era vivo quel giorno non può essere nato più di 110 anni prima
+  const fine = v.natoEntro + VITA_MASSIMA;
+  if (fine < v.mortoEntro - 1 && fine >= v.vivoFino - MESE) { v.mortoEntro = fine; cambiata = true; }
+  return cambiata;
+}
+
+const memoVite = new WeakMap<Grafo, Map<string, Vita>>();
+/** Le vite di tutti: i limiti passano da un parente all'altro (nonni, nipoti, cognati…) finché non c'è più niente da stringere. */
+function vite(g: Grafo): Map<string, Vita> {
+  let m = memoVite.get(g);
+  if (m) return m;
+  memoVite.set(g, (m = new Map()));
+  for (const p of g.persone.values()) m.set(p.id, propria(p));
+  for (let giro = 0, cambia = true; cambia && giro < 30; giro++) {
+    cambia = false;
+    for (const p of g.persone.values()) if (stringi(g, p, m.get(p.id)!, m)) cambia = true;
+  }
+  return m;
+}
+function vita(g: Grafo, p: Persona): Vita {
+  const tutte = vite(g);
+  if (g.persone.get(p.id) === p) return tutte.get(p.id)!;
+  // una scheda non ancora salvata: le sue date, strette con i parenti indicati
+  const v = propria(p);
+  stringi(g, p, v, tutte);
+  return v;
 }
 
 const annoDi = (giorno: number) => new Date(giorno * 864e5).getUTCFullYear();
@@ -142,7 +145,7 @@ const annoDi = (giorno: number) => new Date(giorno * 864e5).getUTCFullYear();
 export function limitiAnni(g: Grafo, p: Persona): { natoPrima: number | null; natoDopo: number | null; vivoNel: number | null } {
   const v = vita(g, p);
   return {
-    natoPrima: Number.isFinite(v.natoEntro) ? annoDi(v.natoEntro) + 1 : null,
+    natoPrima: annoDi(v.natoEntro) < ANNO_OGGI ? annoDi(v.natoEntro) + 1 : null,
     natoDopo: Number.isFinite(v.natoDa) ? annoDi(v.natoDa) - 1 : null,
     vivoNel: Number.isFinite(v.vivoFino) ? annoDi(v.vivoFino) : null,
   };
@@ -161,18 +164,18 @@ export function mortoPrima(g: Grafo, p: Persona): number | null {
   return a <= ANNO_OGGI && (scritto == null || a < scritto) ? a : null;
 }
 
-/** L'ultimo anno in cui era di sicuro ancora vivo, per chi non ha la data di morte: nozze o nascita di un figlio. null se si sa solo che è nato. */
+/** L'ultimo anno in cui era di sicuro ancora vivo, per chi non ha la data di morte: nozze o nascita di un figlio. null se non dice niente di più della nascita. */
 export function vivoNoto(g: Grafo, p: Persona): number | null {
   if (p.morte && p.morte_q !== 'prima') return null;
-  const { vivoNel } = limitiAnni(g, p);
-  return vivoNel != null && vivoNel > (leggiData(p.nascita).anno ?? -9999) + 12 ? vivoNel : null;
+  const { vivoNel, natoPrima } = limitiAnni(g, p);
+  return vivoNel != null && vivoNel > (leggiData(p.nascita).anno ?? annoProbabile(g, p) ?? natoPrima ?? 9999) + 12 ? vivoNel : null;
 }
 
 /**
- * Anno di nascita probabile per chi non ha la data: dalle nozze, altrimenti dal primo figlio, dai fratelli, dai genitori e, se
- * nemmeno i figli hanno una data, dalla loro stima (il primo che sta nei limiti). Provata su chi ha la data vera, nascondendola:
- * di solito sbaglia di 4 anni, 9 volte su 10 meno di 10; dai figli stimati di 5 anni, 9 volte su 10 al massimo di 13.
- * È solo un'indicazione: nei suggerimenti toglie punti, non è mai un divieto.
+ * Anno di nascita probabile per chi non ha la data: la media di tutti gli indizi che ci sono (nozze, primo e ultimo figlio,
+ * fratelli, genitori, nozze dei genitori, coniuge), dove pesa di più chi sbaglia di meno, sempre dentro i limiti certi. Provata su
+ * chi ha la data vera, nascondendola: di solito sbaglia di 3 anni, 93 volte su 100 meno di 10. Se non c'è nessuno di questi, dalla
+ * stima dei figli. È solo un'indicazione: nei suggerimenti toglie punti, non è mai un divieto.
  */
 export function annoProbabile(g: Grafo, p: Persona): number | null {
   if (leggiData(p.nascita).anno != null) return null;
@@ -189,23 +192,37 @@ const memoStima = new WeakMap<Grafo, Map<string, number | null>>();
 function calcolaStima(g: Grafo, p: Persona): number | null {
   const anni = (v: [string | null | undefined, string | null | undefined][]) =>
     v.filter(([, q]) => !q || q === 'circa').map(([d]) => leggiData(d).anno).filter((a): a is number => a != null).sort((a, b) => a - b);
-  const figli = g.figli(p);
-  const sesso = p.sesso === 'F' || figli.some((f) => f.madre_id === p.id) ? 'F' : p.sesso === 'M' || figli.length ? 'M' : null;
-  const nozze = anni(g.coniugi(p).map(({ unione }) => [unione?.data, unione?.data_q]));
+  const figli = g.figli(p), madre = g.madre(p), padre = g.padre(p);
+  const sesso = p.sesso === 'F' || (!p.sesso && figli.some((f) => f.madre_id === p.id)) ? 'F' : 'M';
+  const coniugi = g.coniugi(p);
+  const nozze = anni(coniugi.map(({ unione }) => [unione?.data, unione?.data_q]));
   const nati = anni(figli.map((f) => [f.nascita, f.nascita_q]));
   const fratelli = anni(fratelliCon(g, p).map(([f]) => [f.nascita, f.nascita_q]));
-  const stime: number[] = [];
-  if (sesso && nozze.length) stime.push(nozze[0] - ALLE_NOZZE[sesso]);
-  if (nati.length) stime.push(nati[0] - PRIMO_FIGLIO[sesso ?? 'M']);
-  if (fratelli.length) stime.push(fratelli[Math.floor(fratelli.length / 2)]);
-  for (const [chi, età] of [[g.madre(p), GENITORE.F], [g.padre(p), GENITORE.M]] as const) for (const a of anni([[chi?.nascita, chi?.nascita_q]])) stime.push(a + età);
+  const nozzeGenitori = madre && padre ? anni(g.coniugi(madre).filter((c) => c.coniuge.id === padre.id).map(({ unione }) => [unione?.data, unione?.data_q])) : [];
+  const indizi: [number, number][] = []; // [anno, di quanto sbaglia]
+  if (nozze.length) indizi.push([nozze[0] - INDIZI.nozze[sesso], INDIZI.nozze.scarto]);
+  if (nati.length) indizi.push([nati[0] - INDIZI.primoFiglio[sesso], INDIZI.primoFiglio.scarto]);
+  if (nati.length > 1) indizi.push([nati[nati.length - 1] - INDIZI.ultimoFiglio[sesso], INDIZI.ultimoFiglio.scarto]);
+  if (fratelli.length) indizi.push([fratelli[Math.floor(fratelli.length / 2)], INDIZI.fratelli.scarto]);
+  if (nozzeGenitori.length) indizi.push([nozzeGenitori[0] + INDIZI.nozzeGenitori.anni, INDIZI.nozzeGenitori.scarto]);
+  for (const a of anni([[madre?.nascita, madre?.nascita_q]])) indizi.push([a + INDIZI.genitore.F, INDIZI.genitore.scarto]);
+  for (const a of anni([[padre?.nascita, padre?.nascita_q]])) indizi.push([a + INDIZI.genitore.M, INDIZI.genitore.scarto]);
+  for (const a of anni(coniugi.map(({ coniuge }) => [coniuge.nascita, coniuge.nascita_q])).slice(0, 1)) indizi.push([a - INDIZI.coniuge[sesso], INDIZI.coniuge.scarto]);
   const stimati = figli.map((f) => annoProbabile(g, f)).filter((a): a is number => a != null);
   const primo = Math.min(...nati, ...stimati); // il primo figlio, contando anche quelli di cui c'è solo la stima
-  if (primo !== Infinity) stime.push(primo - PRIMO_FIGLIO[sesso ?? 'M']);
-  const l = limitiAnni(g, p), eta = ETA_FIGLI[sesso ?? 'M'].min;
-  // dentro i limiti certi, e con l'età giusta anche rispetto ai figli stimati e ai genitori con una data «circa»
-  const daGenitori = Math.max(-Infinity, ...anni([[g.madre(p)?.nascita, g.madre(p)?.nascita_q]]).map((a) => a + ETA_FIGLI.F.min), ...anni([[g.padre(p)?.nascita, g.padre(p)?.nascita_q]]).map((a) => a + ETA_FIGLI.M.min));
-  return stime.find((a) => (l.natoPrima == null || a < l.natoPrima) && (l.natoDopo == null || a > l.natoDopo) && a + eta <= primo && a >= daGenitori) ?? null;
+  if (!indizi.length && primo !== Infinity) indizi.push([primo - INDIZI.primoFiglio[sesso], INDIZI.figlioStimato.scarto]);
+  if (!indizi.length) return null;
+  let somma = 0, pesi = 0;
+  for (const [a, scarto] of indizi) { somma += a / scarto ** 2; pesi += 1 / scarto ** 2; }
+  let a = Math.round(somma / pesi);
+  // l'età giusta anche rispetto ai figli stimati e ai genitori con una data «circa», e per ultimi i limiti certi
+  for (const x of anni([[madre?.nascita, madre?.nascita_q]])) a = Math.max(a, x + ETA_FIGLI.F.min);
+  for (const x of anni([[padre?.nascita, padre?.nascita_q]])) a = Math.max(a, x + ETA_FIGLI.M.min);
+  a = Math.min(a, primo - ETA_FIGLI[sesso].min);
+  const l = limitiAnni(g, p);
+  if (l.natoDopo != null) a = Math.max(a, l.natoDopo + 1);
+  if (l.natoPrima != null) a = Math.min(a, l.natoPrima - 1);
+  return a;
 }
 
 /** true se chi si sta inserendo (date scritte e posto nell'albero) non può essere b, già presente. */

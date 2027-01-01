@@ -38,7 +38,9 @@ export default function Scheda({ id }: { id: string }) {
   const vivo = g.vivo(p);
   const limiti = limitiAnni(g, p);
   // senza data di nascita si scrive il limite certo che danno i parenti
-  const dedotta = [limiti.natoDopo != null && `dopo il ${limiti.natoDopo}`, limiti.natoPrima != null && `prima del ${limiti.natoPrima}`].filter(Boolean).join(' e ');
+  const { natoDopo, natoPrima } = limiti;
+  const dedotta = natoDopo != null && natoPrima != null ? (natoPrima - natoDopo === 2 ? `nel ${natoDopo + 1}` : `tra il ${natoDopo + 1} e il ${natoPrima - 1}`)
+    : natoDopo != null ? `dopo il ${natoDopo}` : natoPrima != null ? `prima del ${natoPrima}` : '';
   const probabile = annoProbabile(g, p);
   const nasc = quando(p.nascita, p.nascita_q) || (dedotta && `${dedotta}${probabile ? `, probabilmente intorno al ${probabile}` : ''} (si ricava dai parenti)`);
   const mort = quando(p.morte, p.morte_q);
