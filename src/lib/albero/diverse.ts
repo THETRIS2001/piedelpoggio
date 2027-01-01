@@ -53,7 +53,7 @@ function giorni(data: string | null | undefined, q?: string | null): [number, nu
 type Vita = {
   natoDa: number; // non può essere nato prima di qui…
   natoEntro: number; // …né dopo
-  vivoFino: number; // era di sicuro ancora vivo quel giorno
+  vivoFino: number; // non può essere morto prima di quel giorno (che può anche venire prima della nascita)
   mortoEntro: number; // era di sicuro già morto dopo
 };
 
@@ -174,7 +174,8 @@ export function vivoNoto(g: Grafo, p: Persona): number | null {
 /**
  * Anno di nascita probabile per chi non ha la data: la media di tutti gli indizi che ci sono (nozze, primo e ultimo figlio,
  * fratelli, genitori, nozze dei genitori, coniuge), dove pesa di più chi sbaglia di meno, sempre dentro i limiti certi. Provata su
- * chi ha la data vera, nascondendola: di solito sbaglia di 3 anni, 93 volte su 100 meno di 10. Se non c'è nessuno di questi, dalla
+ * chi ha la data vera, nascondendola, e su 738 persone di cui si è poi trovata l'età in un atto: di solito sbaglia di 3-4 anni,
+ * 9 volte su 10 meno di 10. Far passare le stime anche dai parenti senza data non la migliora (provato il 1/1/2027). Se non c'è nessuno di questi, dalla
  * stima dei figli. È solo un'indicazione: nei suggerimenti toglie punti, non è mai un divieto.
  */
 export function annoProbabile(g: Grafo, p: Persona): number | null {

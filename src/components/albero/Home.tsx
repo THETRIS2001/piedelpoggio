@@ -104,7 +104,7 @@ function InfoDate() {
       <h3 className="ab-h3">«prima del», «dopo il» su una data di morte o di nascita</h3>
       <p>Non sappiamo quando, ma un documento fissa un limite. «Morto prima del 1938» vuol dire che in un atto del 1938 risulta già morto: per esempio la vedova si risposa, oppure un figlio si sposa ed è detto figlio «del fu». Può essere morto anche nei primi mesi di quell'anno.</p>
 
-      <h3 className="ab-h3">«si ricava dai parenti»</h3>
+      <h3 className="ab-h3">«si ricava dalle altre date»</h3>
       <p>La data di nascita non è scritta: il sito la restringe guardando genitori, figli, fratelli, nozze e morte. Usa queste regole, tenute larghe apposta (e quando la data di un parente è «circa» si tiene largo di altri 10 anni):</p>
       <ul>
         <li>nessuno si sposa prima dei 13 anni;</li>
@@ -125,7 +125,7 @@ function InfoDate() {
         <li>il coniuge: il marito ha di solito 4 anni più della moglie;</li>
         <li>se non c'è niente di tutto questo, la stima fatta per i figli (qui si sbaglia di più).</li>
       </ul>
-      <p>L'abbiamo provata su chi ha la data vera, nascondendola: di solito sbaglia di 3 anni, e più di 9 volte su 10 di meno di 10. Chi è molto lontano dalla stima il sito non lo propone da solo, ma cercandolo si trova e si può scegliere.</p>
+      <p>L'abbiamo provata su chi ha la data vera, nascondendola, e su 738 persone di cui l'età è poi saltata fuori in un atto: di solito sbaglia di 3 o 4 anni, e 9 volte su 10 di meno di 10. Chi è molto lontano dalla stima il sito non lo propone da solo, ma cercandolo si trova e si può scegliere.</p>
       <p>La stessa stima serve a mettere le persone nel secolo giusto nelle pagine delle famiglie; se manca anche quella, lì si guarda l'anno di morte.</p>
 
       <h3 className="ab-h3">Le altre scritte nelle schede e nei riquadri</h3>

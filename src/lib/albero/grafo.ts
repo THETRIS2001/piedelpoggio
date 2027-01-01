@@ -3,7 +3,7 @@
 
 import { limitiAnni, annoProbabile, mortoPrima, vivoNoto } from './diverse';
 import type { Persona, Unione, Media, Tag, Decisione, Dataset } from './tipi';
-import { anno, ANNO_OGGI } from './date';
+import { anno, ANNO_OGGI, leggiData, scriviData, MESI } from './date';
 import { testoRicerca } from './nomi';
 
 export class Grafo {
@@ -387,6 +387,45 @@ export function righeDate(p: Persona, g: Grafo): string[] {
     else if (p.vivo === 'no') righe.push(`decedut${o}`);
   }
   return righe;
+}
+
+/** "nel 1850", "il 12 aprile 1850", "verso il 1850": la data come la si direbbe a voce. */
+function quando(s: string, q: string): string {
+  const d = leggiData(s);
+  if (d.anno == null) return '';
+  if (q === 'circa') return `verso il ${d.anno}`;
+  if (q === 'prima' || q === 'dopo') return scriviData(s, q);
+  if (d.giorno && d.mese) return `${d.giorno === 8 || d.giorno === 11 ? "l'" : 'il '}${d.giorno}${d.giorno === 1 ? '°' : ''} ${MESI[d.mese - 1]} ${d.anno}`;
+  if (d.mese) return `nel ${MESI[d.mese - 1]} ${d.anno}`;
+  return `nel ${d.anno}`;
+}
+
+/** Le frasi sulla nascita e sulla morte in cima alla scheda. */
+export function frasiVita(p: Persona, g: Grafo): string[] {
+  const F = p.sesso === 'F', vivo = g.vivo(p);
+  const limiti = limitiAnni(g, p);
+  // senza data di nascita si scrive il limite certo che danno i parenti
+  const { natoDopo, natoPrima } = limiti;
+  const dedotta = natoDopo != null && natoPrima != null ? (natoPrima - natoDopo === 2 ? `nel ${natoDopo + 1}` : `tra il ${natoDopo + 1} e il ${natoPrima - 1}`)
+    : natoDopo != null ? `dopo il ${natoDopo}` : natoPrima != null ? `prima del ${natoPrima}` : '';
+  const probabile = annoProbabile(g, p);
+  const nasc = quando(p.nascita, p.nascita_q) || (dedotta && `${dedotta}${probabile ? `, probabilmente intorno al ${probabile}` : ''} (si ricava dalle altre date)`);
+  const mort = quando(p.morte, p.morte_q);
+  const frasi: string[] = [];
+  if (nasc || p.nascita_luogo) frasi.push(`${F ? 'Nata' : 'Nato'}${p.nascita_luogo ? ` a ${p.nascita_luogo}` : ''}${nasc ? ' ' + nasc : ''}.`);
+  // il primo anno in cui può essere morto: le ultime nozze o l'ultimo figlio (per chi è morto, e non si sa bene quando)
+  const da = vivo === false ? vivoNoto(g, p) : null;
+  // senza data di morte, o con un «prima del» più largo: oltre i 110 anni non si arriva
+  const entro = mortoPrima(g, p);
+  // «ancora in vita» solo se quell'anno era nato di sicuro; se no è soltanto il primo anno possibile della morte
+  const eraNato = !!p.nascita || (natoPrima != null && da != null && natoPrima - 1 <= da);
+  if (da != null && entro == null && eraNato) frasi.push(`Ancora in vita nel ${da}.`);
+  const morto = entro != null ? (da != null && da < entro - 1 ? `tra il ${da} e il ${entro - 1} (si ricava dalle altre date e dal limite dei 110 anni)` : `prima del ${entro} (calcolato: oltre i 110 anni non si arriva)`)
+    : da != null && !eraNato ? (mort ? `${mort}, ma non prima del ${da}` : `dopo il ${da}`) : mort;
+  if (morto || p.morte_luogo) frasi.push(`${F ? 'Morta' : 'Morto'}${p.morte_luogo ? ` a ${p.morte_luogo}` : ''}${morto ? ' ' + morto : ''}.`);
+  else if (vivo === true) frasi.push('Vivente.');
+  else if (p.vivo === 'no') frasi.push(`${F ? 'Deceduta' : 'Deceduto'}, non si sa quando.`);
+  return frasi;
 }
 
 /** Quante generazioni di antenati ci sono davvero sopra una persona (0 se nessuno). */
