@@ -17,6 +17,10 @@ const ETA_PADRE = 16 * ANNO;
 const ETA_MADRE = 15 * ANNO;
 // età tipica al primo figlio, misurata nell'albero: serve solo per la stima mostrata, non esclude nessuno
 const PRIMO_FIGLIO = { F: 27, M: 31 };
+const ALLE_NOZZE = { F: 24, M: 28 };
+// distanza massima tra fratelli: nell'albero al più 29 anni con la stessa madre, 36 con lo stesso padre
+const FRATELLI_MADRE = 30 * ANNO;
+const FRATELLI_PADRE = 35 * ANNO;
 const ULTIMO_FIGLIO = { F: 55 * ANNO, M: 80 * ANNO };
 const VITA_MASSIMA = 110 * ANNO;
 
@@ -91,6 +95,15 @@ function vita(g: Grafo, p: Persona): Vita {
   return v;
 }
 
+/** Gli altri figli della madre e del padre, ognuno con la distanza massima che può avere da p. */
+function fratelliCon(g: Grafo, p: Persona): [Persona, number][] {
+  const out: [Persona, number][] = [];
+  const madre = g.madre(p), padre = g.padre(p);
+  if (madre) for (const f of g.figli(madre)) if (f.id !== p.id) out.push([f, FRATELLI_MADRE]);
+  if (padre) for (const f of g.figli(padre)) if (f.id !== p.id) out.push([f, FRATELLI_PADRE]);
+  return out;
+}
+
 function calcolaVita(g: Grafo, p: Persona): Vita {
   const n = giorni(p.nascita, p.nascita_q), m = giorni(p.morte, p.morte_q);
   let natoDa = n?.[0] ?? -Infinity;
@@ -105,7 +118,14 @@ function calcolaVita(g: Grafo, p: Persona): Vita {
     natoDa = Math.max(natoDa, nf - (èPadre ? ULTIMO_FIGLIO.M : ULTIMO_FIGLIO.F));
   }
   for (const gen of g.genitori(p)) natoDa = Math.max(natoDa, natoNonPrima(g, gen) + (gen.id === p.padre_id ? ETA_PADRE : ETA_MADRE));
-  return { natoDa, natoEntro: natoEntro(g, p), vivoFino, mortoEntro: m?.[1] ?? Infinity };
+  let entro = natoEntro(g, p);
+  for (const [f, scarto] of fratelliCon(g, p)) {
+    const nf = giorni(f.nascita, f.nascita_q);
+    if (!nf) continue;
+    natoDa = Math.max(natoDa, nf[0] - scarto);
+    entro = Math.min(entro, nf[1] + scarto);
+  }
+  return { natoDa, natoEntro: entro, vivoFino, mortoEntro: m?.[1] ?? Infinity };
 }
 
 const annoDi = (giorno: number) => new Date(giorno * 864e5).getUTCFullYear();
@@ -120,13 +140,21 @@ export function limitiAnni(g: Grafo, p: Persona): { natoPrima: number | null; na
   };
 }
 
-/** Anno di nascita probabile per chi non ha la data: dal primo figlio datato, meno l'età tipica. Da mostrare soltanto. */
+/** Anno di nascita probabile per chi non ha la data: dalle nozze, altrimenti dal primo figlio, altrimenti dai fratelli. Da mostrare soltanto. */
 export function annoProbabile(g: Grafo, p: Persona): number | null {
   if (leggiData(p.nascita).anno != null) return null;
+  const anni = (v: [string | null | undefined, string | null | undefined][]) =>
+    v.filter(([, q]) => !q || q === 'circa').map(([d]) => leggiData(d).anno).filter((a): a is number => a != null).sort((a, b) => a - b);
   const figli = g.figli(p);
-  const anni = figli.filter((f) => !f.nascita_q || f.nascita_q === 'circa').map((f) => leggiData(f.nascita).anno).filter((a): a is number => a != null);
-  if (!anni.length) return null;
-  const a = Math.min(...anni) - PRIMO_FIGLIO[figli.some((f) => f.madre_id === p.id) ? 'F' : 'M'];
+  const sesso = p.sesso === 'F' || figli.some((f) => f.madre_id === p.id) ? 'F' : p.sesso === 'M' || figli.length ? 'M' : null;
+  const nozze = anni(g.coniugi(p).map(({ unione }) => [unione?.data, unione?.data_q]));
+  const nati = anni(figli.map((f) => [f.nascita, f.nascita_q]));
+  const fratelli = anni(fratelliCon(g, p).map(([f]) => [f.nascita, f.nascita_q]));
+  let a: number;
+  if (sesso && nozze.length) a = nozze[0] - ALLE_NOZZE[sesso];
+  else if (nati.length) a = nati[0] - PRIMO_FIGLIO[sesso ?? 'M'];
+  else if (fratelli.length) a = fratelli[Math.floor(fratelli.length / 2)];
+  else return null;
   const l = limitiAnni(g, p);
   return (l.natoPrima != null && a >= l.natoPrima) || (l.natoDopo != null && a <= l.natoDopo) ? null : a;
 }
@@ -148,6 +176,9 @@ export function impossibileQui(
     if (posto!.come === 'padre' || posto!.come === 'madre') {
       entro = Math.min(entro, w.natoEntro - (posto!.come === 'madre' ? ETA_MADRE : ETA_PADRE));
       da = Math.max(da, w.natoDa - ULTIMO_FIGLIO[posto!.come === 'madre' ? 'F' : 'M']);
+    } else if (posto!.come === 'fratello') {
+      const f = giorni(di.nascita, di.nascita_q);
+      if (f) { da = Math.max(da, f[0] - FRATELLI_PADRE); entro = Math.min(entro, f[1] + FRATELLI_PADRE); }
     } else if (posto!.come === 'figlio') {
       da = Math.max(da, w.natoDa + (di.sesso === 'F' ? ETA_MADRE : ETA_PADRE));
       entro = Math.min(entro, w.natoEntro + ULTIMO_FIGLIO[di.sesso === 'F' ? 'F' : 'M']);
