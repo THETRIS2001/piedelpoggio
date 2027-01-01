@@ -116,12 +116,12 @@ function InfoDate() {
       <p>Per esempio «nato tra il 1737 e il 1790». I limiti passano da un parente all'altro: quello di un nonno stringe quello del nipote, e quello di un nipote il nonno. Si ricalcolano da soli ogni volta che si aggiunge qualcosa, e servono anche a non proporre, quando si aggiunge qualcuno, chi per date non può esserlo. Una data scritta vale sempre più del calcolo, e i limiti valgono se le parentele inserite sono giuste.</p>
 
       <h3 className="ab-h3">«intorno al»</h3>
-      <p>È una stima del sito per chi non ha la data, diversa da «circa» che viene da un atto. È la media di tutti gli indizi che ci sono, dove pesa di più quello che di solito sbaglia di meno, e resta sempre dentro i limiti:</p>
+      <p>È una stima del sito per chi non ha la data, diversa da «circa» che viene da un atto. È la media di tutti gli indizi che ci sono, dove pesa di più quello che di solito sbaglia di meno, e resta sempre dentro i limiti. Gli anni usati sono quelli che danno l'errore medio più basso sulle persone di cui la data si conosce:</p>
       <ul>
         <li>le nozze: 28 anni prima se è un uomo, 24 se è una donna;</li>
-        <li>il primo figlio: 31 anni prima per il padre, 27 per la madre; l'ultimo: 42 e 37;</li>
-        <li>i fratelli: più o meno l'anno in cui sono nati loro;</li>
-        <li>i genitori: 31 anni dopo la madre, 35 dopo il padre, 6 dopo le loro nozze;</li>
+        <li>i figli: 36 anni prima per il padre, 32 per la madre, contando dalla media degli anni in cui sono nati;</li>
+        <li>i fratelli: la media degli anni in cui sono nati loro;</li>
+        <li>i genitori: 33 anni dopo la madre, 36 dopo il padre, 7 dopo le loro nozze;</li>
         <li>il coniuge: il marito ha di solito 4 anni più della moglie;</li>
         <li>se non c'è niente di tutto questo, la stima fatta per i figli (qui si sbaglia di più).</li>
       </ul>

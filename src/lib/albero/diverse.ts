@@ -18,17 +18,18 @@ const ETA_GENITORE = 13 * ANNO; // nessuno si sposa prima
 export const ETA_FIGLI = { M: { min: 18, max: 67 }, F: { min: 16, max: 47 } };
 const ETA_PADRE = ETA_FIGLI.M.min * ANNO;
 const ETA_MADRE = ETA_FIGLI.F.min * ANNO;
-// Gli indizi per la stima: quanti anni separano la nascita da quel fatto, e di quanto si sbaglia di solito (due volte su tre).
-// Misurati nell'albero, su chi ha la data vera. Servono solo per la stima mostrata, non escludono nessuno.
+// Gli indizi per la stima: quanti anni separano la nascita da quel fatto, e di quanto si sbaglia di solito (chi sbaglia di meno pesa di più).
+// Sono i valori che rendono minimo l'errore medio su chi ha la data vera: li trova strumenti/controllo/taratura-stima.py, rifarlo se l'albero
+// cresce molto. Servono solo per la stima mostrata, non escludono nessuno. Se cambiano, aggiornare «Come leggere le date» nella pagina iniziale.
 const INDIZI = {
-  nozze: { F: 24, M: 28, scarto: 5 },
-  primoFiglio: { F: 27, M: 31, scarto: 5 },
-  ultimoFiglio: { F: 37, M: 42, scarto: 6 },
-  coniuge: { F: -4, M: 4, scarto: 5 }, // il marito ha di solito 4 anni più della moglie
-  fratelli: { scarto: 6 },
-  genitore: { F: 31, M: 35, scarto: 6.5 }, // età della madre e del padre
-  nozzeGenitori: { anni: 6, scarto: 5 },
-  figlioStimato: { scarto: 8 },
+  nozze: { F: 24, M: 28, scarto: 4 },
+  // la media degli anni dei figli che si conoscono; più sono, meno si sbaglia
+  figli: { F: 32, M: 36, scarto: (sesso: 'F' | 'M', quanti: number) => (sesso === 'F' ? Math.hypot(0.5, 3.5 / Math.sqrt(quanti)) : Math.hypot(2.5, 5 / Math.sqrt(quanti))) },
+  coniuge: { F: -4, M: 4, scarto: 3 }, // il marito ha di solito 4 anni più della moglie
+  fratelli: { scarto: 4.5 }, // la media dei loro anni
+  madre: { anni: 33, scarto: 4 },
+  padre: { anni: 36, scarto: 10 },
+  nozzeGenitori: { anni: 7, scarto: 3.5 },
 };
 // distanza massima tra fratelli: nell'albero al più 29 anni con la stessa madre, 36 con lo stesso padre
 const FRATELLI_MADRE = 30 * ANNO;
@@ -173,10 +174,10 @@ export function vivoNoto(g: Grafo, p: Persona): number | null {
 }
 
 /**
- * Anno di nascita probabile per chi non ha la data: la media di tutti gli indizi che ci sono (nozze, primo e ultimo figlio,
- * fratelli, genitori, nozze dei genitori, coniuge), dove pesa di più chi sbaglia di meno, sempre dentro i limiti certi. Provata su
- * chi ha la data vera, nascondendola, e su 738 persone di cui si è poi trovata l'età in un atto: di solito sbaglia di 3-4 anni,
- * 9 volte su 10 meno di 10. Far passare le stime anche dai parenti senza data non la migliora (provato il 1/1/2027). Se non c'è nessuno di questi, dalla
+ * Anno di nascita probabile per chi non ha la data: la media di tutti gli indizi che ci sono (nozze, figli, fratelli, genitori,
+ * nozze dei genitori, coniuge), dove pesa di più chi sbaglia di meno, sempre dentro i limiti. Provata il 2/1/2027 nascondendo la data
+ * a chi ce l'ha: in media sbaglia di 3,5 anni; lasciando solo gli indizi che hanno di solito le persone senza data, di 4,7. Un calcolo
+ * molto più complicato (la probabilità di ogni anno) arriva a 3,4 e 4,65: non ne vale la pena. Se non c'è nessun indizio, dalla
  * stima dei figli. È solo un'indicazione: nei suggerimenti toglie punti, non è mai un divieto.
  */
 export function annoProbabile(g: Grafo, p: Persona): number | null {
@@ -199,20 +200,20 @@ function calcolaStima(g: Grafo, p: Persona): number | null {
   const coniugi = g.coniugi(p);
   const nozze = anni(coniugi.map(({ unione }) => [unione?.data, unione?.data_q]));
   const nati = anni(figli.map((f) => [f.nascita, f.nascita_q]));
-  const fratelli = anni(fratelliCon(g, p).map(([f]) => [f.nascita, f.nascita_q]));
+  const fratelli = anni([...new Set(fratelliCon(g, p).map(([f]) => f))].map((f) => [f.nascita, f.nascita_q]));
+  const media = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
   const nozzeGenitori = madre && padre ? anni(g.coniugi(madre).filter((c) => c.coniuge.id === padre.id).map(({ unione }) => [unione?.data, unione?.data_q])) : [];
   const indizi: [number, number][] = []; // [anno, di quanto sbaglia]
   if (nozze.length) indizi.push([nozze[0] - INDIZI.nozze[sesso], INDIZI.nozze.scarto]);
-  if (nati.length) indizi.push([nati[0] - INDIZI.primoFiglio[sesso], INDIZI.primoFiglio.scarto]);
-  if (nati.length > 1) indizi.push([nati[nati.length - 1] - INDIZI.ultimoFiglio[sesso], INDIZI.ultimoFiglio.scarto]);
-  if (fratelli.length) indizi.push([fratelli[Math.floor(fratelli.length / 2)], INDIZI.fratelli.scarto]);
+  if (nati.length) indizi.push([media(nati) - INDIZI.figli[sesso], INDIZI.figli.scarto(sesso, nati.length)]);
+  if (fratelli.length) indizi.push([media(fratelli), INDIZI.fratelli.scarto]);
   if (nozzeGenitori.length) indizi.push([nozzeGenitori[0] + INDIZI.nozzeGenitori.anni, INDIZI.nozzeGenitori.scarto]);
-  for (const a of anni([[madre?.nascita, madre?.nascita_q]])) indizi.push([a + INDIZI.genitore.F, INDIZI.genitore.scarto]);
-  for (const a of anni([[padre?.nascita, padre?.nascita_q]])) indizi.push([a + INDIZI.genitore.M, INDIZI.genitore.scarto]);
+  for (const a of anni([[madre?.nascita, madre?.nascita_q]])) indizi.push([a + INDIZI.madre.anni, INDIZI.madre.scarto]);
+  for (const a of anni([[padre?.nascita, padre?.nascita_q]])) indizi.push([a + INDIZI.padre.anni, INDIZI.padre.scarto]);
   for (const a of anni(coniugi.map(({ coniuge }) => [coniuge.nascita, coniuge.nascita_q])).slice(0, 1)) indizi.push([a - INDIZI.coniuge[sesso], INDIZI.coniuge.scarto]);
   const stimati = figli.map((f) => annoProbabile(g, f)).filter((a): a is number => a != null);
   const primo = Math.min(...nati, ...stimati); // il primo figlio, contando anche quelli di cui c'è solo la stima
-  if (!indizi.length && primo !== Infinity) indizi.push([primo - INDIZI.primoFiglio[sesso], INDIZI.figlioStimato.scarto]);
+  if (!indizi.length && stimati.length) indizi.push([media(stimati) - INDIZI.figli[sesso], 1]);
   if (!indizi.length) return null;
   let somma = 0, pesi = 0;
   for (const [a, scarto] of indizi) { somma += a / scarto ** 2; pesi += 1 / scarto ** 2; }
