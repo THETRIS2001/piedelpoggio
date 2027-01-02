@@ -108,7 +108,7 @@ function InfoDate() {
       <p>La data di nascita non è scritta: il sito la restringe guardando genitori, figli, fratelli, nozze e morte. Usa queste regole (quando la data di un parente è «circa» si tiene largo di altri 10 anni):</p>
       <ul>
         <li>nessuno si sposa prima dei 13 anni;</li>
-        <li>un padre ha figli da 18 a 67 anni, una madre da 16 a 47: sono i casi estremi trovati nell'albero;</li>
+        <li>un padre ha figli da 18 a 73 anni, una madre da 16 a 47: sono i casi estremi trovati nell'albero;</li>
         <li>un figlio può nascere fino a 10 mesi dopo la morte del padre;</li>
         <li>tra due fratelli passano al massimo 30 anni se hanno la stessa madre, 35 se hanno lo stesso padre;</li>
         <li>una madre non può avere figli dopo la sua morte, e nessuno vive più di 110 anni.</li>
