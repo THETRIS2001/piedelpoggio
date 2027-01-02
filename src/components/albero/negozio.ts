@@ -3,6 +3,7 @@
 import { useSyncExternalStore, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Grafo } from '../../lib/albero/grafo';
 import { daArray, type Dataset, type Media } from '../../lib/albero/tipi';
+import { contraddizioni } from '../../lib/albero/contraddizioni';
 
 // ------------------------------------------------------------------ dati
 
@@ -147,8 +148,14 @@ async function leggiRisposta(r: Response): Promise<any> {
   return j;
 }
 
+let confermaDate: ((cosa: string[]) => Promise<boolean>) | null = null;
+export function registraConfermaDate(f: typeof confermaDate) { confermaDate = f; }
+
 /** Esegue un'azione sull'albero; dopo il salvataggio ricarica i dati e mostra "Annulla". */
 export async function azione(corpo: Record<string, any>, opz: { silenzioso?: boolean } = {}): Promise<Risposta> {
+  // se le date non tornano lo si dice prima di salvare, e si può salvare lo stesso
+  const strano = stato.grafo && confermaDate ? contraddizioni(stato.grafo, corpo) : [];
+  if (strano.length && !(await confermaDate!(strano))) throw Object.assign(new Error('Non salvato.'), { voluto: true });
   const a = await nomeAutore();
   const r = await fetch('/api/albero/azione', {
     method: 'POST',
@@ -233,6 +240,7 @@ export function useAvvisi(): Avviso[] {
   return useSyncExternalStore((f) => { ascoltaAvvisi.add(f); return () => ascoltaAvvisi.delete(f); }, () => avvisi, () => avvisi);
 }
 export function erroreAvviso(e: any) {
+  if (e?.voluto) return; // ha scelto di tornare a correggere
   avvisa({ testo: e?.message || String(e), errore: true });
 }
 

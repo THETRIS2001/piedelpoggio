@@ -2,6 +2,7 @@
 // (anche inserita da altri, con un altro ramo) e lo propone con le ragioni: è il punto in cui i rami si incontrano.
 
 import { impossibileQui } from '../../lib/albero/diverse';
+import { contraddizioni } from '../../lib/albero/contraddizioni';
 import { useEffect, useMemo, useState } from 'react';
 import type { Come, Persona } from '../../lib/albero/tipi';
 import { nomeCompleto, figlioDi, anni } from '../../lib/albero/grafo';
@@ -211,7 +212,7 @@ function SceltaEsistente({ rif, come, coniugiRif, altroGen, setAltroGen, onColle
       {!scelto ? (
         <>
           <p className="ab-nota">Cerca tra le persone già inserite (anche da altri) e collegala come {PAROLA[come](false).replace(/^il |^la /, '')}{come === 'figlio' || come === 'fratello' || come === 'coniuge' ? ' o ' + PAROLA[come](true).replace(/^il |^la /, '') : ''} di {nomeCompleto(rif)}. Chi per date non può esserlo non compare.</p>
-          <ScegliPersona autofocus escludi={escludi} scarta={(x) => impossibileQui(g, { nascita: '' }, x, { come, di: rif.id })} onScegli={setScelto} segnaposto="Scrivi nome e cognome" />
+          <ScegliPersona autofocus escludi={escludi} scarta={(x) => impossibileQui(g, { nascita: '' }, x, { come, di: rif.id })} perche={(x) => contraddizioni(g, { tipo: 'persona.collega', id: x.id, come, di: rif.id })[0] ?? nomeCompleto(x)} onScegli={setScelto} segnaposto="Scrivi nome e cognome" />
         </>
       ) : (
         <>

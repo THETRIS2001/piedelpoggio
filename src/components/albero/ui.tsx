@@ -100,12 +100,17 @@ export function Modale({ titolo, onChiudi, children, larga = false }: { titolo: 
 }
 
 /** Campo di ricerca che propone persone mentre si scrive. */
-export function ScegliPersona({ onScegli, escludi = [], segnaposto = 'Scrivi nome e cognome…', autofocus = false, scarta }: {
+export function ScegliPersona({ onScegli, escludi = [], segnaposto = 'Scrivi nome e cognome…', autofocus = false, scarta, perche }: {
   onScegli: (p: Persona) => void; escludi?: string[]; segnaposto?: string; autofocus?: boolean; scarta?: (p: Persona) => boolean;
+  /** perché una persona scartata non viene proposta */
+  perche?: (p: Persona) => string;
 }) {
   const { grafo: g } = useAlbero();
   const [q, setQ] = useState('');
-  const ris = useMemo(() => (g && q.trim().length >= 2 ? g.trova(q).filter((p) => !escludi.includes(p.id) && !scarta?.(p)).slice(0, 12) : []), [g, q, escludi.join(',')]);
+  const [ris, fuori] = useMemo(() => {
+    const tutti = g && q.trim().length >= 2 ? g.trova(q).filter((p) => !escludi.includes(p.id)) : [], no = new Set(scarta ? tutti.filter(scarta) : []);
+    return [tutti.filter((p) => !no.has(p)).slice(0, 12), [...no]];
+  }, [g, q, escludi.join(',')]);
   if (!g) return null;
   return (
     <div className="ab-scegli">
@@ -117,7 +122,14 @@ export function ScegliPersona({ onScegli, escludi = [], segnaposto = 'Scrivi nom
           ))}
         </div>
       )}
-      {q.trim().length >= 2 && !ris.length && <p className="ab-nota">Nessuno trovato con «{q}».</p>}
+      {q.trim().length >= 2 && !ris.length && !fuori.length && <p className="ab-nota">Nessuno trovato con «{q}».</p>}
+      {perche && fuori.length > 0 && (ris.length < 4 || fuori.length < 4) && (
+        <div className="ab-nota ab-fuori">
+          <p><b>{fuori.length === 1 ? '1 persona non si può scegliere' : `${fuori.length} persone non si possono scegliere`}: le date non tornano.</b></p>
+          {fuori.slice(0, 3).map((p) => <p key={p.id}>{perche(p)}</p>)}
+          {fuori.length > 3 && <p>…</p>}
+        </div>
+      )}
     </div>
   );
 }

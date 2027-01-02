@@ -2,7 +2,7 @@
 // Indirizzi con il cancelletto (#/p/ID, #/albero/ID, ...) così ogni scheda si può mandare su WhatsApp.
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useAlbero, useAggiornamentoPeriodico, useRotta, useAvvisi, togliAvviso, registraRichiestaNome, autore, impostaAutore, contatto, impostaContatto, annulla, avvisa, erroreAvviso, link, vai, indietro, leggiPercorso, haFinitoDiTornare } from './negozio';
+import { useAlbero, useAggiornamentoPeriodico, useRotta, useAvvisi, togliAvviso, registraRichiestaNome, registraConfermaDate, autore, impostaAutore, contatto, impostaContatto, annulla, avvisa, erroreAvviso, link, vai, indietro, leggiPercorso, haFinitoDiTornare } from './negozio';
 import { Modale } from './ui';
 import Home from './Home';
 import Scheda from './Scheda';
@@ -63,6 +63,7 @@ export default function App() {
   useAggiornamentoPeriodico();
   const { grafo: g, errore, caricando } = useAlbero();
   const rotta = useRotta();
+  const [dateStrane, setDateStrane] = useState<{ cosa: string[]; risolvi: (salva: boolean) => void } | null>(null);
   const [chiediNome, setChiediNome] = useState<{ risolvi: (n: string | null) => void } | null>(null);
   const radice = useRef<HTMLDivElement>(null);
   const primo = useRef(true);
@@ -72,6 +73,7 @@ export default function App() {
 
   useEffect(() => {
     registraRichiestaNome(() => new Promise((risolvi) => setChiediNome({ risolvi })));
+    registraConfermaDate((cosa) => new Promise((risolvi) => setDateStrane({ cosa, risolvi })));
   }, []);
 
   // vecchi indirizzi della linea del tempo (tolta): si passa all'indirizzo della famiglia o della scheda
@@ -163,6 +165,7 @@ export default function App() {
       })()}
       <div className="ab-corpo">{vista}</div>
       <Avvisi />
+      {dateStrane && <DateStrane cosa={dateStrane.cosa} onFine={(salva) => { dateStrane.risolvi(salva); setDateStrane(null); }} />}
       {chiediNome && <ChiediNome onFine={(n) => { chiediNome.risolvi(n); setChiediNome(null); }} />}
     </div>
   );
@@ -188,6 +191,20 @@ function ChiediNome({ onFine }: { onFine: (n: string | null) => void }) {
           <button type="button" className="ab-btn" onClick={() => onFine(null)}>Annulla</button>
         </div>
       </form>
+    </Modale>
+  );
+}
+
+/** Prima di salvare qualcosa di impossibile (un padre morto prima del figlio…): si può correggere o salvare lo stesso. */
+function DateStrane({ cosa, onFine }: { cosa: string[]; onFine: (salva: boolean) => void }) {
+  return (
+    <Modale titolo="Le date non tornano" onChiudi={() => onFine(false)}>
+      <ul className="ab-strane">{cosa.slice(0, 4).map((x) => <li key={x}>{x}</li>)}{cosa.length > 4 && <li>…e altre {cosa.length - 4} cose che non tornano.</li>}</ul>
+      <p>Se è sbagliata una data già nell'albero, salva lo stesso e poi correggi quella.</p>
+      <div className="ab-azioni">
+        <button type="button" className="ab-btn pieno" onClick={() => onFine(false)}>Torno a correggere</button>
+        <button type="button" className="ab-btn" onClick={() => onFine(true)}>Salva lo stesso</button>
+      </div>
     </Modale>
   );
 }

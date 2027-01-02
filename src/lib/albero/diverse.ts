@@ -7,11 +7,11 @@ import type { Grafo } from './grafo';
 import { leggiData, ANNO_OGGI } from './date';
 import { somiglianzaNome, somiglianzaCognome } from './nomi';
 
-const ANNO = 365.25;
+export const ANNO = 365.25;
 const CIRCA = 10 * ANNO; // le età scritte negli atti sbagliano anche di parecchi anni
-const MESE = 31; // battesimo al posto della nascita, sepoltura al posto della morte
-const DOPO_IL_PADRE = 300; // un figlio può nascere mesi dopo la morte del padre
-const ETA_GENITORE = 13 * ANNO; // nessuno si sposa prima
+export const MESE = 31; // battesimo al posto della nascita, sepoltura al posto della morte
+export const DOPO_IL_PADRE = 300; // un figlio può nascere mesi dopo la morte del padre
+export const ETA_GENITORE = 13 * ANNO; // nessuno si sposa prima
 // i casi estremi trovati nell'albero: padre da 18 anni e mezzo (1933) a 72 (1940), madre da 16 e mezzo (1820) a quasi 47 (1859).
 // Senza margine: se un atto ne trova uno fuori vale l'atto, e qui si allarga (lo segnala controllo-completo.py)
 // (in anni: le usano anche i punteggi di riconosci.ts, e sono scritte in «Come leggere le date» nella pagina iniziale)
@@ -35,11 +35,11 @@ const INDIZI = {
 const FRATELLI_MADRE = 30 * ANNO;
 const FRATELLI_PADRE = 35 * ANNO;
 const ULTIMO_FIGLIO = { F: ETA_FIGLI.F.max * ANNO, M: ETA_FIGLI.M.max * ANNO };
-const ANNI_MASSIMI = 110; // nell'albero il più longevo ne ha 103
+export const ANNI_MASSIMI = 110; // nell'albero il più longevo ne ha 103
 const VITA_MASSIMA = ANNI_MASSIMI * ANNO;
 
 /** Il primo e l'ultimo giorno che una data può indicare. «prima» dà solo il limite più tardo, «dopo» solo il più presto. */
-function giorni(data: string | null | undefined, q?: string | null): [number, number] | null {
+export function giorni(data: string | null | undefined, q?: string | null): [number, number] | null {
   const { anno, mese, giorno } = leggiData(data);
   if (anno == null) return null;
   const t = (a: number, m: number, g: number) => Date.UTC(a, m, g) / 864e5;
@@ -52,7 +52,7 @@ function giorni(data: string | null | undefined, q?: string | null): [number, nu
 }
 
 /** Quello che si sa con certezza di una vita (giorni contati dal 1970). */
-type Vita = {
+export type Vita = {
   natoDa: number; // non può essere nato prima di qui…
   natoEntro: number; // …né dopo
   vivoFino: number; // non può essere morto prima di quel giorno (che può anche venire prima della nascita)
@@ -132,7 +132,7 @@ function vite(g: Grafo): Map<string, Vita> {
   }
   return m;
 }
-function vita(g: Grafo, p: Persona): Vita {
+export function vita(g: Grafo, p: Persona): Vita {
   const tutte = vite(g);
   if (g.persone.get(p.id) === p) return tutte.get(p.id)!;
   // una scheda non ancora salvata: le sue date, strette con i parenti indicati
@@ -141,7 +141,7 @@ function vita(g: Grafo, p: Persona): Vita {
   return v;
 }
 
-const annoDi = (giorno: number) => new Date(giorno * 864e5).getUTCFullYear();
+export const annoDi = (giorno: number) => new Date(giorno * 864e5).getUTCFullYear();
 
 /** Per chi non ha date: quello che si sa comunque per certo dai parenti (anni). */
 export function limitiAnni(g: Grafo, p: Persona): { natoPrima: number | null; natoDopo: number | null; vivoNel: number | null } {

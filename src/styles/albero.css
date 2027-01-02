@@ -83,6 +83,8 @@ html.ab-bloccato { overflow: hidden; }
 .ab-mini { justify-self: end; min-height: 36px; border: 0; background: none; padding: 0 2px; color: var(--tenue); font: italic .84em var(--f-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ab-mini:hover { color: var(--rosso); }
 .ab-x { min-height: 44px; padding: 0 .3em; border: 0; background: none; color: var(--tenue); font: italic .92em var(--f-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ab-strane { margin: 0 0 1em; padding: 0; list-style: none; display: grid; gap: .5em; font-weight: 600; }
+.ab-fuori p { margin: .5em 0 0; }
 .ab-azioni { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 1.1em; align-items: center; }
 
 /* ---------- indice ---------- */
