@@ -7,7 +7,7 @@
 
 import { partiNome, anni, type Grafo } from '../../lib/albero/grafo';
 import { larghezza, cella, PAD, type Curva, type Nodo, type Tondo } from './disegno';
-import { INCHIOSTRI, type DisegnoIntero } from './intero-disegno';
+import { INCHIOSTRI, scartiNozze, type DisegnoIntero } from './intero-disegno';
 
 const TAU = Math.PI * 2;
 /** Da quante persone in su ogni nome sta su una riga sola (se no il cerchio diventa enorme). */
@@ -110,6 +110,8 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
   // i capostipiti stanno al centro se sono una sola famiglia (una persona, una coppia, chi si è risposato)
   const centrale = !steso && (!!persona || (primi.length <= 3 && primi.every((n, i) => !i || primi.slice(0, i).some((m) => sposati.get(n.id)!.has(m.id)))));
   const mezzo = new Map<string, number>();    // la x di chi sta al centro
+  /** Al centro, di quanto è sfalsata la linea di un matrimonio (chi ne ha due accanto). */
+  const scartiCentro = scartiNozze(primi.map((n) => n.id), (a, b) => sposati.get(a)!.has(b), (x) => H(nodo.get(x)!));
   let raggioCentro = 0;                       // il cerchio che li contiene
   if (centrale) {
     const io = primi.findIndex((n) => n.id === persona);
@@ -423,8 +425,12 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
         anelliGuida.push(`M${P(lo, R[r])}${giraA(lo, m, R[r])}${giraA(m, hi, R[r])}`);
       }
     }
+    // chi ha due matrimoni accanto: ogni linea alla sua altezza, come nel disegno a righe (solo coi riquadri: i punti sono troppo piccoli)
+    const scarti = new Map<string, number>();
+    if (celle) for (const l of anelli) scartiNozze(l.map((p) => p.id ?? ''), (a, b) => sposati.get(a)!.has(b), (x) => posto.get(x)!.h, scarti);
+    const fuoriMezzo = (a: string, b: string) => scarti.get([a, b].sort().join('|')) ?? 0;
     for (const f of mie) {
-      const rp = j(f.par[0]), acc = attigui.get(f)!;
+      const rp = j(f.par[0]), acc = attigui.get(f)!, rn = R[rp] + (acc ? fuoriMezzo(f.par[0], f.par[1]) : 0);
       const [pa, pb] = f.par.map((x) => posto.get(x));
       if (su) {
         // ogni figlio sale verso la coppia dei suoi genitori
@@ -435,7 +441,7 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
             const x = mezzo.get(c)!, su0 = H(nodo.get(c)!) / 2;
             a = angoloCentro(x, rl);
             // se il ventaglio non può ruotare abbastanza la linea sale lo stesso in verticale, da un punto un po' a lato del centro
-            const fine = acc ? R[rp] : bordo(porta(f), -1), xa = fine * Math.cos(vero(am));
+            const fine = acc ? rn : bordo(porta(f), -1), xa = fine * Math.cos(vero(am));
             // solo se in verticale passa davvero nello spazio tra i due genitori
             const passaTra = !acc || Math.abs(Math.cos(vero(am))) * dentro(rp) < 6;
             dritta = celle && !l.length && passaTra && Math.sin(vero(am)) < 0 && Math.abs(xa - x) < W(nodo.get(c)!) / 2 - 10;
@@ -443,8 +449,8 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
           }
           else { a = attacco(f, c); s = `M${P(a, bordo(c, 1))}L${P(a, rl)}`; }
           if (dritta) { /* già arrivata */ }
-          else if (una) s += giraA(a, primo, rl) + attraversa(l, r, am) + `L${P(am, acc ? R[rp] : bordo(porta(f), -1))}`;
-          else s = `${s.slice(0, s.indexOf('L'))}${strada(r, a, corsiaSu.get(c)!.corsia, l, am, acc ? R[rp] - dentro(rp) : bordo(porta(f), -1))}${acc ? `L${P(am, R[rp])}` : ''}`;
+          else if (una) s += giraA(a, primo, rl) + attraversa(l, r, am) + `L${P(am, acc ? rn : bordo(porta(f), -1))}`;
+          else s = `${s.slice(0, s.indexOf('L'))}${strada(r, a, corsiaSu.get(c)!.corsia, l, am, acc ? R[rp] - dentro(rp) : bordo(porta(f), -1))}${acc ? `L${P(am, rn)}` : ''}`;
           lineaFiglio[c] = s; coloreFiglio[c] = f.c;
           archi.push({ d: s, c: f.c, da: d.riga[f.par[0]], a: d.riga[c] });
         }
@@ -455,14 +461,14 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
       if (!rp) {
         const x = xCentro(f, ''), uno = primi.some((n) => Math.abs(x - mezzo.get(n.id)!) <= W(n) / 2);
         am = angoloCentro(x, rl);
-        inizio = `M${num(x)},${num(uno ? ((versoAlto ? -1 : 1) * H(nodo.get(porta(f))!)) / 2 : 0)}L${P(am, rl)}`;
+        inizio = `M${num(x)},${num(uno ? ((versoAlto ? -1 : 1) * H(nodo.get(porta(f))!)) / 2 : scartiCentro.get([...f.par].sort().join('|')) ?? 0)}L${P(am, rl)}`;
       } else {
         am = angoloPar(f);
         if (acc && !celle) {
           // i due nomi si uniscono in una graffa: da lì parte la linea dei figli
           const rb = R[rp] + Math.max(...f.par.map((x) => eti.get(x)!.lungo)) + 8;
           inizio = `M${P(pa!.a, bordo(f.par[0], 1))}L${P(pa!.a, rb)}${giraA(pa!.a, pb!.a, rb)}L${P(pb!.a, bordo(f.par[1], 1))}M${P(am, rb)}L${P(am, rl)}`;
-        } else inizio = `M${P(am, acc ? R[rp] : bordo(porta(f), 1))}L${P(am, rl)}`;
+        } else inizio = `M${P(am, acc ? rn : bordo(porta(f), 1))}L${P(am, rl)}`;
       }
       if (!una) {
         // una linea per ogni figlio, tutte dallo stesso punto
@@ -491,8 +497,8 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
         if (k === i + 1) {
           if (!celle) { nozze[chiave] = `M${P(p.a, r)}${giraA(p.a, o!.a, r)}`; continue; }
           // lungo l'anello, dal bordo di un riquadro al bordo dell'altro
-          const u = p.a + p.w / 2 / r, v = o!.a - o!.w / 2 / r;
-          nozze[chiave] = `M${P(u, r)}${giraA(u, v, r)}`;
+          const u = p.a + p.w / 2 / r, v = o!.a - o!.w / 2 / r, rn = r + fuoriMezzo(p.id, q);
+          nozze[chiave] = `M${P(u, rn)}${giraA(u, v, rn)}`;
         } else {
           const rb = Math.min(bordo(p.id, -1), bordo(q, -1)) - (celle ? 10 : 4);
           nozze[chiave] = `M${P(p.a, bordo(p.id, -1))}L${P(p.a, rb)}${giraA(p.a, o!.a, rb)}L${P(o!.a, bordo(q, -1))}`;
@@ -528,8 +534,8 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
     if (!centrale) return;
     primi.forEach((m, k) => {
       if (k <= i || !sposati.get(n.id)!.has(m.id)) return;
-      const xa = mezzo.get(n.id)!, xb = mezzo.get(m.id)!, y = -Math.max(H(n), H(m)) / 2;
-      nozze[[n.id, m.id].sort().join('|')] = k === i + 1 ? `M${num(xa + W(n) / 2)},0L${num(xb - W(m) / 2)},0` : `M${num(xa)},${num(-H(n) / 2)}L${num(xa)},${num(y - 12)}L${num(xb)},${num(y - 12)}L${num(xb)},${num(-H(m) / 2)}`;
+      const xa = mezzo.get(n.id)!, xb = mezzo.get(m.id)!, y = -Math.max(H(n), H(m)) / 2, yn = num(scartiCentro.get([n.id, m.id].sort().join('|')) ?? 0);
+      nozze[[n.id, m.id].sort().join('|')] = k === i + 1 ? `M${num(xa + W(n) / 2)},${yn}L${num(xb - W(m) / 2)},${yn}` : `M${num(xa)},${num(-H(n) / 2)}L${num(xa)},${num(y - 12)}L${num(xb)},${num(y - 12)}L${num(xb)},${num(-H(m) / 2)}`;
     });
   });
 

@@ -18,6 +18,26 @@ const VOLTE = 120;  // quante volte si riordina, nel modo veloce
 /** Inchiostri delle linee: ogni coppia ha il suo colore, due famiglie vicine non hanno mai lo stesso. */
 export const INCHIOSTRI = ['#2f6b4f', '#b0472c', '#2d5a8c', '#97701b', '#7a3d6e', '#1f7a7a', '#5c4a8a', '#8a3b3b'];
 
+/** Chi si è sposato più volte ha una linea di matrimonio per parte: ognuna sta alla sua altezza nel riquadro, se no sembrano
+ *  una linea sola che lega tutti (regola del 2/1/2027). Per `n` matrimoni di fila, a che punto dell'altezza va ognuno. */
+const altezzeNozze = (n: number): number[] => Array.from({ length: n }, (_, i) => {
+  const posto = n < 4 ? i : i % 2 ? Math.ceil(n / 2) + (i - 1) / 2 : i / 2; // da quattro in su, alternate: due vicine restano ben distanti
+  return 0.26 + (0.48 * posto) / (n - 1);
+});
+/** Da una fila di riquadri, i matrimoni che ne hanno un altro accanto: per ognuno quanto sta sopra (−) o sotto (+) il mezzo
+ *  (chiave: i due id in ordine). Chi ha un matrimonio solo non c'è: la sua linea resta a metà. */
+export function scartiNozze(fila: string[], sposati: (a: string, b: string) => boolean, alto: (id: string) => number, su = new Map<string, number>()): Map<string, number> {
+  for (let i = 0; i + 1 < fila.length; i++) {
+    let j = i;
+    while (j + 1 < fila.length && fila[j] && fila[j + 1] && sposati(fila[j], fila[j + 1])) j++;
+    if (j - i < 2) continue;
+    const h = Math.min(...fila.slice(i, j + 1).map(alto));
+    altezzeNozze(j - i).forEach((q, k) => su.set([fila[i + k], fila[i + k + 1]].sort().join('|'), (q - 0.5) * h));
+    i = j - 1;
+  }
+  return su;
+}
+
 type Unita = { n: number; membri: string[]; gen: number; x: number; w: number; su: number[]; giu: number[] };
 export type DisegnoIntero = {
   /** l'altezza delle righe con cui è stato fatto il disegno (le celle si mettono in riga con questa) */
@@ -749,6 +769,14 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   //    vanno ad altezze diverse, e lo spazio tra le generazioni cresce quanto serve
   const posX = new Map<string, number>();
   for (const u of unita) { let x = u.x; for (const m of u.membri) { posX.set(m, x + lw(m) / 2); x += lw(m) + GC; } }
+  // a che altezza del riquadro passa la linea di ogni matrimonio: a metà, o sfalsata se uno dei due ne ha un altro accanto
+  const sposati = (a: string, b: string) => g.coniugi(g.get(a)!).some((c) => c.coniuge.id === b);
+  const scarti = new Map<string, number>();
+  for (const u of unita) if (u.membri.length > 2) scartiNozze(u.membri, sposati, lh, scarti);
+  const quotaNozze = (u: Unita, a: string, b: string) => {
+    const s = scarti.get([a, b].sort().join('|'));
+    return s === undefined ? Math.min(lh(a), lh(b)) / 2 : Math.min(...u.membri.map(lh)) / 2 + s;
+  };
   type Fam = { gp: number; ax: number; ay: number; daCoppia: boolean; figli: string[]; sx: number; dx: number; corsia: number; c: string };
   const fams = new Map<string, Fam>();
   for (const c of S) {
@@ -768,7 +796,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
       // dalla linea del matrimonio (a metà tra i due) o dal fondo della cella dell'unico genitore
       const [sx_, dx_] = coppia ? [pa, ma].sort((a, b) => posX.get(a)! - posX.get(b)!) : [unico, unico];
       const ax = coppia ? (posX.get(sx_)! + lw(sx_) / 2 + posX.get(dx_)! - lw(dx_) / 2) / 2 : posX.get(unico)!;
-      const ay = coppia ? Math.min(lh(pa), lh(ma)) / 2 : lh(unico);
+      const ay = coppia ? quotaNozze(unita[u!], pa, ma) : lh(unico);
       f = { gp: gen.get(pa || ma)!, ax, ay, daCoppia: coppia, figli: [], sx: ax, dx: ax, corsia: 0, c: '' };
       fams.set(k, f);
     }
@@ -819,14 +847,13 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const righeCoppie: number[] = [];
   const nozze: Record<string, string> = {};
   const lineaFiglio: Record<string, string> = {}, coloreFiglio: Record<string, string> = {};
-  const sposati = (a: string, b: string) => g.coniugi(g.get(a)!).some((c) => c.coniuge.id === b);
   for (const u of unita) {
     for (let i = 0; i + 1 < u.membri.length; i++) {
       const a = u.membri[i], b = u.membri[i + 1];
       // due mogli (o due mariti) di fila non sono sposate tra loro: niente trattino
       if (!sposati(a, b)) continue;
       const x1 = posX.get(a)! + lw(a) / 2, x2 = posX.get(b)! - lw(b) / 2;
-      const dd = `M${x1},${Y(u.gen) - H / 2 + Math.min(lh(a), lh(b)) / 2} H${x2}`;
+      const dd = `M${x1},${Y(u.gen) - H / 2 + quotaNozze(u, a, b)} H${x2}`;
       coppie.push(dd);
       righeCoppie.push(u.gen);
       nozze[[a, b].sort().join('|')] = dd;
