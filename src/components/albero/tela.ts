@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Grafo } from '../../lib/albero/grafo';
 import type { PanZoom, Vista } from './ui';
 import { PAD, W, H, righeCella, lungoTarga, type Nodo } from './disegno';
-import { NOMI_CARATTERI, carattereDi, lettoreColori, percorso, type Carattere, type Colore, type Forma, type Tratto } from './pdf';
+import { caricaCaratteri, carattereDi, lettoreColori, percorso, type Carattere, type Colore, type Forma, type Tratto } from './pdf';
 
 export type Linea = { d: string; classe: string; colore?: string };
 type Box = [number, number, number, number]; // x0, y0, x1, y1
@@ -20,14 +20,6 @@ type Scritta = { t: string; x: number; y: number; corpo: number; carattere: Cara
 type Girata = { cx: number; cy: number; ang: number; r: number; da: number; a: number; alto: number; punto: Colore; /** il fondo della targa di chi è in evidenza */ targa: Colore | null; bordo: Tratto | null; testi: { t: string; x: number; y: number; corpo: number; largo: number; carattere: Carattere; colore: Colore }[] };
 type Persona = { id: string | null; x: number; y: number; w: number; h: number; r: number; penna: Penna; testi: Scritta[]; girata?: Girata; /** riquadro ad arco: il contorno e le lettere girate */ curva?: { op: (string | number)[]; lettere: (Scritta & { ang: number; largo: number })[] } };
 export type Scena = { fasci: Fascio[]; persone: Persona[]; tondo: boolean };
-
-// ------------------------------------------------------------------ caratteri
-
-let caratteri: Promise<unknown> | null = null;
-/** Le stesse copie fisse dei caratteri che finiscono nel PDF: la tela è uguale al PDF in ogni browser. */
-function caricaCaratteri() {
-  return (caratteri ||= Promise.all(NOMI_CARATTERI.map((n) => new FontFace(`alb-${n}`, `url(/albero/caratteri/${n}.ttf)`).load().then((f) => document.fonts.add(f)).catch(() => {}))));
-}
 
 // ------------------------------------------------------------------ gli stili, presi dal foglio di stile della pagina
 

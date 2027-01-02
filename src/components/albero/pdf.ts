@@ -67,6 +67,12 @@ export function datiCarattere(nome: Carattere): Promise<string> {
   return d;
 }
 
+let copie: Promise<unknown> | null = null;
+/** Le copie fisse come caratteri della pagina («alb-…»): la tela e le misure sono uguali al PDF in ogni browser. */
+export function caricaCaratteri() {
+  return (copie ||= Promise.all(NOMI_CARATTERI.map((n) => new FontFace(`alb-${n}`, `url(/albero/caratteri/${n}.ttf)`).load().then((f) => document.fonts.add(f)).catch(() => {}))));
+}
+
 // ------------------------------------------------------------------ dal disegno SVG alle forme
 
 export type Colore = { r: number; g: number; b: number; a: number };
@@ -330,10 +336,85 @@ export async function scriviPdf(forme: Forma[], titolo: string, vx: number, vy: 
   return doc.output('blob');
 }
 
+// ------------------------------------------------------------------ la frase sopra il disegno
+
+/** Un pezzo di frase. `colore` è quello del riquadro della persona; `sotto`: sottolineato, come i nomi delle due persone scelte. */
+export type PezzoSopra = { t: string; colore?: string; sotto?: boolean; forte?: boolean };
+/** Le scritte sopra il disegno: `tipo` è l'occhiello maiuscolo, `frase` quella grande, `nota` la riga piccola. */
+export type RigaSopra = { stile: 'tipo' | 'frase' | 'nota'; pezzi: PezzoSopra[] };
+
+// grandezze rispetto alla frase grande, come sulla pagina
+const SOPRA = {
+  tipo: { corpo: 0.43, riga: 1.3, dopo: 0.3, carattere: 'instrument-700', forte: 'instrument-700', tenue: true },
+  frase: { corpo: 1, riga: 1.04, dopo: 0.42, carattere: 'archivo-900-72', forte: 'archivo-900-72', tenue: false },
+  nota: { corpo: 0.52, riga: 1.42, dopo: 0.35, carattere: 'instrument-400i', forte: 'instrument-700', tenue: true },
+} as const;
+const LARGO_MINIMO = 640; // un disegno piccolo (padre e figlio) sta su un foglio largo come un A4
+
+/** La frase in testa al foglio: va a capo sulla larghezza del disegno e cresce con lui, così si legge anche col foglio
+ *  intero sullo schermo di un telefono. `vx, vy, vw, vh` è il rettangolo del disegno; torna le forme e il foglio nuovo. */
+async function conFrase(righe: RigaSopra[], inchiostro: Colore, vx: number, vy: number, vw: number, vh: number) {
+  await caricaCaratteri();
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  const misura = (t: string, carattere: Carattere) => { ctx.font = `100px "alb-${carattere}"`; return ctx.measureText(t).width / 100; };
+  const colore = lettoreColori();
+  const largo = Math.max(vw, LARGO_MINIMO), x0 = vx - (largo - vw) / 2, pad = 16, utile = largo - 2 * pad;
+  const disponi = (corpo: number) => {
+    const forme: Forma[] = [];
+    let y = 0;
+    for (const r of righe) {
+      const s = SOPRA[r.stile], c = corpo * s.corpo;
+      // parole intere: un nome e la virgola che lo segue non si separano
+      const parole: PezzoSopra[][] = [[]];
+      for (const p of r.pezzi) (r.stile === 'tipo' ? p.t.toUpperCase() : p.t).split(/\s+/).forEach((t, i) => { if (i) parole.push([]); if (t) parole[parole.length - 1].push({ ...p, t }); });
+      const car = (p: PezzoSopra): Carattere => (p.forte ? s.forte : s.carattere);
+      const spazio = misura(' ', s.carattere) * c;
+      const lunga = (w: PezzoSopra[]) => w.reduce((n, p) => n + misura(p.t, car(p)) * c, 0);
+      const linee: PezzoSopra[][][] = [[]];
+      let x = 0;
+      for (const w of parole.filter((q) => q.length)) {
+        const l = lunga(w);
+        if (x && x + spazio + l > utile) { linee.push([]); x = 0; }
+        x += (x ? spazio : 0) + l;
+        linee[linee.length - 1].push(w);
+      }
+      for (const linea of linee) {
+        y += c * s.riga;
+        // i pezzi vicini della stessa persona si scrivono insieme, con lo spazio in mezzo
+        const tratti: PezzoSopra[] = [];
+        linea.forEach((w, i) => w.forEach((p, j) => {
+          const u = tratti[tratti.length - 1], stesso = u && u.colore === p.colore && u.sotto === p.sotto && u.forte === p.forte;
+          if (stesso) u.t += (i && !j ? ' ' : '') + p.t;
+          else tratti.push({ ...p, t: (i && !j && !p.sotto ? ' ' : '') + p.t });
+          // lo spazio prima di un nome sottolineato resta fuori dalla riga sotto
+          if (!stesso && i && !j && p.sotto) { if (u) u.t += ' '; }
+        }));
+        let px = x0 + pad;
+        for (const t of tratti) {
+          const l = misura(t.t, car(t)) * c, pieno = t.sotto ? misura(t.t.trimEnd(), car(t)) * c : 0;
+          const tinta = (t.colore && colore(t.colore)) || (s.tenue && !t.forte ? { ...inchiostro, a: 0.64 } : inchiostro);
+          forme.push({ t: 'testo', testo: t.t, x: px, y: y - c * (s.riga - 0.86), largo: l, corpo: c, angolo: 0, carattere: car(t), colore: tinta });
+          if (t.sotto) forme.push({ t: 'riquadro', x: px, y: y - c * (s.riga - 0.86) + c * 0.1, w: pieno, h: c * 0.07, r: 0, fondo: tinta, tratto: null });
+          px += l;
+        }
+      }
+      y += corpo * s.dopo;
+    }
+    return { forme, alto: y };
+  };
+  // grande in proporzione al foglio, ma mai più di un terzo dell'altezza del disegno
+  let corpo = Math.max(34, largo / 19), d = disponi(corpo);
+  while (corpo > 34 && d.alto > vh * 0.34) d = disponi((corpo = Math.max(34, corpo * 0.9)));
+  const alto = d.alto + pad + corpo * 0.25, su = vy - alto;
+  for (const f of d.forme) if (f.t === 'testo' || f.t === 'riquadro') f.y += su + pad;
+  return { forme: d.forme, vx: x0, vy: su, vw: largo, vh: vh + alto };
+}
+
 // ------------------------------------------------------------------ insieme
 
-/** Qualsiasi disegno della pagina (albero, ventaglio, mappa) su un foglio unico, identico al sito. */
-export async function pdfDaSvg(svg: SVGSVGElement, titolo: string): Promise<PdfPronto> {
+/** Qualsiasi disegno della pagina (albero, ventaglio, mappa) su un foglio unico, identico al sito.
+ *  `sopra`: la frase da scrivere in testa (nella parentela dice di chi sono i riquadri colorati). */
+export async function pdfDaSvg(svg: SVGSVGElement, titolo: string, sopra?: RigaSopra[]): Promise<PdfPronto> {
   await new Promise((r) => setTimeout(r, 30)); // il pulsante fa in tempo a dire «Preparo il file…»
   // si lavora su una copia senza spostamento e ingrandimento, fuori dallo schermo ma con gli stili della pagina
   const copia = svg.cloneNode(true) as SVGSVGElement;
@@ -342,6 +423,7 @@ export async function pdfDaSvg(svg: SVGSVGElement, titolo: string): Promise<PdfP
   copia.style.cssText = 'position:absolute;left:-100000px;top:0;width:800px;height:600px;pointer-events:none';
   svg.parentElement!.appendChild(copia);
   let letto: Forma[];
+  const inchiostro = lettoreColori()(getComputedStyle(svg).color) ?? { r: 0, g: 0, b: 0, a: 1 };
   let vx = 0, vy = 0, vw = 1, vh = 1;
   try {
     const contenuto = cg ?? copia;
@@ -350,6 +432,11 @@ export async function pdfDaSvg(svg: SVGSVGElement, titolo: string): Promise<PdfP
     letto = leggiForme(contenuto);
   } finally {
     copia.remove();
+  }
+  if (sopra?.length) {
+    const f = await conFrase(sopra, inchiostro, vx, vy, vw, vh);
+    ({ vx, vy, vw, vh } = f);
+    letto = [...f.forme, ...letto];
   }
   return { nome: nomeFile(titolo), pdf: await scriviPdf(letto, titolo, vx, vy, vw, vh) };
 }
@@ -363,5 +450,6 @@ export async function pdfDaForme(forme: Forma[], titolo: string, vx: number, vy:
 /** La libreria e i caratteri si prendono prima, a pagina libera: premendo il pulsante il file è subito pronto. */
 export function preparaPdf() {
   import('jspdf').catch(() => {});
-  for (const n of ['archivo-900-72', 'instrument-400'] as const) datiCarattere(n).catch(() => {});
+  for (const n of ['archivo-900-72', 'instrument-400', 'instrument-400i', 'instrument-700'] as const) datiCarattere(n).catch(() => {});
+  caricaCaratteri();
 }

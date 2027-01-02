@@ -8,7 +8,7 @@ import { useAlbero, vai, link, chiudi, useStatoPagina, useQuandoCambia } from '.
 import { CartaPersona, useMostraScelta, useAlberoLasciato, usePanZoom, ComandiZoom, CambiaForma, useForma, ALTO_FORMA, EsportaPdf, TastoCambia, Calcolo } from './ui';
 import { cerchioDi } from './cerchio';
 import { ScegliPersonaAvanzata } from './filtri';
-import { pdfDaSvg } from './pdf';
+import { pdfDaSvg, type RigaSopra } from './pdf';
 import { scaricaGed } from './ged';
 import { scegliPersone, percorsoDi, lineeTra, type DisegnoIntero } from './intero-disegno';
 import { useDisegno } from './paese';
@@ -45,6 +45,22 @@ function Frase({ pezzi, testo, colori, acceso, accendi }: { pezzi?: Pezzo[]; tes
     </>
   );
 }
+
+/** La frase in testa al PDF, con gli stessi colori dei riquadri: senza, sul foglio non si capirebbe chi è colorato e perché.
+ *  Con una persona scelta i riquadri non hanno i colori della frase, e allora non li ha neanche la frase. */
+function frasePdf(r: Relazione, colori: Colori, conColori: boolean): RigaSopra[] {
+  const pezzi = (q: Pezzo[] | undefined, testo: string) => (q || [{ t: testo }]).map((p) => {
+    const c = conColori && p.id ? colori.get(p.id) : undefined;
+    return { t: p.t, colore: c && c !== 'scuro' ? c : undefined, sotto: c === 'scuro' };
+  });
+  const punto = { t: '.' }, tipo = tipoDi(r), frase = [...pezzi(r.pezzi, r.frase), punto];
+  return [
+    ...(tipo ? [{ stile: 'tipo' as const, pezzi: [{ t: tipo.lungo }] }] : []),
+    ...(r.breve ? [{ stile: 'frase' as const, pezzi: pezzi(r.pezziBreve, r.breve) }, { stile: 'nota' as const, pezzi: frase }] : [{ stile: 'frase' as const, pezzi: frase }]),
+    ...(r.grado ? [{ stile: 'nota' as const, pezzi: [{ t: 'Parenti di ' }, { t: `${r.grado}° grado`, forte: true }, { t: ` (come si conta per legge)${oltreLegge(r.grado)}` }] }] : []),
+  ];
+}
+const oltreLegge = (grado: number) => (grado > 6 ? ': oltre il 6° grado per la legge non si è più parenti, ma per il paese sì!' : '');
 
 /** Di che parentela si tratta: di sangue (antenati in comune) o no (per matrimonio). */
 function tipoDi(r: Relazione): { corto: string; lungo: string } | null {
@@ -115,7 +131,7 @@ export default function Parentela({ a, b }: { a?: string; b?: string }) {
                 </>
               ) : <p className="ab-frase">{F(cur)}.</p>}
               {strada > 0 && <p className="ab-nota ab-altra-strada">{rigaAltra(cur, rel[0]).testo} <button className="ab-mini" onClick={() => mostra(0)}>{rigaAltra(cur, rel[0]).torna}</button></p>}
-              {cur.grado != null && cur.grado > 0 && <p className="ab-grado">Parenti di <b>{cur.grado}° grado</b> (come si conta per legge){cur.grado > 6 ? ': oltre il 6° grado per la legge non si è più parenti, ma per il paese sì!' : ''}</p>}
+              {cur.grado != null && cur.grado > 0 && <p className="ab-grado">Parenti di <b>{cur.grado}° grado</b> (come si conta per legge){oltreLegge(cur.grado)}</p>}
             </div>
             <div className="ab-par-albero">
               <AlberoStrada key={`${A!.id}-${B!.id}-${strada}`} g={g} r={cur} aId={A!.id} bId={B!.id} colori={colori} acceso={acceso} accendi={accendi} />
@@ -282,7 +298,7 @@ function AlberoStrada({ g, r, aId, bId, colori, acceso, accendi }: { g: Grafo; r
           </div>
         </div>
       )}
-      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} ged={() => scaricaGed(g, nodi.map((n) => n.id), `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} />
+      <EsportaPdf scarica={() => pdfDaSvg(pz.ref.current!.querySelector('svg')!, `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`, frasePdf(r, colori, !percorso))} ged={() => scaricaGed(g, nodi.map((n) => n.id), `Come sono parenti ${nomeCompleto(g.get(aId)!)} e ${nomeCompleto(g.get(bId)!)}`)} />
     </div>
   );
 }
