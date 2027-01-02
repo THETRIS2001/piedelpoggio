@@ -180,7 +180,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
 /* ---------- una persona = un riquadro bianco col bordo leggero ---------- */
 .ab-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); column-gap: 44px; row-gap: 10px; }
-.ab-carta { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 14px; width: 100%; min-height: 76px; padding: 13px 15px; border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 0; background: var(--foglio); color: var(--ink); text-align: left; text-decoration: none; font: inherit; cursor: pointer; transition: border-color .15s; }
+.ab-carta { container-type: inline-size; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px; width: 100%; min-height: 76px; padding: 13px 15px; border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 0; background: var(--foglio); color: var(--ink); text-align: left; text-decoration: none; font: inherit; cursor: pointer; transition: border-color .15s; }
 .ab-carta-t { display: flex; flex-direction: column; min-width: 0; }
 .ab-carta-t b { font-weight: 900; font-stretch: 70%; font-size: 1.32em; line-height: 1; letter-spacing: .005em; overflow-wrap: break-word; hyphens: none; }
 .ab-carta .ab-ruolo { font-style: normal; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; font-stretch: 80%; font-size: .72em; margin-bottom: 4px; }
@@ -188,6 +188,12 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ab-anni { justify-self: end; text-align: right; white-space: nowrap; font-size: .95em; }
 .ab-anni > span { display: block; }
 .ab-anni small { font-style: italic; font-size: 1em; color: var(--tenue); }
+/* riquadro stretto (su più colonne, o sul telefono): le date vanno sotto il nome, così non lo schiacciano e non lo spezzano */
+@container (max-width: 640px) {
+  .ab-carta > .ab-anni { grid-column: 2 / -1; justify-self: start; text-align: left; font-size: .9em; color: var(--tenue); margin-top: 3px; }
+  .ab-carta > .ab-anni, .ab-carta > .ab-anni > span { white-space: normal; }
+  .ab-carta > .ab-carta-t { grid-column: 2 / -1; }
+}
 .ab-carta:hover:not(.statica) { border-color: var(--acc); }
 .ab-carta:hover:not(.statica) .ab-carta-t b { color: var(--acc); }
 .ab-carta.piccola { min-height: 58px; padding: 9px 12px; font-size: .94em; }
