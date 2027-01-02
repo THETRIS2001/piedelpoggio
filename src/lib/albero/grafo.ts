@@ -338,13 +338,13 @@ export function anni(p: Persona, g?: Grafo): string {
   const q = (x?: string | null) => (x === 'circa' ? 'circa ' : x === 'prima' ? 'prima del ' : x === 'dopo' ? 'dopo il ' : '');
   const F = p.sesso === 'F';
   // morte: quella scritta; se manca (o è un «prima del» molto largo) l'ultimo anno in cui era ancora vivo, altrimenti il limite
-  // dei 110 anni; «?» a chi è segnato come deceduto e non ha nemmeno quello
+  // dei 110 anni; «?» a chi non ha nemmeno quello, tranne chi si sa che è vivo
   const entro = g ? mortoPrima(g, p) : null;
   let morte = m != null ? q(p.morte_q) + m : '';
   if (g && (entro != null || (m == null && p.vivo === 'no'))) {
     const dopo = vivoNoto(g, p);
     morte = dopo != null ? `dopo il ${dopo}` : entro != null ? `prima del ${entro}` : '?';
-  }
+  } else if (g && m == null && g.vivo(p) !== true) morte = '?';
   // nascita: quella scritta; se manca, la stima («intorno al», mai «circa» che viene da un atto), altrimenti il limite certo
   let nascita = n != null ? q(p.nascita_q) + n : '';
   const stima = n == null && g ? annoProbabile(g, p) : null;
@@ -364,7 +364,9 @@ export function anni(p: Persona, g?: Grafo): string {
 /**
  * Le date nei riquadri e negli elenchi. Una riga se sono scritte tutte e due («1850 – 1921»), altrimenti due righe a parole:
  * la nascita con la stima e gli estremi certi («nato intorno al 1775 (1737–1790)»), la morte tra l'ultimo anno in cui era
- * ancora in vita e quello oltre il quale non può essere («morto tra il 1816 e il 1895»).
+ * ancora in vita e quello oltre il quale non può essere («morto tra il 1816 e il 1895»). La morte c'è sempre: se non si sa è
+ * un «?» («1930 – ?», o «morte: ?» nella seconda riga), se no gli estremi tra parentesi sembrano nascita e morte; per
+ * lo stesso motivo a chi è vivo si scrive «vivente».
  */
 export function righeDate(p: Persona, g: Grafo): string[] {
   const n = anno(p.nascita), m = anno(p.morte), o = p.sesso === 'F' ? 'a' : 'o';
@@ -391,6 +393,9 @@ export function righeDate(p: Persona, g: Grafo): string[] {
     else if (a != null) righe.push(n != null && a <= n ? `mort${o} entro il ${a}` : `mort${o} prima del ${entro ?? m}`);
     else if (da != null && p.vivo === 'no') righe.push(`mort${o} dopo il ${da}`);
     else if (p.vivo === 'no') righe.push(`decedut${o}`);
+    else if (g.vivo(p) === true) righe.push('vivente');
+    else if (n != null) return [anni(p, g)];
+    else if (righe.length) righe.push('morte: ?');
   }
   return righe;
 }
@@ -431,6 +436,7 @@ export function frasiVita(p: Persona, g: Grafo): string[] {
   if (morto || p.morte_luogo) frasi.push(`${F ? 'Morta' : 'Morto'}${p.morte_luogo ? ` a ${p.morte_luogo}` : ''}${morto ? ' ' + morto : ''}.`);
   else if (vivo === true) frasi.push('Vivente.');
   else if (p.vivo === 'no') frasi.push(`${F ? 'Deceduta' : 'Deceduto'}, non si sa quando.`);
+  else if (frasi.length) frasi.push('Morte: ?');
   return frasi;
 }
 

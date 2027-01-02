@@ -135,7 +135,8 @@ function InfoDate() {
         <li>«morto tra il 1816 e il 1895»: non può essere morto prima del 1816, perché in quell'anno si è sposato o aspettava un figlio, e dopo il 1895 non può più essere vivo. Se la data del figlio è «circa», il primo anno torna indietro di 10 per stare sicuri. Il secondo viene da un atto in cui risulta già morto o dai 110 anni.</li>
         <li>«morta prima del 1972»: non c'è nessun fatto che dica fino a quando è vissuta, resta solo il secondo estremo.</li>
         <li>«deceduto»: è segnato così da chi l'ha inserito, ma non si sa altro e i 110 anni non sono ancora passati di sicuro.</li>
-        <li>Solo la nascita: è vivo, oppure non sappiamo se è morto.</li>
+        <li>«1930 – ?» o «morte: ?»: la data di morte non la conosciamo. Può anche essere una persona viva che nessuno ha segnato come vivente.</li>
+        <li>«vivente»: è segnato così da chi l'ha inserito.</li>
         <li>Nel ventaglio e negli alberi a cerchio più grandi, dove lo spazio è poco, si legge tutto su una riga: «intorno al 1775 – dopo il 1816», «~1775» o «1930 – ?».</li>
       </ul>
 

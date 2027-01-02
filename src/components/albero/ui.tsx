@@ -30,9 +30,9 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, 
   /** un piccolo pulsante subito dopo il nome (es. «cambia persona»); solo con `statica`, perché dentro un collegamento non si può mettere un pulsante */
   accantoNome?: ReactNode; children?: ReactNode;
 }) {
-  const vivo = g.vivo(p);
   // una riga di registro: a margine la parentela, poi il nome, a destra le date
   const date = righeDate(p, g);
+  if (date.length > 1 && date[date.length - 1] === 'vivente') date.splice(-2, 2, `${date[date.length - 2]} · vivente`);
   const corpo = (
     <>
       <Ritratto p={p} g={g} />
@@ -43,7 +43,7 @@ export function CartaPersona({ p, g, etichetta, sotto, onClick, href, nomeHref, 
         ) : <b>{nomeHref ? <a className="ab-carta-nome" href={nomeHref}>{nomeCompleto(p)}</a> : nomeCompleto(p)}</b>}
         {sotto && <span className="ab-sotto">{sotto}</span>}
       </span>
-      <span className="ab-anni">{date.map((t, i) => <span key={i}>{t.replace(/–/g, '\u2060–\u2060')}{vivo === true && i === date.length - 1 ? <small> · vivente</small> : null}</span>)}{vivo === true && !date.length ? <small>vivente</small> : null}</span>
+      <span className="ab-anni">{date.map((t, i) => <span key={i}>{t.replace(/( · )?vivente$/, '').replace(/ – \?$/, '\u00a0–\u00a0?').replace(/–/g, '\u2060–\u2060')}{/vivente$/.test(t) ? <small>{t.match(/( · )?vivente$/)![0]}</small> : null}</span>)}</span>
       {children}
     </>
   );

@@ -118,6 +118,36 @@ export function nomeAlbero(g: Grafo, ids: string[]): string {
   return `${nomeCompleto(capo)} e famiglia · ${n} persone`;
 }
 
+/**
+ * Una catena di matrimoni (lei, il primo marito, la prima moglie del secondo marito…) messa in fila: la fila più lunga di persone
+ * sposate una con l'altra, preferendo accanto le coppie con figli; chi non ci entra sta al capo più vicino al suo coniuge, e lo lega il ponte.
+ */
+function inFila(g: Grafo, catena: string[], passo: Map<string, number> | null): string[] {
+  const ci = new Set(catena);
+  const con = new Map(catena.map((x) => [x, [...new Set(g.coniugi(g.get(x)!).map((c) => c.coniuge.id))].filter((c) => ci.has(c))]));
+  const valore = (a: string, b: string) => 1000 + g.figli(g.get(a)!).filter((f) => f.padre_id === b || f.madre_id === b).length;
+  let fila: string[] = [], punti = -1, prove = 0;
+  const cerca = (giro: string[], somma: number) => {
+    if (somma > punti) { punti = somma; fila = [...giro]; }
+    const ultimo = giro[giro.length - 1];
+    for (const c of con.get(ultimo)!) if (!giro.includes(c) && ++prove < 20000) cerca([...giro, c], somma + valore(ultimo, c));
+  };
+  for (const x of catena) cerca([x], 0);
+  for (let resto = catena.filter((x) => !fila.includes(x)); resto.length; resto = resto.filter((x) => !fila.includes(x))) {
+    const x = resto.find((r) => con.get(r)!.some((c) => fila.includes(c)));
+    if (!x) { fila.push(...resto); break; }
+    const i = fila.findIndex((c) => con.get(x)!.includes(c));
+    if (i < fila.length / 2) fila.unshift(x); else fila.push(x);
+  }
+  // da che parte comincia: con un percorso, da chi ci arriva prima; se no dal verso in cui più mariti stanno a sinistra della moglie
+  const peso = (l: string[]) => l.reduce((s, x, i) => {
+    if (passo) return s + (passo.has(x) ? passo.get(x)! * i : 0);
+    return s + (i && g.get(l[i - 1])!.sesso === 'M' && con.get(x)!.includes(l[i - 1]) ? valore(l[i - 1], x) : 0);
+  }, 0);
+  const alContrario = [...fila].reverse();
+  return peso(alContrario) > peso(fila) ? alContrario : fila;
+}
+
 /** I modi provati per mettere in fila i fratelli (vedi sotto); si restringono solo nelle prove. */
 export type ModoFratelli = 'stretto' | 'magro' | 'linee';
 export const TUTTI_I_MODI: ModoFratelli[] = ['stretto', 'magro', 'linee'];
@@ -256,7 +286,8 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
   const gen = generazioni(g, S, fuoco);
   prog(0.005);
 
-  // 2) unità: una persona con i suoi coniugi accanto (marito a sinistra)
+  // 2) unità: una persona con i suoi coniugi accanto (marito a sinistra), e i coniugi dei coniugi: chi è legato da una catena di
+  //    matrimoni sta tutto insieme, se no l'altro marito di una moglie resterebbe staccato (e senza linea)
   const unita: Unita[] = [];
   const unitaDi = new Map<string, number>();
   const ordine = [...S].sort((a, b) => gen.get(a)! - gen.get(b)! || perNascita(g.get(a)!, g.get(b)!));
@@ -270,6 +301,8 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
       const altri = coniugiLiberi(coniugi[0], gen.get(x)).filter((c) => c !== x);
       if (altri.length) { x = coniugi[0]; coniugi = coniugiLiberi(x, gen.get(x)); }
     }
+    const catena = [x];
+    for (const y of catena) for (const c of coniugiLiberi(y, gen.get(x))) if (!catena.includes(c)) catena.push(c);
     const p = g.get(x)!;
     let membri = [x, ...coniugi];
     if (coniugi.length === 1 && p.sesso === 'F' && g.get(coniugi[0])?.sesso !== 'F') membri = [coniugi[0], x];
@@ -282,6 +315,7 @@ export function disponiIntero(g: Grafo, S: Set<string>, fuoco: string | null, mo
       const sp = [...coniugi].sort((a, b) => prima(a) - prima(b));
       membri = [sp[0], x, ...sp.slice(1)];
     }
+    if (catena.length > membri.length) membri = inFila(g, catena, passo);
     const u: Unita = { n: unita.length, membri, gen: gen.get(x)!, x: 0, w: membri.reduce((t, m) => t + lw(m), 0) + (membri.length - 1) * GC, su: [], giu: [] };
     unita.push(u);
     for (const m of membri) unitaDi.set(m, u.n);

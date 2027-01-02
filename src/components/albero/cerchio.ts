@@ -184,11 +184,18 @@ function disponi(g: Grafo, d: DisegnoIntero, persona: string | null, celle: bool
       nuovi.forEach((k) => visti.add(k));
       const xs = nuovi.map(giro), v = xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : quanti++;
       x.set(id, v);
-      if (!su) [...sposati.get(id)!].filter((k) => !visti.has(k) && !conGenitori.has(k)).forEach((k, i) => {
-        visti.add(k); x.set(k, v + (nodo.get(k)!.x < nodo.get(id)!.x ? -1 : 1) * 0.001 * (i + 1));
-        // i figli avuti solo da questo coniuge
-        for (const c of prossimi([k])) { visti.add(c); giro(c); }
-      });
+      if (!su) {
+        // i coniugi, e i coniugi dei coniugi, nell'ordine in cui stanno nel disegno a righe
+        const catena = [id];
+        for (const y of catena) for (const k of sposati.get(y)!) if (!visti.has(k) && !conGenitori.has(k)) { visti.add(k); catena.push(k); }
+        const mio = nodo.get(id)!.x, altri = catena.slice(1).map((k) => nodo.get(k)!);
+        for (const n of altri) {
+          const prima = n.x < mio, tra = altri.filter((m) => (prima ? m.x >= n.x && m.x < mio : m.x <= n.x && m.x > mio)).length;
+          x.set(n.id, v + (prima ? -1 : 1) * 0.001 * tra);
+          // i figli avuti solo da questo coniuge
+          for (const c of prossimi([n.id])) { visti.add(c); giro(c); }
+        }
+      }
       return v;
     };
     const partenza = prossimi(su && persona ? [persona] : [...mezzo.keys()]);
